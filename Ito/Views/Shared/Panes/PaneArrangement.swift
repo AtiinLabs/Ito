@@ -13,6 +13,11 @@ nonisolated enum PaneArrangement: Equatable, Sendable {
         widthClass == .wide ? .split : .stack
     }
 
+    /// The arrangement the host presents. A hidden list leaves the detail filling the width, as `detailOnly` does.
+    static func displayed(_ arrangement: PaneArrangement, isListHidden: Bool) -> PaneArrangement {
+        arrangement == .split && isListHidden ? .detailOnly : arrangement
+    }
+
     /// The arrangement the surface moves to next. A held detail keeps the surface
     /// on its current arrangement instead of unfolding under the covering screen.
     static func next(

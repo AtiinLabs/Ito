@@ -17,6 +17,13 @@ nonisolated enum WidthClass: Equatable, Sendable {
         return size.width >= wideMinimumWidth && size.width > size.height ? .wide : .regular
     }
 
+    /// The width class for a layout that reads Dynamic Type. Accessibility text sizes never get `wide`, so the list
+    /// and detail stack instead of sitting side by side in squeezed columns. `regular` keeps its spacing.
+    static func make(size: CGSize, verticallyRegular: Bool, dynamicTypeSize: DynamicTypeSize) -> WidthClass {
+        let widthClass = make(size: size, verticallyRegular: verticallyRegular)
+        return dynamicTypeSize.isAccessibilitySize && widthClass == .wide ? .regular : widthClass
+    }
+
     var spacing: LayoutSpacing {
         switch self {
         case .compact: .compact
@@ -45,6 +52,7 @@ nonisolated struct LayoutSpacing: Equatable, Sendable {
 /// Reads the window's width class from the vertical size class and the space it is given, then builds its content.
 struct WidthClassReader<Content: View>: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let content: (WidthClass, CGSize) -> Content
 
     init(@ViewBuilder content: @escaping (WidthClass, CGSize) -> Content) {
@@ -54,7 +62,7 @@ struct WidthClassReader<Content: View>: View {
     var body: some View {
         GeometryReader { proxy in
             content(
-                WidthClass.make(size: proxy.size, verticallyRegular: verticalSizeClass == .regular),
+                WidthClass.make(size: proxy.size, verticallyRegular: verticalSizeClass == .regular, dynamicTypeSize: dynamicTypeSize),
                 proxy.size
             )
         }

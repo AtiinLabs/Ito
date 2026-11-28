@@ -1,3 +1,4 @@
+import SwiftUI
 import CoreGraphics
 import XCTest
 @testable import Ito
@@ -43,6 +44,17 @@ final class WidthClassTests: XCTestCase {
         XCTAssertEqual(
             WidthClass.wide.spacing,
             LayoutSpacing(margin: 24, gridSpacing: 16, gridRowSpacing: 18)
+        )
+    }
+
+    func testAccessibilityTextSizesNeverGetWideSplit() {
+        let wideSpace = CGSize(width: 1180, height: 820)
+        XCTAssertEqual(WidthClass.make(size: wideSpace, verticallyRegular: true, dynamicTypeSize: .large), .wide)
+        XCTAssertEqual(WidthClass.make(size: wideSpace, verticallyRegular: true, dynamicTypeSize: .xxxLarge), .wide)
+        XCTAssertEqual(WidthClass.make(size: wideSpace, verticallyRegular: true, dynamicTypeSize: .accessibility1), .regular)
+        XCTAssertEqual(
+            WidthClass.make(size: CGSize(width: 820, height: 1180), verticallyRegular: true, dynamicTypeSize: .accessibility5),
+            .regular
         )
     }
 }

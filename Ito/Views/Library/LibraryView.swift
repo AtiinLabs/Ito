@@ -652,6 +652,7 @@ struct LibraryItemView: View {
                 cardContent.contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
+            .hoverEffect(.lift)
             .disabled(isEditing)
             .accessibilityAddTraits(isSelected && showsSelection ? .isSelected : [])
             .contextMenu {

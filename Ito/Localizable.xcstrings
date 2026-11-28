@@ -2589,6 +2589,9 @@
     "Hide Earlier" : {
       "comment" : "History: collapse a series' earlier chapters"
     },
+    "Hide List" : {
+      "comment" : "Toolbar button that hides the list column so the detail fills the width."
+    },
     "High to Low" : {
 
     },
@@ -4504,6 +4507,9 @@
     },
     "Show" : {
       "comment" : "History: which kinds of media to list"
+    },
+    "Show List" : {
+      "comment" : "Toolbar button that reveals the list column beside the detail."
     },
     "Show less" : {
 

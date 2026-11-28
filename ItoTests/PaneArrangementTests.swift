@@ -11,6 +11,13 @@ final class PaneArrangementTests: XCTestCase {
         XCTAssertEqual(PaneArrangement.preferred(for: .wide), .split)
     }
 
+    func testDisplayedArrangementHidesListOnlyWhileSplit() {
+        XCTAssertEqual(PaneArrangement.displayed(.split, isListHidden: true), .detailOnly)
+        XCTAssertEqual(PaneArrangement.displayed(.split, isListHidden: false), .split)
+        XCTAssertEqual(PaneArrangement.displayed(.stack, isListHidden: true), .stack)
+        XCTAssertEqual(PaneArrangement.displayed(.detailOnly, isListHidden: true), .detailOnly)
+    }
+
     func testWithoutDetailEveryArrangementMovesToPreferred() {
         for widthClass in [WidthClass.compact, .regular, .wide] {
             for current in allArrangements {

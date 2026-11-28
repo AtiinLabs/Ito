@@ -970,6 +970,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* History: collapse a series' earlier chapters */
 "Hide Earlier" = "Hide Earlier";
 
+/* Toolbar button that hides the list column so the detail fills the width. */
+"Hide List" = "Hide List";
+
 "High to Low" = "High to Low";
 
 "History" = "History";
@@ -2280,6 +2283,9 @@ Downloads queue: retry a failed or paused job */
 
 /* History: which kinds of media to list */
 "Show" = "Show";
+
+/* Toolbar button that reveals the list column beside the detail. */
+"Show List" = "Show List";
 
 "Show less" = "Show less";
 

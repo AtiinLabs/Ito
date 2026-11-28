@@ -108,6 +108,24 @@ final class PaneHostStateTests: XCTestCase {
         XCTAssertEqual(recorder.arrangements.count, 1)
     }
 
+    func testListHidingIsOnlyAcceptedWhileSplitAndClearsWhenLeavingSplit() {
+        let state = PaneHostState()
+        state.update(widthClass: .compact, hasDetail: true, willCollapse: {})
+        state.setListHidden(true)
+        XCTAssertFalse(state.isListHidden)
+
+        state.update(widthClass: .wide, hasDetail: true, willCollapse: {})
+        state.setListHidden(true)
+        XCTAssertTrue(state.isListHidden)
+
+        state.update(widthClass: .wide, hasDetail: true, willCollapse: {})
+        XCTAssertTrue(state.isListHidden)
+
+        state.update(widthClass: .compact, hasDetail: true, willCollapse: {})
+        XCTAssertFalse(state.isListHidden)
+        XCTAssertEqual(state.arrangement, .stack)
+    }
+
     func testHiddenHostIgnoresRootCoverage() {
         let state = PaneHostState()
         state.update(widthClass: .compact, hasDetail: true, willCollapse: {})
