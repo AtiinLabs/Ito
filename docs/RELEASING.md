@@ -75,14 +75,14 @@ notification: the commands exist behind `AutomaticDownloads`, and no rule can be
 
 1. Copy this starter kit into the Ito repository.
 2. In **Settings → Pages**, publish from the `gh-pages` branch and `/ (root)`.
-3. Protect `main`, require pull requests, and require the `Build and unit test` check.
+3. Protect `main`, require pull requests, and require the `Build and unit test` and `Release build` checks.
 4. Add a tag ruleset for `v*` that blocks tag updates and deletion.
 5. Pin `ito-runner` and `anilist-sdk` in the Xcode project to reviewed commits; `Package.resolved` pins them and WasmKit for every build.
 6. Ensure the repository's Actions token has `contents: write` for release workflows.
 
 ## Dev channel
 
-CI validates every push to `main` once, then calls the dev packaging workflow only after its build/unit tests, localization checks and signing-configuration check succeed. The publisher checks out that exact validated commit; it does not repeat the unit suite. Pull requests run validation only.
+CI validates every push to `main` once, then calls the dev packaging workflow only after its build/unit tests, localization checks and signing-configuration check succeed. The publisher checks out that exact validated commit; it does not repeat the unit suite. Pull requests run validation only, including a Release build for devices: Debug builds skip the optimizer, and only Release exposes optimizer-only compiler failures. On `main`, the dev archive is that Release build.
 
 For a manual dev build, use **Actions → CI → Run workflow → main**. The same validation gates apply. A newer push to `main` cancels an in-progress CI/dev run. Stable tagged releases retain their separate verification of the tagged release candidate.
 

@@ -40,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test the localization tool
+      - name: Test the CI scripts
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
       # English base files must match the catalogs, and every translation must be
@@ -93,6 +93,13 @@ jobs:
         shell: bash
         run: echo "id=$(python3 .github/scripts/select_simulator.py)" >> "$GITHUB_OUTPUT"
 
+      # Boot in the background while the app builds; the test step waits for it.
+      - name: Boot the simulator
+        working-directory: Ito
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: nohup xcrun simctl boot "$SIMULATOR_ID" > simulator-boot.log 2>&1 &
+
       # Build once for the simulator that runs the tests. A generic simulator
       # destination also compiles x86_64, which no test ever executes. Coverage
       # instrumented every target, packages included, and nothing reads it.
@@ -123,26 +130,41 @@ jobs:
 
       # Parallel testing clones the simulator. Every test ran on Clone 1, while
       # Clone 2 boot/launch failures exited 65 after all tests passed (#53, #76, #79).
+      # A stalled test fails by name after its time allowance (both XCTest and Swift
+      # Testing honor these options). A test that cannot unwind, such as a deadlock,
+      # silences the run: the watchdog samples the test host's stacks into
+      # stall-samples/ and stops it, instead of the job timing out without evidence.
       - name: Run unit tests
         working-directory: Ito
+        timeout-minutes: 25
         env:
           SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
         run: |
-          set -o pipefail
-          rm -rf TestResults.xcresult
-          xcodebuild test-without-building \
-            -project "$PROJECT" \
-            -scheme "$SCHEME" \
-            -configuration Debug \
+          started=$SECONDS
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b > /dev/null
+          echo "Waited $((SECONDS - started))s for the simulator to finish booting."
+          rm -rf TestResults.xcresult stall-samples
+          # The build's .xctestrun runs the tests without resolving the package graph again.
+          xctestrun=(DerivedData/Build/Products/*.xctestrun)
+          if [[ ${#xctestrun[@]} -ne 1 || ! -f "${xctestrun[0]}" ]]; then
+            echo "::error::Expected one .xctestrun in DerivedData/Build/Products, found: ${xctestrun[*]}"
+            exit 1
+          fi
+          python3 .github/scripts/run_with_stall_watchdog.py \
+            --stall-seconds 300 \
+            --log test.log \
+            --sample-pattern '/Ito\.app/Ito( |$)' \
+            --samples-dir stall-samples \
+            -- xcodebuild test-without-building \
+            -xctestrun "${xctestrun[0]}" \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-            -derivedDataPath DerivedData \
             -only-testing:ItoTests \
             -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 60 \
+            -maximum-test-execution-time-allowance 120 \
             -enableCodeCoverage NO \
-            -resultBundlePath TestResults.xcresult \
-            -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/SourcePackages" \
-            -skipPackagePluginValidation \
-            | tee test.log
+            -resultBundlePath TestResults.xcresult
 
       - name: Upload diagnostics
         if: failure()
@@ -152,6 +174,62 @@ jobs:
           path: |
             Ito/*.log
             Ito/TestResults.xcresult
+            Ito/stall-samples/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Debug builds skip the optimizer. Pull requests build Release for devices so an
+  # optimizer-only compiler failure (#212) fails the pull request. On main, the dev
+  # archive is that Release build.
+  release-build:
+    name: Release build
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Ito
+        uses: actions/checkout@v7
+        with:
+          path: Ito
+          persist-credentials: false
+
+      - name: Show build environment
+        run: xcodebuild -version
+
+      - name: Cache Swift packages
+        uses: actions/cache@v6
+        with:
+          path: SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Ito/Ito.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
+      - name: Build Release for devices
+        working-directory: Ito
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/SourcePackages" \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            DEVELOPMENT_TEAM= \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee release-build.log
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-build-diagnostics-${{ github.run_id }}
+          path: Ito/*.log
           if-no-files-found: ignore
           retention-days: 14
 

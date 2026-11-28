@@ -43,6 +43,15 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
 
+      # Same package checkout cache as CI; Package.resolved pins every revision.
+      - name: Cache Swift packages
+        uses: actions/cache@v6
+        with:
+          path: SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Ito/Ito.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
       - name: Resolve Swift packages
         working-directory: Ito
         run: |
@@ -50,6 +59,7 @@ jobs:
           xcodebuild -resolvePackageDependencies \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
+            -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/SourcePackages" \
             -skipPackagePluginValidation \
             | tee resolve-packages.log
 
@@ -64,6 +74,7 @@ jobs:
               -project "$PROJECT" \
               -scheme "$SCHEME" \
               -configuration Release \
+              -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/SourcePackages" \
               -skipPackagePluginValidation \
               CODE_SIGNING_ALLOWED=NO \
               DEVELOPMENT_TEAM=
@@ -91,6 +102,7 @@ jobs:
           ARTIFACT_VERSION: ${{ steps.dev.outputs.display_version }}
           BUILD_NUMBER: ${{ steps.dev.outputs.build }}
           CHANNEL: dev
+          SOURCE_PACKAGES_DIR: ${{ github.workspace }}/SourcePackages
         run: .github/scripts/build_unsigned_ipa.sh build/dev
 
       - name: Upload workflow artifact
