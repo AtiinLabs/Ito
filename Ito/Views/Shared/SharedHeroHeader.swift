@@ -55,7 +55,7 @@ public struct SharedHeroHeader: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
-        .frame(maxWidth: UIScreen.main.bounds.width)
+        .frame(maxWidth: .infinity)
         .frame(height: heroHeight)
         .clipped()
         .ignoresSafeArea(edges: .top)
@@ -75,10 +75,10 @@ public struct SharedHeroHeader: View {
                 }
             }
             .processors([.resize(width: 400)])
-            .frame(maxWidth: UIScreen.main.bounds.width, maxHeight: heroHeight)
+            .frame(maxWidth: .infinity, maxHeight: heroHeight)
             .blur(radius: 28, opaque: true)
             .padding(-28)
-            .frame(maxWidth: UIScreen.main.bounds.width, maxHeight: heroHeight)
+            .frame(maxWidth: .infinity, maxHeight: heroHeight)
             .clipped()
             .ignoresSafeArea(edges: .top)
             .overlay(Color.black.opacity(0.35))
@@ -152,6 +152,7 @@ private struct HeroBadge: View {
     let label: String
     var body: some View {
         Text(label).font(.caption2).fontWeight(.medium)
+            .lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(.white.opacity(0.2)).foregroundColor(.white).cornerRadius(5)
     }
