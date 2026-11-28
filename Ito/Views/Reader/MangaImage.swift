@@ -27,6 +27,8 @@ struct MangaImage: View {
     /// meet without a gap.
     var fillsRowWidth = false
     let interaction: MangaImageInteraction
+    /// Where the image sits in its frame when unzoomed. A paged spread page sits against its spine.
+    var pageAlignment: MangaSpreadLayout.PageAlignment = .center
     var imageLabel = String(localized: "Illustration", comment: "Accessibility label of a manga page image")
     /// Told, with the request's key, each time this view holds a visible lease on its image. A route hands the
     /// first image it showed over to the renderer's own lease with it.
@@ -122,7 +124,7 @@ struct MangaImage: View {
                 .accessibilityLabel(imageLabel)
                 .accessibilityAction { onTap() }
         case .pagedZoom(let onTap):
-            NativeReaderImageZoom(image: image, onTap: onTap, imageLabel: imageLabel)
+            NativeReaderImageZoom(image: image, onTap: onTap, imageLabel: imageLabel, alignment: pageAlignment)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

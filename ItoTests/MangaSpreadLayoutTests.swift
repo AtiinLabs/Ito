@@ -117,4 +117,26 @@ final class MangaSpreadLayoutTests: XCTestCase {
         XCTAssertEqual(frames[1].minX, 433.0, accuracy: 0.001)
         XCTAssertEqual(frames[1].maxX, 823.696, accuracy: 0.001)
     }
+
+    func testInATwoPageSpreadTheLeftPageSitsAgainstTheSpineOnItsRightEdge() {
+        XCTAssertEqual(MangaSpreadLayout.alignment(offset: 0, count: 2), .right)
+        XCTAssertEqual(MangaSpreadLayout.alignment(offset: 1, count: 2), .left)
+    }
+
+    func testAPageStandingAloneOrInALargerGroupCenters() {
+        XCTAssertEqual(MangaSpreadLayout.alignment(offset: 0, count: 1), .center)
+        XCTAssertEqual(MangaSpreadLayout.alignment(offset: 0, count: 3), .center)
+    }
+
+    func testAnImageIsPlacedByItsAlignmentInItsFrame() {
+        XCTAssertEqual(MangaSpreadLayout.imageOriginX(.center, frameWidth: 160, imageWidth: 120), 20)
+        XCTAssertEqual(MangaSpreadLayout.imageOriginX(.left, frameWidth: 160, imageWidth: 120), 0)
+        XCTAssertEqual(MangaSpreadLayout.imageOriginX(.right, frameWidth: 160, imageWidth: 120), 40)
+    }
+
+    func testAnImageWiderThanItsFrameStartsAtTheEdgeWhateverTheAlignment() {
+        XCTAssertEqual(MangaSpreadLayout.imageOriginX(.center, frameWidth: 50, imageWidth: 80), 0)
+        XCTAssertEqual(MangaSpreadLayout.imageOriginX(.right, frameWidth: 50, imageWidth: 80), 0)
+        XCTAssertEqual(MangaSpreadLayout.imageOriginX(.left, frameWidth: 50, imageWidth: 80), 0)
+    }
 }

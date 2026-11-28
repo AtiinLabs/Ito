@@ -36,6 +36,7 @@ final class MangaReaderViewModel: ObservableObject {
         didSet {
             retainImageRequestsForChapterWindow()
             refreshPagedSpreads()
+            observePagedPixelSizes()
         }
     }
     @Published private(set) var pagedIndex = 0
@@ -47,6 +48,8 @@ final class MangaReaderViewModel: ObservableObject {
     @Published private(set) var pagedSpreadsRevision = 0
     /// Width over height of each paged page's image, keyed by page ID, once its size is known.
     @Published private(set) var pagedPixelAspects: [String: CGFloat] = [:]
+    /// Observations of paged pages whose sizes are not yet known, kept alive until the pages change.
+    private var pagedPixelObservations: [String: ReaderImageObservation] = [:]
     @Published private(set) var prefetchedChapters: [String: [Page]] = [:] {
         didSet { retainImageRequestsForChapterWindow() }
     }
@@ -561,19 +564,53 @@ final class MangaReaderViewModel: ObservableObject {
         advanceToShownSpreadEnd()
     }
 
-    /// The width over height of a paged page, or nil until its image size is known.
+    /// The width over height of a paged page, or nil until its image size is known. A size the image pipeline
+    /// already holds counts as known, so a spread pairs by real shapes before its pages are shown.
     func pagedPixelAspect(at position: Int) -> CGFloat? {
-        pagedPixelAspects[FlatPage.id(chapterKey: currentChapter.key, position: position)]
+        let pageID = FlatPage.id(chapterKey: currentChapter.key, position: position)
+        if let aspect = pagedPixelAspects[pageID] { return aspect }
+        guard let descriptor = pagedImageDescriptor(at: position),
+              let size = imageSession.knownPixelSize(for: descriptor) else { return nil }
+        return Self.pixelAspect(of: size)
     }
 
     /// Records a paged page's image size. Pairing is recomputed only when a page's shape changes.
     func setPagedPixelSize(_ size: CGSize, pageID: String) {
-        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return }
-        let aspect = size.width / size.height
+        guard let aspect = Self.pixelAspect(of: size) else { return }
         guard pagedPixelAspects[pageID] != aspect else { return }
         pagedPixelAspects[pageID] = aspect
         refreshPagedSpreads()
         advanceToShownSpreadEnd()
+    }
+
+    /// The width over height of a decoded image, or nil when its size is not usable.
+    private static func pixelAspect(of size: CGSize) -> CGFloat? {
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return nil }
+        return size.width / size.height
+    }
+
+    /// The image request of the paged page at `position`, or nil when it has no image.
+    private func pagedImageDescriptor(at position: Int) -> ReaderPageImageDescriptor? {
+        guard pagedPages.indices.contains(position), case .url(let urlString) = pagedPages[position].content,
+              let url = URL(string: urlString) else { return nil }
+        return ReaderPageImageDescriptor(
+            pageID: FlatPage.id(chapterKey: currentChapter.key, position: position),
+            request: NukeMangaReaderImagePrefetcher.urlRequest(url: url, headers: pagedPages[position].headers)
+        )
+    }
+
+    /// Learns each unmeasured paged page's size from the image session as its image arrives, so a page
+    /// loaded ahead of its spread pairs that spread by its real shape.
+    private func observePagedPixelSizes() {
+        pagedPixelObservations = [:]
+        for position in pagedPages.indices {
+            let pageID = FlatPage.id(chapterKey: currentChapter.key, position: position)
+            guard pagedPixelAspects[pageID] == nil, let descriptor = pagedImageDescriptor(at: position) else { continue }
+            pagedPixelObservations[pageID] = imageSession.observe(descriptor.key) { [weak self] state in
+                guard let self, let size = state.pixelSize else { return }
+                self.setPagedPixelSize(size, pageID: pageID)
+            }
+        }
     }
 
     /// Recomputes the spreads from the current chapter's pages and their shapes. The revision changes only
