@@ -312,7 +312,8 @@ struct ReaderView: View {
                         pageImage(
                             for: pages[position],
                             number: position + 1,
-                            pageID: FlatPage.id(chapterKey: chapter.key, position: position)
+                            pageID: FlatPage.id(chapterKey: chapter.key, position: position),
+                            alignment: MangaSpreadLayout.alignment(offset: offset, count: positions.count)
                         )
                         .frame(width: frames[offset].width, height: frames[offset].height)
                         .offset(x: frames[offset].minX, y: frames[offset].minY)
@@ -423,7 +424,12 @@ struct ReaderView: View {
     /// `number` is the page's place in its chapter, read out for image pages; text pages read
     /// their own text.
     @ViewBuilder
-    private func pageImage(for page: Page, number: Int, pageID: String) -> some View {
+    private func pageImage(
+        for page: Page,
+        number: Int,
+        pageID: String,
+        alignment: MangaSpreadLayout.PageAlignment = .center
+    ) -> some View {
         switch page.content {
         case .url(let urlString):
             MangaImage(
@@ -432,6 +438,7 @@ struct ReaderView: View {
                 session: viewModel.imageSession,
                 pageID: pageID,
                 interaction: .pagedZoom(onTap: toggleUI),
+                pageAlignment: alignment,
                 imageLabel: String(localized: "Page \(number)", comment: "Accessibility label of a manga page; number is its position in the chapter"),
                 onVisibleLeaseAcquired: { key in reportInitialImage(key, position: number - 1) },
                 onPixelSize: { viewModel.setPagedPixelSize($0, pageID: pageID) }

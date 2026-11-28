@@ -59,4 +59,30 @@ nonisolated enum MangaSpreadLayout {
         }
         return frames
     }
+
+    /// Where a page's image sits horizontally in its frame when the page is unzoomed.
+    nonisolated enum PageAlignment: Equatable, Sendable {
+        case center
+        case left
+        case right
+    }
+
+    /// The alignment of the page at on-screen `offset` in a spread of `count` pages. In a two-page spread the
+    /// left page sits against the spine on its right edge, and the right page against the spine on its left
+    /// edge, so the pair meets with no gap even when a page's shape differs from its frame. Other pages center.
+    static func alignment(offset: Int, count: Int) -> PageAlignment {
+        guard count == 2 else { return .center }
+        return offset == 0 ? .right : .left
+    }
+
+    /// The x of an image `imageWidth` wide inside a frame `frameWidth` wide, placed by `alignment`. The space the
+    /// image does not fill falls on the side the alignment does not hold; an image wider than its frame starts at 0.
+    static func imageOriginX(_ alignment: PageAlignment, frameWidth: CGFloat, imageWidth: CGFloat) -> CGFloat {
+        let free = max(0, frameWidth - imageWidth)
+        switch alignment {
+        case .center: return free / 2
+        case .left: return 0
+        case .right: return free
+        }
+    }
 }
