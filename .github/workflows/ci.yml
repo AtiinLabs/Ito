@@ -93,13 +93,6 @@ jobs:
         shell: bash
         run: echo "id=$(python3 .github/scripts/select_simulator.py)" >> "$GITHUB_OUTPUT"
 
-      # Boot in the background while the app builds; the test step waits for it.
-      - name: Boot the simulator
-        working-directory: Ito
-        env:
-          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
-        run: nohup xcrun simctl boot "$SIMULATOR_ID" > simulator-boot.log 2>&1 &
-
       # Build once for the simulator that runs the tests. A generic simulator
       # destination also compiles x86_64, which no test ever executes. Coverage
       # instrumented every target, packages included, and nothing reads it.
@@ -140,9 +133,11 @@ jobs:
         env:
           SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
         run: |
+          # Boot here, not during the build: on the 3-core runner a background boot slowed
+          # the build by more than the boot takes (paired runs: 1658 s vs 1203 s per job).
           started=$SECONDS
           xcrun simctl bootstatus "$SIMULATOR_ID" -b > /dev/null
-          echo "Waited $((SECONDS - started))s for the simulator to finish booting."
+          echo "Booted the simulator in $((SECONDS - started))s."
           rm -rf TestResults.xcresult stall-samples
           # The build's .xctestrun runs the tests without resolving the package graph again.
           xctestrun=(DerivedData/Build/Products/*.xctestrun)
