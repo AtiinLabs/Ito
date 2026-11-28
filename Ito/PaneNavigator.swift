@@ -8,6 +8,10 @@ import Foundation
 final class PaneNavigator<Selection: Hashable>: ObservableObject {
     @Published private(set) var selection: Selection?
 
+    // Swift 6.3.3 (Xcode 26.6) crashes optimizing the implicit deinit of a generic class under
+    // main-actor default isolation (EarlyPerfInliner), which fails Release archives. Keep it explicit.
+    deinit {}
+
     func select(_ value: Selection) {
         guard selection != value else { return }
         selection = value
