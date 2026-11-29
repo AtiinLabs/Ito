@@ -22,7 +22,11 @@ env:
 jobs:
   dev:
     name: Package and publish dev
+    # The caller applies every gate. Without a status function this `if` would carry an
+    # implicit success(), which can skip the job after a skipped caller need (a push that
+    # reused its pull request's tests, or a manual run).
     if: >-
+      !cancelled() &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: macos-26

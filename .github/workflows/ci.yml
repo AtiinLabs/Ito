@@ -193,18 +193,21 @@ jobs:
             -enableCodeCoverage NO \
             -resultBundlePath TestResults.xcresult
 
-      # The push to main compares its tree with this record (see tested-tree).
+      # The push to main compares its tree with this record (see tested-tree). Best effort:
+      # a missing record only means the push builds and tests again.
       - name: Record the tested tree
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         run: git -C Ito rev-parse 'HEAD^{tree}' > tested-tree.txt
 
       - name: Upload the tested tree
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: tested-tree
           path: tested-tree.txt
-          if-no-files-found: error
+          overwrite: true
           retention-days: 30
 
       - name: Upload diagnostics

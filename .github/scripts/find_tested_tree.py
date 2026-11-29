@@ -74,7 +74,7 @@ def main(argv: list[str], gh: Gh = _gh, read_artifact: Optional[ReadArtifact] = 
         url = find_tested_run(
             args.repo, args.sha, args.tree, args.workflow, gh, read_artifact or _artifact_reader(args.repo)
         )
-    except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError, TypeError) as error:
+    except Exception as error:  # Any doubt means testing in full, never a failed run.
         print(f"::warning::Could not look for a tested pull request run; testing in full: {error}")
         url = None
 
