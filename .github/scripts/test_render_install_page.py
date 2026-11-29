@@ -44,6 +44,7 @@ class RenderInstallPageTests(unittest.TestCase):
         self.assertIn('href="altstore://source?url=https%3A%2F%2Fowner.github.io%2FIto%2Fapps-dev.json"', page)
         self.assertIn('href="sidestore://source?url=https%3A%2F%2Fowner.github.io%2FIto%2Fapps.json"', page)
         self.assertIn(f'href="feather://source/{BASE}/apps.json"', page)
+        self.assertIn(f'href="flarestore://addRepo={BASE}/apps-dev.json"', page)
         # The .tipa sits next to the .ipa under the same name.
         self.assertIn('href="https://downloads/dev-273/Ito-1.6.0-dev.273-unsigned.tipa"', page)
         self.assertIn(

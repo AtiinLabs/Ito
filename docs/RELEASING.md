@@ -159,7 +159,7 @@ git tag -a v1.3.1 -m "Ito 1.3.1"
 git push origin v1.3.1
 ```
 
-## Installing: AltStore, SideStore, Feather, TrollStore
+## Installing: AltStore, SideStore, Feather, FlareStore, TrollStore
 
 After the first publication in each channel:
 
@@ -168,7 +168,7 @@ Stable: https://atiinlabs.github.io/Ito/apps.json
 Dev:    https://atiinlabs.github.io/Ito/apps-dev.json
 ```
 
-AltStore, SideStore, and Feather read these sources directly. Both feeds describe the same bundle identifier. Installing one channel replaces the other.
+AltStore, SideStore, Feather, and FlareStore read these sources directly. Both feeds describe the same bundle identifier. Installing one channel replaces the other.
 
 Each source entry's `version` is the app's numeric version and `buildVersion` its build number, matching the IPA's Info.plist; AltStore and SideStore refuse an install when they differ. The channel display version (for example `1.3.0-dev.124`) goes in the entry's release notes. Every entry also carries the IPA's `sha256`, which both stores verify after downloading.
 

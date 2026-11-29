@@ -89,7 +89,7 @@ git tag -a v1.3.1 -m "Ito 1.3.1"
 git push origin v1.3.1
 ```
 
-## 安装：AltStore、SideStore、Feather、TrollStore
+## 安装：AltStore、SideStore、Feather、FlareStore、TrollStore
 
 每个渠道首次发布之后：
 
@@ -98,7 +98,7 @@ Stable: https://atiinlabs.github.io/Ito/apps.json
 Dev:    https://atiinlabs.github.io/Ito/apps-dev.json
 ```
 
-AltStore、SideStore 和 Feather 会直接读取这些源。两个源描述的是同一个 Bundle ID，安装其中一个渠道会替换另一个。
+AltStore、SideStore、Feather 和 FlareStore 会直接读取这些源。两个源描述的是同一个 Bundle ID，安装其中一个渠道会替换另一个。
 
 每个源条目中的 `version` 是应用的纯数字版本号，`buildVersion` 是构建号，二者都与 IPA 的 Info.plist 一致；如果不一致，AltStore 和 SideStore 会拒绝安装。渠道的显示版本号（例如 `1.3.0-dev.124`）写在条目的发布说明中。每个条目还包含 IPA 的 `sha256`，两个商店在下载后都会进行校验。
 
