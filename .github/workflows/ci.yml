@@ -43,6 +43,10 @@ jobs:
       - name: Test the CI scripts
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
+      # The publishers' shell scripts are otherwise first run when they publish.
+      - name: Check the CI shell scripts
+        run: shellcheck -x .github/scripts/*.sh
+
       # English base files must match the catalogs, and every translation must be
       # safe to ship (same placeholders as English). See docs/LOCALIZATION.md.
       - name: Check Weblate files
