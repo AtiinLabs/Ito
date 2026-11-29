@@ -41,11 +41,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The archive targets devices; listing simulator runtimes would start the simulator
+      # service, which once took 146 s here.
       - name: Show build environment
-        run: |
-          set -euxo pipefail
-          xcodebuild -version
-          xcrun simctl list runtimes
+        run: xcodebuild -version
 
       # Same package checkout cache as CI; Package.resolved pins every revision.
       - name: Cache Swift packages
