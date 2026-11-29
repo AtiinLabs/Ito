@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Decides whether a pull request or push can change the app, or only its documentation.
+"""Decides whether a pull request or push can change the app, or only files outside it.
 
-Only Markdown files and the docs/ directory count as documentation; none of them is part of
-any build target. A pull request is compared with its base. A push is compared with the commit
-of the last published dev build, not the previous push: a newer push cancels an in-progress
-publication, so a documentation push must still publish an app change that never got its build.
-Anything else, an empty or truncated file list, a manual run, or any error means the app may
-have changed, so CI builds, tests and publishes it.
+Outside the app: Markdown, docs/, and the website (site/ and the files only the site workflow
+uses to publish it and the builds page). None of them is in a build target or shapes the IPA;
+the site workflow publishes its own changes. Workflows and the other scripts stay app changes:
+the toolchain and packaging they define shape the shipped app (#220).
+
+A pull request is compared with its base. A push is compared with the commit of the last
+published dev build, not the previous push: a newer push cancels an in-progress publication, so
+a push outside the app must still publish an app change that never got its build. Anything
+else, an empty or truncated file list, a manual run, or any error means the app may have
+changed, so CI builds, tests and publishes it.
 
     classify_changes.py --repo OWNER/REPO --event EVENT [--pr N] [--sha SHA] [--github-output PATH]
 """
@@ -27,12 +31,22 @@ PULL_FILE_LIMIT = 3000
 Gh = Callable[[list[str]], str]
 
 
-def is_documentation(path: str) -> bool:
-    return path.lower().endswith(".md") or path.startswith("docs/")
+# Only the site workflow uses these; gh_pages.sh is not among them because the dev feeds use it too.
+SITE_FILES = {
+    ".github/workflows/site.yml",
+    ".github/scripts/publish_site.sh",
+    ".github/scripts/render_install_page.py",
+    ".github/scripts/test_render_install_page.py",
+}
 
 
-def documentation_only(paths: list[str]) -> bool:
-    return bool(paths) and all(is_documentation(path) for path in paths)
+def outside_the_app(path: str) -> bool:
+    return (path.lower().endswith(".md") or path.startswith(("docs/", "site/"))
+            or path in SITE_FILES)
+
+
+def app_unaffected(paths: list[str]) -> bool:
+    return bool(paths) and all(outside_the_app(path) for path in paths)
 
 
 def last_dev_build_commit(repo: str, gh: Gh) -> Optional[str]:
@@ -77,13 +91,13 @@ def main(argv: list[str], gh: Gh = _gh) -> int:
         print(f"::warning::Could not list the changed files; treating this as an app change: {error}")
         paths = None
 
-    app = not (paths is not None and documentation_only(paths))
+    app = not (paths is not None and app_unaffected(paths))
     if paths is None:
         print("The changed files are unknown or incomplete; building and testing the app.")
     elif app:
-        print(f"{len(paths)} changed files include more than documentation; building and testing the app.")
+        print(f"{len(paths)} changed files include app files; building and testing the app.")
     else:
-        print(f"Only documentation changed ({len(paths)} files); skipping the app build and tests.")
+        print(f"Only files outside the app changed ({len(paths)} files); skipping the app build, tests and dev build.")
     if args.github_output:
         with open(args.github_output, "a") as output:
             output.write(f"app={'true' if app else 'false'}\n")

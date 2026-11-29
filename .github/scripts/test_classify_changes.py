@@ -60,17 +60,32 @@ class ClassifyChangesTests(unittest.TestCase):
             classify.main(["--repo", REPO, *args, "--github-output", str(output)], gh=gh)
             return output.read_text()
 
-    def test_markdown_anywhere_and_the_docs_directory_are_documentation(self):
-        self.assertTrue(classify.documentation_only([
+    def test_documentation_and_the_website_are_outside_the_app(self):
+        self.assertTrue(classify.app_unaffected([
             "README.md", "CONTRIBUTING.zh-Hans.md", "docs/zh-Hans/RELEASING.md", "docs/images/flow.png",
             "Packages/ItoAVIF/README.md", ".github/pull_request_template.md",
+            "site/index.html", ".github/scripts/render_install_page.py",
+            ".github/scripts/test_render_install_page.py", ".github/scripts/publish_site.sh",
+            ".github/workflows/site.yml",
         ]))
 
-    def test_any_other_file_makes_it_an_app_change(self):
-        self.assertFalse(classify.documentation_only(["README.md", "Ito/Views/Reader/ReaderView.swift"]))
-        self.assertFalse(classify.documentation_only(["docs/RELEASING.md", ".github/workflows/ci.yml"]))
-        self.assertFalse(classify.documentation_only(["LICENSE"]))
-        self.assertFalse(classify.documentation_only([]))
+    def test_app_code_toolchain_and_packaging_are_app_changes(self):
+        self.assertFalse(classify.app_unaffected(["site/index.html", "Ito/Views/Reader/ReaderView.swift"]))
+        # Workflows pin the Xcode that builds the app (#220); packaging shapes the IPA.
+        self.assertFalse(classify.app_unaffected(["docs/RELEASING.md", ".github/workflows/ci.yml"]))
+        self.assertFalse(classify.app_unaffected([".github/workflows/dev-unsigned.yml"]))
+        self.assertFalse(classify.app_unaffected([".github/scripts/build_unsigned_ipa.sh"]))
+        # The dev feeds publish through gh_pages.sh too.
+        self.assertFalse(classify.app_unaffected([".github/scripts/gh_pages.sh"]))
+        self.assertFalse(classify.app_unaffected(["LICENSE"]))
+        self.assertFalse(classify.app_unaffected([]))
+
+    def test_the_flarestore_change_publishes_no_dev_build(self):
+        # #221: website, builds page and docs only.
+        gh = github(releases=DEV_BUILDS, compare=compare_files(
+            "site/index.html", ".github/scripts/render_install_page.py", ".github/scripts/test_render_install_page.py",
+            "README.md", "README.zh-Hans.md", "docs/RELEASING.md", "docs/zh-Hans/RELEASING.md"))
+        self.assertEqual(self.classify(gh, "--event", "push", "--sha", "head"), "app=false\n")
 
     def test_a_documentation_pull_request_skips_the_app(self):
         gh = lambda args: pull_files("README.zh-Hans.md", "docs/zh-Hans/RELEASING.md", pages=2)
