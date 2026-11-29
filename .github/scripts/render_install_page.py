@@ -48,6 +48,8 @@ def channel_section(title: str, source_url: str, source: dict) -> str:
         (f"sidestore://source?url={encoded_source}", "Add source to SideStore"),
         # Feather takes the raw URL after /source/ and requires https://.
         (f"feather://source/{source_url}", "Add source to Feather"),
+        # FlareStore's own store pages append the raw source URL after addRepo=.
+        (f"flarestore://addRepo={source_url}", "Add source to FlareStore"),
         (f"apple-magnifier://install?url={quote(tipa_url, safe='')}", "Install with TrollStore"),
         (tipa_url, "Download .tipa"),
         (ipa_url, "Download .ipa"),

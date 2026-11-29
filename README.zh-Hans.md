@@ -32,7 +32,7 @@
 
 我们发布未签名的构建版本，供侧载（sideloading）使用。[atiinlabs.github.io/Ito](https://atiinlabs.github.io/Ito/) 提供稳定版（Stable）的一键安装链接，[构建版本页面](https://atiinlabs.github.io/Ito/install/)则同时提供两个渠道的安装方式。
 
-* **AltStore、SideStore、Feather：** 添加源 `https://atiinlabs.github.io/Ito/apps.json`（稳定版）或 `https://atiinlabs.github.io/Ito/apps-dev.json`（开发版，`main` 分支每次变更都会自动构建）。
+* **AltStore、SideStore、Feather、FlareStore：** 添加源 `https://atiinlabs.github.io/Ito/apps.json`（稳定版）或 `https://atiinlabs.github.io/Ito/apps-dev.json`（开发版，`main` 分支每次变更都会自动构建）。
 * **TrollStore：** 从[最新发布版本](https://github.com/AtiinLabs/Ito/releases/latest)中安装 `.tipa` 文件。
 
 ## 截图展示

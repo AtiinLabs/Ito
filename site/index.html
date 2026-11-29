@@ -639,7 +639,7 @@
       /* Installation method radio selector beneath the Hero CTA */
       .cta-tabs {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 6px 14px;
         padding: 0 2px;
       }
@@ -1747,12 +1747,15 @@
                     Get Ito <span class="cta__via">· Feather</span>
                   </span>
                   <span data-cta-name="3">
-                    Get Ito <span class="cta__via">· TrollStore</span>
+                    Get Ito <span class="cta__via">· FlareStore</span>
                   </span>
                   <span data-cta-name="4">
-                    Get Ito <span class="cta__via">· Sideloadly</span>
+                    Get Ito <span class="cta__via">· TrollStore</span>
                   </span>
                   <span data-cta-name="5">
+                    Get Ito <span class="cta__via">· Sideloadly</span>
+                  </span>
+                  <span data-cta-name="6">
                     Get Ito <span class="cta__via">· Build Manually</span>
                   </span>
                 </span>
@@ -1821,7 +1824,7 @@
                 class="cta-tab"
                 data-cta-tab="3"
               >
-                <span>TrollStore</span>
+                <span>FlareStore</span>
                 <span class="cta-tab__track" aria-hidden="true">
                   <span class="cta-tab__fill"></span>
                 </span>
@@ -1834,7 +1837,7 @@
                 class="cta-tab"
                 data-cta-tab="4"
               >
-                <span>Sideloadly</span>
+                <span>TrollStore</span>
                 <span class="cta-tab__track" aria-hidden="true">
                   <span class="cta-tab__fill"></span>
                 </span>
@@ -1846,6 +1849,19 @@
                 tabindex="-1"
                 class="cta-tab"
                 data-cta-tab="5"
+              >
+                <span>Sideloadly</span>
+                <span class="cta-tab__track" aria-hidden="true">
+                  <span class="cta-tab__fill"></span>
+                </span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+                class="cta-tab"
+                data-cta-tab="6"
               >
                 <span>Source</span>
                 <span class="cta-tab__track" aria-hidden="true">
@@ -2237,7 +2253,8 @@
             <p class="section__lede">
               Free, ad-free, and open-source for iPhone and iPad running iOS
               15.4 or later. Install through AltStore, SideStore, Feather,
-              TrollStore, or Sideloadly, or build directly from source in Xcode.
+              FlareStore, TrollStore, or Sideloadly, or build directly from source
+              in Xcode.
             </p>
 
             <div class="closing__actions">
@@ -3097,7 +3114,7 @@
         /* =====================================================================
            4. HERO CTA — INSTALLATION METHOD SELECTOR
            Keeps the default method (AltStore) fixed until the visitor chooses
-           AltStore, SideStore, Feather, TrollStore, Sideloadly, or Source.
+           AltStore, SideStore, Feather, FlareStore, TrollStore, Sideloadly, or Source.
            ===================================================================== */
         const SOURCE_RAW = "https://atiinlabs.github.io/Ito/apps.json";
         const SOURCE_FEED = encodeURIComponent(SOURCE_RAW);
@@ -3125,6 +3142,14 @@
             href: `feather://source/${SOURCE_RAW}`,
             external: false,
             accent: "#88dcd0",
+          },
+          {
+            id: "flarestore",
+            label: "Get Ito with FlareStore",
+            // FlareStore's own store pages append the raw source URL after addRepo=.
+            href: `flarestore://addRepo=${SOURCE_RAW}`,
+            external: false,
+            accent: "#80d7ca",
           },
           {
             id: "trollstore",
