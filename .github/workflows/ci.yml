@@ -74,13 +74,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
         run: |
           python3 .github/scripts/classify_changes.py \
             --repo "$GITHUB_REPOSITORY" \
             --event "$GITHUB_EVENT_NAME" \
             --pr "$PR_NUMBER" \
-            --before "$BEFORE" \
             --sha "$GITHUB_SHA" \
             --github-output "$GITHUB_OUTPUT"
 

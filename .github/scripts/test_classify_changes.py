@@ -22,6 +22,37 @@ def compare_files(*names):
     return json.dumps({"files": [{"filename": name} for name in names]})
 
 
+def releases(*entries):
+    """Release pages, newest last on purpose: the newest dev build is chosen by creation time."""
+    return json.dumps([[
+        {"tag_name": tag, "prerelease": prerelease, "target_commitish": target, "created_at": created}
+        for tag, prerelease, target, created in entries
+    ]])
+
+
+def github(**responses):
+    """Answers gh api calls by endpoint prefix and records them."""
+    calls = []
+
+    def gh(args):
+        calls.append(args)
+        endpoint = next(arg for arg in args[1:] if arg.startswith("repos/"))
+        for prefix, response in responses.items():
+            if endpoint.startswith(f"repos/{REPO}/{prefix}"):
+                return response
+        raise AssertionError(f"unexpected gh call {args}")
+
+    gh.calls = calls
+    return gh
+
+
+DEV_BUILDS = releases(
+    ("v1.5.0", False, "stable-commit", "2026-11-21T09:58:20Z"),
+    ("dev-274", True, "older-build", "2026-11-29T05:31:40Z"),
+    ("dev-275", True, "last-build", "2026-11-29T05:54:58Z"),
+)
+
+
 class ClassifyChangesTests(unittest.TestCase):
     def classify(self, gh, *args):
         with tempfile.TemporaryDirectory() as directory:
@@ -49,25 +80,28 @@ class ClassifyChangesTests(unittest.TestCase):
         gh = lambda args: pull_files("docs/RELEASING.md", "Ito/PaneNavigator.swift")
         self.assertEqual(self.classify(gh, "--event", "pull_request", "--pr", "7"), "app=true\n")
 
-    def test_a_documentation_push_skips_the_app(self):
-        calls = []
+    def test_a_documentation_push_since_the_last_dev_build_publishes_nothing(self):
+        gh = github(releases=DEV_BUILDS, compare=compare_files("README.md", "docs/RELEASING.md"))
+        self.assertEqual(self.classify(gh, "--event", "push", "--sha", "head"), "app=false\n")
+        self.assertEqual(gh.calls[-1][1], f"repos/{REPO}/compare/last-build...head")
 
-        def gh(args):
-            calls.append(args)
-            return compare_files("README.md")
-
-        self.assertEqual(self.classify(gh, "--event", "push", "--before", "aaa", "--sha", "bbb"), "app=false\n")
-        self.assertEqual(calls[0][1], f"repos/{REPO}/compare/aaa...bbb")
+    def test_an_app_change_whose_build_was_cancelled_is_published_by_a_later_documentation_push(self):
+        # The previous push changed code but its publication was cancelled, so the last dev build
+        # predates it; comparing with that build, not the previous push, keeps the change.
+        gh = github(releases=DEV_BUILDS, compare=compare_files("Ito/PaneNavigator.swift", "README.md"))
+        self.assertEqual(self.classify(gh, "--event", "push", "--sha", "head"), "app=true\n")
 
     def test_a_truncated_file_list_builds_the_app(self):
         names = [f"docs/page{i}.md" for i in range(classify.COMPARE_FILE_LIMIT)]
-        gh = lambda args: compare_files(*names)
-        self.assertEqual(self.classify(gh, "--event", "push", "--before", "aaa", "--sha", "bbb"), "app=true\n")
+        gh = github(releases=DEV_BUILDS, compare=compare_files(*names))
+        self.assertEqual(self.classify(gh, "--event", "push", "--sha", "head"), "app=true\n")
 
-    def test_a_new_branch_or_a_manual_run_builds_the_app(self):
-        gh = lambda args: self.fail(f"unexpected gh call {args}")
-        self.assertEqual(self.classify(gh, "--event", "push", "--before", "0" * 40, "--sha", "bbb"), "app=true\n")
-        self.assertEqual(self.classify(gh, "--event", "workflow_dispatch"), "app=true\n")
+    def test_without_a_dev_build_or_on_a_manual_run_the_app_is_built(self):
+        gh = github(releases=releases(("v1.5.0", False, "stable-commit", "2026-11-21T09:58:20Z")))
+        self.assertEqual(self.classify(gh, "--event", "push", "--sha", "head"), "app=true\n")
+        never = github()
+        self.assertEqual(self.classify(never, "--event", "workflow_dispatch"), "app=true\n")
+        self.assertEqual(never.calls, [])
 
     def test_an_api_failure_builds_the_app(self):
         def gh(args):
