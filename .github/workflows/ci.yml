@@ -52,9 +52,10 @@ jobs:
       - name: Check Weblate files
         run: python3 .github/scripts/localization.py check
 
-  # Markdown and docs/ are not part of any build target. When nothing else changed, the
-  # app jobs below skip; a job skipped by its condition reports success, so required
-  # checks still pass. Any doubt (a truncated file list, an error) builds and tests.
+  # Markdown, docs/ and the website (site/ and the files only the site workflow uses) are
+  # not part of the app; the site workflow publishes its own changes. When nothing else
+  # changed, the app jobs below skip; a job skipped by its condition reports success, so
+  # required checks still pass. Any doubt (a truncated file list, an error) builds and tests.
   changes:
     name: Classify changes
     runs-on: ubuntu-latest
