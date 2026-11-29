@@ -6,15 +6,16 @@ struct NativeReaderImageZoom: UIViewControllerRepresentable {
     let image: UIImage
     let onTap: () -> Void
     let imageLabel: String
+    var alignment: MangaSpreadLayout.PageAlignment = .center
 
     func makeUIViewController(context: Context) -> NativeReaderImageZoomController {
         let controller = NativeReaderImageZoomController()
-        controller.update(image: image, onTap: onTap, imageLabel: imageLabel)
+        controller.update(image: image, onTap: onTap, imageLabel: imageLabel, alignment: alignment)
         return controller
     }
 
     func updateUIViewController(_ controller: NativeReaderImageZoomController, context: Context) {
-        controller.update(image: image, onTap: onTap, imageLabel: imageLabel)
+        controller.update(image: image, onTap: onTap, imageLabel: imageLabel, alignment: alignment)
     }
 }
 
@@ -41,6 +42,7 @@ final class NativeReaderImageZoomController: UIViewController, UIScrollViewDeleg
     private var viewportSize: CGSize = .zero
     private var onTap: () -> Void = {}
     private var layingOutImage = false
+    private var alignment: MangaSpreadLayout.PageAlignment = .center
 
     override func loadView() {
         view = scrollView
@@ -67,10 +69,19 @@ final class NativeReaderImageZoomController: UIViewController, UIScrollViewDeleg
         imageView.onActivate = { [weak self] in self?.onTap() }
     }
 
-    func update(image: UIImage, onTap: @escaping () -> Void, imageLabel: String) {
+    func update(
+        image: UIImage,
+        onTap: @escaping () -> Void,
+        imageLabel: String,
+        alignment: MangaSpreadLayout.PageAlignment = .center
+    ) {
         loadViewIfNeeded()
         self.onTap = onTap
         imageView.accessibilityLabel = imageLabel
+        if self.alignment != alignment {
+            self.alignment = alignment
+            view.setNeedsLayout()
+        }
         guard imageView.image !== image else { return }
         // A different decoded image is a different page, not a continuation of a zoom.
         scrollView.setZoomScale(1, animated: false)
@@ -130,9 +141,21 @@ final class NativeReaderImageZoomController: UIViewController, UIScrollViewDeleg
 
     private func centerImage() {
         guard !layingOutImage else { return }
+        let zoomedSize = CGSize(
+            width: imageView.bounds.width * scrollView.zoomScale,
+            height: imageView.bounds.height * scrollView.zoomScale
+        )
+        // Unzoomed, a spread page sits against its spine; zoomed, the image centers in the scroll content.
+        let zoomed = scrollView.zoomScale > scrollView.minimumZoomScale
+        let placement: MangaSpreadLayout.PageAlignment = zoomed ? .center : alignment
+        let originX = MangaSpreadLayout.imageOriginX(
+            placement,
+            frameWidth: scrollView.bounds.width,
+            imageWidth: zoomedSize.width
+        )
         imageView.center = CGPoint(
-            x: max(scrollView.bounds.width, imageView.bounds.width * scrollView.zoomScale) / 2,
-            y: max(scrollView.bounds.height, imageView.bounds.height * scrollView.zoomScale) / 2
+            x: originX + zoomedSize.width / 2,
+            y: max(scrollView.bounds.height, zoomedSize.height) / 2
         )
     }
 

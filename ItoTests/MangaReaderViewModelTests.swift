@@ -1,3 +1,5 @@
+import Nuke
+import UIKit
 import XCTest
 import ito_runner
 @testable import Ito
@@ -1035,6 +1037,47 @@ final class MangaReaderViewModelTests: XCTestCase {
         guard let request else { return XCTFail("Expected a scroll request", file: file, line: line) }
         XCTAssertEqual(request.pageID, pageID, file: file, line: line)
         XCTAssertEqual(request.animated, animated, file: file, line: line)
+    }
+
+    func testSpreadsUseAnImageAlreadyInMemoryBeforeItIsShown() async throws {
+        let chapter = makeChapter("a", number: 1)
+        let wideURL = try XCTUnwrap(URL(string: "https://spread-shape.test/wide.png"))
+        let pipeline = ImagePipeline {
+            $0.dataLoader = DataLoader(configuration: .ephemeral)
+            $0.imageCache = ImageCache()
+            $0.dataCache = nil
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let wide = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 300), format: format).image { _ in }
+        let request = ImageRequest(urlRequest: ImageRequestPurpose.foregroundReading.applied(
+            to: NukeMangaReaderImagePrefetcher.urlRequest(url: wideURL, headers: nil)
+        ))
+        pipeline.cache.storeCachedImage(ImageContainer(image: wide), for: request, caches: [.memory])
+        let manga = Manga(key: "manga", title: "Manga", cover: nil, viewer: .Default, chapters: [chapter])
+        let subject = makeMangaReaderSubject(
+            manga: manga,
+            initialChapter: chapter,
+            imageSession: ReaderPageImageSession(pipeline: pipeline)
+        )
+        subject.loader.enqueue(
+            .pages([
+                page(0, url: "https://spread-shape.test/cover.png"),
+                page(1, url: wideURL.absoluteString),
+                page(2, url: "https://spread-shape.test/next.png"),
+            ]),
+            for: chapter.key
+        )
+
+        subject.viewModel.start()
+        await waitForReader { subject.viewModel.loadPhase == .content }
+        subject.viewModel.setPagedSpreadLayout(true)
+
+        // The wide page is known from the pipeline's memory before any view shows it, so it stands alone
+        // rather than pairing provisionally with its neighbour.
+        XCTAssertEqual(subject.viewModel.pagedPixelAspect(at: 1), 3)
+        XCTAssertNil(subject.viewModel.pagedPixelAspect(at: 2))
+        XCTAssertEqual(subject.viewModel.pagedSpreads, [0..<1, 1..<2, 2..<3])
     }
 
     func makeSubject(

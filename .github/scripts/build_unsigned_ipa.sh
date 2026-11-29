@@ -19,6 +19,11 @@ CHECKSUM_PATH="${IPA_PATH}.sha256"
 TIPA_NAME="${IPA_NAME%.ipa}.tipa"
 TIPA_PATH="${OUTPUT_DIR}/${TIPA_NAME}"
 TIPA_CHECKSUM_PATH="${TIPA_PATH}.sha256"
+# Optional: a package checkout directory the caller restored from cache.
+PACKAGE_ARGS=()
+if [[ -n "${SOURCE_PACKAGES_DIR:-}" ]]; then
+  PACKAGE_ARGS=(-clonedSourcePackagesDirPath "$SOURCE_PACKAGES_DIR")
+fi
 
 if [[ ! -f "$PROJECT/project.pbxproj" ]]; then
   echo "Run this script from the Ito repository root." >&2
@@ -57,6 +62,7 @@ xcodebuild archive \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE_PATH" \
   -skipPackagePluginValidation \
+  ${PACKAGE_ARGS[@]+"${PACKAGE_ARGS[@]}"} \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY= \

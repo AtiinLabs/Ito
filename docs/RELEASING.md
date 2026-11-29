@@ -77,14 +77,14 @@ notification: the commands exist behind `AutomaticDownloads`, and no rule can be
 
 1. Copy this starter kit into the Ito repository.
 2. In **Settings → Pages**, publish from the `gh-pages` branch and `/ (root)`.
-3. Protect `main`, require pull requests, and require the `Build and unit test` check.
+3. Protect `main`, require pull requests, and require the `Build and unit test` and `Release build` checks.
 4. Add a tag ruleset for `v*` that blocks tag updates and deletion.
 5. Pin `ito-runner` and `anilist-sdk` in the Xcode project to reviewed commits; `Package.resolved` pins them and WasmKit for every build.
 6. Ensure the repository's Actions token has `contents: write` for release workflows.
 
 ## Dev channel
 
-CI validates every push to `main` once, then calls the dev packaging workflow only after its build/unit tests, localization checks and signing-configuration check succeed. The publisher checks out that exact validated commit; it does not repeat the unit suite. Pull requests run validation only.
+CI validates every push to `main` once, then calls the dev packaging workflow only after its build/unit tests, localization checks and signing-configuration check succeed. A squash merge of an up-to-date pull request puts exactly the tree that pull request's CI tested on `main`. Each successful pull request run records that tree, and when it matches the push, the push reuses the result instead of building and testing again. Any doubt (no matching run, an API error) runs the full build and tests. The publisher checks out that exact validated commit; it does not repeat the unit suite. Pull requests run validation only, including a Release build for devices: Debug builds skip the optimizer, and only Release exposes optimizer-only compiler failures. On `main`, the dev archive is that Release build.
 
 For a manual dev build, use **Actions → CI → Run workflow → main**. The same validation gates apply. A newer push to `main` cancels an in-progress CI/dev run. Stable tagged releases retain their separate verification of the tagged release candidate.
 
@@ -266,6 +266,8 @@ Speculative reader work (image preload, adjacent manga chapters and novel prefet
 "Ask on Metered Networks" applies the same foreground confirmation to a single-chapter download as to a batch. Cancelling one chapter keeps the batch's consent for its remaining chapters; the consent ends when the batch has no jobs left, the app leaves the foreground, the path class changes, or the download mode changes. A job waiting for a metered network offers Cancel only, not Retry: the wait clears when an unmetered network is available, and a queued job cannot be granted metered consent after the fact. Cancel it and download the chapter again to be asked.
 
 Backups written by this build carry the new `Ito.NetworkDownloadMode` and `Ito.AdjacentChapterPrefetchCount` keys. Older app versions require an exact scalar-key catalog and reject backups containing these new keys; restore them only on a current build.
+
+Backups written by this build also carry the new `Ito.SourceHomeWideLayout` key. Older app versions reject backups containing it, so backups from this version need this version or later; backups from earlier versions restore with the default, Side by Side.
 
 Source transport enforcement (see `docs/NETWORK_TRANSPORT_ENFORCEMENT.md`) changes two things users notice once after upgrading. Source covers and images cached by earlier builds are not reused: they download again the first time they are shown, under the network policy. Source website data now lives in nonpersistent per-source stores, so earlier Cloudflare clearance cookies are not used and a protected source shows its verification page again. Before shipping, observe a real WebKit challenge (including `about:blank` frames and a backgrounded challenge) and AVPlayer playback across Low Data Mode and cellular changes on a physical device.
 

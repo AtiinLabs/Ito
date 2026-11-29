@@ -27,10 +27,15 @@ struct MangaImage: View {
     /// meet without a gap.
     var fillsRowWidth = false
     let interaction: MangaImageInteraction
+    /// Where the image sits in its frame when unzoomed. A paged spread page sits against its spine.
+    var pageAlignment: MangaSpreadLayout.PageAlignment = .center
     var imageLabel = String(localized: "Illustration", comment: "Accessibility label of a manga page image")
     /// Told, with the request's key, each time this view holds a visible lease on its image. A route hands the
     /// first image it showed over to the renderer's own lease with it.
     var onVisibleLeaseAcquired: ((ReaderPageImageKey) -> Void)?
+
+    /// Reports the image's pixel size as it becomes known; the paged reader pairs pages by shape.
+    var onPixelSize: ((CGSize) -> Void)?
 
     @State private var imageState = ReaderPageImageState(phase: .idle, pixelSize: nil, revision: 0)
     @State private var lease: ReaderImageLease?
@@ -119,7 +124,7 @@ struct MangaImage: View {
                 .accessibilityLabel(imageLabel)
                 .accessibilityAction { onTap() }
         case .pagedZoom(let onTap):
-            NativeReaderImageZoom(image: image, onTap: onTap, imageLabel: imageLabel)
+            NativeReaderImageZoom(image: image, onTap: onTap, imageLabel: imageLabel, alignment: pageAlignment)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -152,9 +157,11 @@ struct MangaImage: View {
         imageState = session.state(for: key)
         observation = session.observe(key) { state in
             imageState = state
+            if let size = state.pixelSize { onPixelSize?(size) }
         }
         lease = session.acquire(descriptor, consumer: .visible)
         imageState = session.state(for: key)
+        if let size = imageState.pixelSize { onPixelSize?(size) }
         onVisibleLeaseAcquired?(key)
     }
 
