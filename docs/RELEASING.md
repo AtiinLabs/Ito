@@ -86,6 +86,8 @@ notification: the commands exist behind `AutomaticDownloads`, and no rule can be
 
 CI validates every push to `main` once, then calls the dev packaging workflow only after its build/unit tests, localization checks and signing-configuration check succeed. A squash merge of an up-to-date pull request puts exactly the tree that pull request's CI tested on `main`. Each successful pull request run records that tree, and when it matches the push, the push reuses the result instead of building and testing again. Any doubt (no matching run, an API error) runs the full build and tests. The publisher checks out that exact validated commit; it does not repeat the unit suite. Pull requests run validation only, including a Release build for devices: Debug builds skip the optimizer, and only Release exposes optimizer-only compiler failures. On `main`, the dev archive is that Release build.
 
+A change that touches only Markdown files or `docs/` builds nothing: none of it is part of the app, so the app build, the unit tests and the Release build skip (a job skipped by its condition counts as a passing required check), and its push to `main` publishes no dev build. Any other file, or a changed-file list that is truncated or unavailable, runs everything.
+
 For a manual dev build, use **Actions → CI → Run workflow → main**. The same validation gates apply. A newer push to `main` cancels an in-progress CI/dev run. Stable tagged releases retain their separate verification of the tagged release candidate.
 
 It publishes:

@@ -52,6 +52,38 @@ jobs:
       - name: Check Weblate files
         run: python3 .github/scripts/localization.py check
 
+  # Markdown and docs/ are not part of any build target. When nothing else changed, the
+  # app jobs below skip; a job skipped by its condition reports success, so required
+  # checks still pass. Any doubt (a truncated file list, an error) builds and tests.
+  changes:
+    name: Classify changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.classify.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Classify the changed files
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 .github/scripts/classify_changes.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --event "$GITHUB_EVENT_NAME" \
+            --pr "$PR_NUMBER" \
+            --before "$BEFORE" \
+            --sha "$GITHUB_SHA" \
+            --github-output "$GITHUB_OUTPUT"
+
   # A squash merge of an up-to-date pull request puts exactly the tree its CI tested on
   # main. When a successful pull request run recorded this commit's tree, the push skips
   # building and testing it again. Any doubt runs the full build and tests.
@@ -84,8 +116,8 @@ jobs:
 
   build-and-test:
     name: Build and unit test
-    needs: tested-tree
-    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
+    needs: [changes, tested-tree]
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: macos-26
     timeout-minutes: 45
 
@@ -231,7 +263,8 @@ jobs:
   # archive is that Release build.
   release-build:
     name: Release build
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.app != 'false' }}
     runs-on: macos-26
     timeout-minutes: 45
 
@@ -283,11 +316,12 @@ jobs:
 
   publish-dev:
     name: Publish dev
-    needs: [development-team, localization, tested-tree, build-and-test]
+    needs: [development-team, localization, changes, tested-tree, build-and-test]
     if: >-
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.changes.outputs.app != 'false' &&
       needs.development-team.result == 'success' &&
       needs.localization.result == 'success' &&
       (needs.build-and-test.result == 'success' ||
