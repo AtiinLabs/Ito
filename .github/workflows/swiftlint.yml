@@ -1,10 +1,20 @@
 name: SwiftLint
 
+# Lints Swift only, so other changes skip it. Not a required check, so a path filter
+# cannot leave a pull request waiting on it.
 on:
   pull_request:
+    paths:
+      - '**/*.swift'
+      - .swiftlint.yml
+      - .github/workflows/swiftlint.yml
   push:
     branches:
       - main
+    paths:
+      - '**/*.swift'
+      - .swiftlint.yml
+      - .github/workflows/swiftlint.yml
   workflow_dispatch:
 
 permissions:
