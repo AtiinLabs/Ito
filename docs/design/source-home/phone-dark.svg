@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 912" font-family="-apple-system, system-ui, sans-serif"><rect width="100%" height="100%" rx="16" fill="#000000"/>
+  <defs>
+    <clipPath id="screen"><rect width="390" height="844" rx="48"/></clipPath>
+    <filter id="ambient" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="38"/></filter>
+    <filter id="lift" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="14" style="flood-color: #f2f2f7" flood-opacity="0.28"/></filter>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color: #1c1c1e; stop-opacity: 0"/>
+      <stop offset="1" style="stop-color: #1c1c1e; stop-opacity: 1"/>
+    </linearGradient>
+    <g id="status">
+      <text x="34" y="34" font-size="16" font-weight="600" style="fill: #f2f2f7">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" fill="none" style="stroke: #f2f2f7" stroke-width="1.5"/>
+      <rect x="331" y="26" width="18" height="6" rx="2" style="fill: #f2f2f7"/>
+      <path d="M300 34 l6 -10 l6 10 z" style="fill: #f2f2f7"/>
+    </g>
+    <g id="tabbar">
+      <rect x="16" y="768" width="358" height="60" rx="30" style="fill: #1c1c1e; stroke: #3a3a3c" fill-opacity="0.92"/>
+      <rect x="88" y="773" width="72" height="50" rx="25" style="fill: #1f8a70" fill-opacity="0.14"/>
+      <g style="fill: #f2f2f7" font-size="10" text-anchor="middle">
+        <rect x="45" y="782" width="5" height="18" rx="1.5"/><rect x="52" y="782" width="5" height="18" rx="1.5"/><rect x="59" y="785" width="5" height="15" rx="1.5"/>
+        <text x="54" y="815">Library</text>
+        <text x="124" y="815" style="fill: #1f8a70" font-weight="600">Browse</text>
+        <text x="194" y="815">Discover</text>
+        <text x="264" y="815">Search</text>
+        <text x="334" y="815">Settings</text>
+        <path d="M194 780 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z"/>
+        <circle cx="334" cy="791" r="8" fill="none" style="stroke: #f2f2f7" stroke-width="3" stroke-dasharray="3 2.3"/>
+        <circle cx="334" cy="791" r="3"/>
+      </g>
+      <circle cx="124" cy="791" r="9" fill="none" style="stroke: #1f8a70" stroke-width="2"/>
+      <path d="M115 791 h18 M124 782 c-6 6 -6 12 0 18 c6 -6 6 -12 0 -18" fill="none" style="stroke: #1f8a70" stroke-width="1.6"/>
+      <circle cx="262" cy="789" r="6.5" fill="none" style="stroke: #f2f2f7" stroke-width="2"/>
+      <path d="M267 794 l5 5" style="stroke: #f2f2f7" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <g id="navbuttons">
+      <circle cx="40" cy="76" r="21" style="fill: #1c1c1e; stroke: #3a3a3c" fill-opacity="0.75"/>
+      <path d="M44 67 l-9 9 l9 9" fill="none" style="stroke: #f2f2f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="284" y="55" width="88" height="42" rx="21" style="fill: #1c1c1e; stroke: #3a3a3c" fill-opacity="0.75"/>
+      <circle cx="307" cy="74" r="6.5" fill="none" style="stroke: #f2f2f7" stroke-width="2"/>
+      <path d="M312 79 l5 5" style="stroke: #f2f2f7" stroke-width="2.4" stroke-linecap="round"/>
+      <g style="fill: #f2f2f7"><circle cx="341" cy="76" r="2.2"/><circle cx="349" cy="76" r="2.2"/><circle cx="357" cy="76" r="2.2"/></g>
+    </g>
+  </defs>
+
+  <!-- Phone 1: top of the home -->
+  <g transform="translate(20 20)">
+    <rect width="390" height="844" rx="48" style="fill: #1c1c1e"/>
+    <g clip-path="url(#screen)">
+      <!-- ambient backdrop built from the cover, so no cover is ever cropped -->
+      <g filter="url(#ambient)" opacity="0.9">
+        <circle cx="110" cy="170" r="150" style="fill: #e07a9b" fill-opacity="0.55"/>
+        <circle cx="300" cy="130" r="140" style="fill: #9b7ae0" fill-opacity="0.45"/>
+        <circle cx="250" cy="380" r="150" style="fill: #7a9be0" fill-opacity="0.35"/>
+      </g>
+      <rect y="300" width="390" height="250" fill="url(#fade)"/>
+      <use href="#status"/>
+      <use href="#navbuttons"/>
+      <text x="195" y="81" text-anchor="middle" font-size="15" font-weight="600" style="fill: #f2f2f7">Siren Scans</text>
+
+      <!-- the real cover, uncropped -->
+      <g transform="translate(120 112)" filter="url(#lift)">
+        <rect width="150" height="225" rx="12" style="fill: #e07a9b"/>
+        <rect width="150" height="225" rx="12" fill="none" style="stroke: #3a3a3c"/>
+        <circle cx="58" cy="78" r="18" style="fill: #1c1c1e" fill-opacity="0.55"/>
+        <circle cx="98" cy="92" r="16" style="fill: #1c1c1e" fill-opacity="0.45"/>
+        <path d="M22 225 c6 -70 26 -110 36 -112 c18 0 30 50 34 112 z" style="fill: #1c1c1e" fill-opacity="0.35"/>
+        <path d="M70 225 c8 -60 18 -104 28 -106 c16 2 26 50 34 106 z" style="fill: #1c1c1e" fill-opacity="0.25"/>
+        <text x="132" y="30" text-anchor="end" font-size="22" font-weight="700" style="fill: #1c1c1e" fill-opacity="0.8">運命婚</text>
+      </g>
+
+      <rect x="144" y="350" width="102" height="23" rx="11.5" style="fill: #1f8a70"/>
+      <text x="195" y="366" text-anchor="middle" font-size="12" font-weight="600" style="fill: #1c1c1e">Trending #1</text>
+      <text x="195" y="402" text-anchor="middle" font-size="22" font-weight="700" style="fill: #f2f2f7">Fated Marriage: Cupid’s Arrow</text>
+      <text x="195" y="429" text-anchor="middle" font-size="22" font-weight="700" style="fill: #f2f2f7">Never Misses True Love</text>
+      <text x="195" y="454" text-anchor="middle" font-size="13" style="fill: #8e8e93">Ongoing · Romance · Drama · 16 chapters</text>
+
+      <rect x="64" y="472" width="190" height="46" rx="23" style="fill: #1f8a70"/>
+      <path d="M90 485 l14 10 l-14 10 z" style="fill: #1c1c1e"/>
+      <text x="174" y="501" text-anchor="middle" font-size="16" font-weight="600" style="fill: #1c1c1e">Start Reading</text>
+      <rect x="266" y="472" width="60" height="46" rx="23" fill="none" style="stroke: #3a3a3c" stroke-width="1.5"/>
+      <path d="M296 485 v20 M286 495 h20" style="stroke: #f2f2f7" stroke-width="2.4" stroke-linecap="round"/>
+
+      <!-- page indicator: the live page fills while it waits -->
+      <rect x="158" y="538" width="26" height="6" rx="3" style="fill: #8e8e93" fill-opacity="0.35"/>
+      <rect x="158" y="538" width="15" height="6" rx="3" style="fill: #f2f2f7"/>
+      <g style="fill: #8e8e93" fill-opacity="0.45"><circle cx="195" cy="541" r="3"/><circle cx="207" cy="541" r="3"/><circle cx="219" cy="541" r="3"/><circle cx="231" cy="541" r="2"/></g>
+
+      <!-- host shelf: progress the app already knows -->
+      <text x="20" y="592" font-size="20" font-weight="700" style="fill: #f2f2f7">Continue Reading</text>
+      <g transform="translate(20 606)">
+        <rect width="236" height="88" rx="16" style="fill: #f2f2f7" fill-opacity="0.05"/>
+        <rect x="10" y="9" width="47" height="70" rx="7" style="fill: #e0b07a"/>
+        <text x="70" y="31" font-size="14" font-weight="600" style="fill: #f2f2f7">Affectionate Temptation</text>
+        <text x="70" y="50" font-size="12" style="fill: #8e8e93">Chapter 12 of 40</text>
+        <rect x="70" y="62" width="150" height="4" rx="2" style="fill: #8e8e93" fill-opacity="0.25"/>
+        <rect x="70" y="62" width="45" height="4" rx="2" style="fill: #1f8a70"/>
+      </g>
+      <g transform="translate(266 606)">
+        <rect width="236" height="88" rx="16" style="fill: #f2f2f7" fill-opacity="0.05"/>
+        <rect x="10" y="9" width="47" height="70" rx="7" style="fill: #5fb89a"/>
+        <text x="70" y="31" font-size="14" font-weight="600" style="fill: #f2f2f7">One Night of Love</text>
+        <text x="70" y="50" font-size="12" style="fill: #8e8e93">Chapter 3 of 22</text>
+      </g>
+
+      <!-- ranked shelf -->
+      <text x="20" y="734" font-size="20" font-weight="700" style="fill: #f2f2f7">Trending Now</text>
+      <text x="370" y="734" text-anchor="end" font-size="15" font-weight="600" style="fill: #1f8a70">See All</text>
+      <rect x="20" y="750" width="108" height="162" rx="10" style="fill: #7a9be0"/>
+      <rect x="140" y="750" width="108" height="162" rx="10" style="fill: #e0907a"/>
+      <rect x="260" y="750" width="108" height="162" rx="10" style="fill: #e0b07a"/>
+      <use href="#tabbar"/>
+    </g>
+    <rect width="390" height="844" rx="48" fill="none" style="stroke: #3a3a3c" stroke-width="2"/>
+  </g>
+
+  <!-- Phone 2: scrolled -->
+  <g transform="translate(470 20)">
+    <rect width="390" height="844" rx="48" style="fill: #1c1c1e"/>
+    <g clip-path="url(#screen)">
+      <use href="#status"/>
+      <use href="#navbuttons"/>
+      <text x="195" y="81" text-anchor="middle" font-size="15" font-weight="600" style="fill: #f2f2f7">Siren Scans</text>
+
+      <!-- ranked shelf: the rank sits beside the cover -->
+      <text x="20" y="140" font-size="20" font-weight="700" style="fill: #f2f2f7">Trending Now</text>
+      <text x="370" y="140" text-anchor="end" font-size="15" font-weight="600" style="fill: #1f8a70">See All</text>
+      <g font-size="120" font-weight="800" fill="none" style="stroke: #8e8e93" stroke-width="2">
+        <text x="6" y="300">1</text><text x="166" y="300">2</text><text x="326" y="300">3</text>
+      </g>
+      <rect x="56" y="156" width="96" height="144" rx="10" style="fill: #e07a9b"/>
+      <rect x="216" y="156" width="96" height="144" rx="10" style="fill: #9b7ae0"/>
+      <rect x="376" y="156" width="96" height="144" rx="10" style="fill: #7a9be0"/>
+      <text x="56" y="320" font-size="13" font-weight="600" style="fill: #f2f2f7">Fated Marriage…</text>
+      <text x="56" y="337" font-size="12" style="fill: #8e8e93">Romance</text>
+      <text x="216" y="320" font-size="13" font-weight="600" style="fill: #f2f2f7">Why You Don’t Kn…</text>
+      <text x="216" y="337" font-size="12" style="fill: #8e8e93">Comedy</text>
+
+      <!-- update rows, three per column, paged sideways -->
+      <text x="20" y="382" font-size="20" font-weight="700" style="fill: #f2f2f7">Recently Updated</text>
+      <text x="370" y="382" text-anchor="end" font-size="15" font-weight="600" style="fill: #1f8a70">See All</text>
+      <g transform="translate(20 398)">
+        <rect width="52" height="78" rx="8" style="fill: #9b7ae0"/>
+        <text x="66" y="22" font-size="15" font-weight="600" style="fill: #f2f2f7">My Pair-Bond Marriage Is…</text>
+        <circle cx="70" cy="41" r="3.5" style="fill: #1f8a70"/>
+        <text x="80" y="46" font-size="13" style="fill: #f2f2f7">Chapter 23 <tspan style="fill: #8e8e93">· 2h ago</tspan></text>
+        <text x="66" y="66" font-size="12" style="fill: #8e8e93">Romance · Ongoing</text>
+        <path d="M66 89 H316" style="stroke: #3a3a3c"/>
+      </g>
+      <g transform="translate(20 494)">
+        <rect width="52" height="78" rx="8" style="fill: #7a9be0"/>
+        <text x="66" y="22" font-size="15" font-weight="600" style="fill: #f2f2f7">The Banished Disappointing…</text>
+        <circle cx="70" cy="41" r="3.5" style="fill: #1f8a70"/>
+        <text x="80" y="46" font-size="13" style="fill: #f2f2f7">Chapter 41 <tspan style="fill: #8e8e93">· 5h ago</tspan></text>
+        <text x="66" y="66" font-size="12" style="fill: #8e8e93">Fantasy · Ongoing</text>
+        <path d="M66 89 H316" style="stroke: #3a3a3c"/>
+      </g>
+      <g transform="translate(20 590)">
+        <rect width="52" height="78" rx="8" style="fill: #e0907a"/>
+        <text x="66" y="22" font-size="15" font-weight="600" style="fill: #f2f2f7">I Married the Chief Magician</text>
+        <text x="66" y="46" font-size="13" style="fill: #f2f2f7">Chapter 9 <tspan style="fill: #8e8e93">· Yesterday</tspan></text>
+        <text x="66" y="66" font-size="12" style="fill: #8e8e93">Romance · Ongoing</text>
+      </g>
+      <rect x="350" y="398" width="52" height="78" rx="8" style="fill: #e07a9b"/>
+      <rect x="350" y="494" width="52" height="78" rx="8" style="fill: #e0b07a"/>
+      <rect x="350" y="590" width="52" height="78" rx="8" style="fill: #5fb89a"/>
+
+      <!-- genre tiles from Links -->
+      <text x="20" y="714" font-size="20" font-weight="700" style="fill: #f2f2f7">Browse by Genre</text>
+      <g font-size="15" font-weight="600" style="fill: #f2f2f7">
+        <rect x="20" y="730" width="128" height="56" rx="14" style="fill: #e07a9b" fill-opacity="0.22"/><text x="36" y="764">Romance</text>
+        <rect x="158" y="730" width="128" height="56" rx="14" style="fill: #7a9be0" fill-opacity="0.22"/><text x="174" y="764">Fantasy</text>
+        <rect x="296" y="730" width="128" height="56" rx="14" style="fill: #e0b07a" fill-opacity="0.22"/><text x="312" y="764">Drama</text>
+        <rect x="20" y="796" width="128" height="56" rx="14" style="fill: #9b7ae0" fill-opacity="0.22"/>
+        <rect x="158" y="796" width="128" height="56" rx="14" style="fill: #5fb89a" fill-opacity="0.22"/>
+        <rect x="296" y="796" width="128" height="56" rx="14" style="fill: #e0907a" fill-opacity="0.22"/>
+      </g>
+      <use href="#tabbar"/>
+    </g>
+    <rect width="390" height="844" rx="48" fill="none" style="stroke: #3a3a3c" stroke-width="2"/>
+  </g>
+
+  <g font-size="14" text-anchor="middle" style="fill: #8e8e93">
+    <text x="215" y="896">Top of the home</text>
+    <text x="665" y="896">Scrolled</text>
+  </g>
+</svg>

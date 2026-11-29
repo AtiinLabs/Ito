@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="-apple-system, system-ui, sans-serif"><rect width="100%" height="100%" rx="16" fill="#000000"/>
+  <defs>
+    <filter id="ambient" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>
+    <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.35" style="stop-color: #1c1c1e; stop-opacity: 0"/>
+      <stop offset="1" style="stop-color: #1c1c1e; stop-opacity: 0.95"/>
+    </linearGradient>
+    <clipPath id="art"><rect width="215" height="160" rx="12"/></clipPath>
+  </defs>
+
+  <!-- 1 spotlight with a banner -->
+  <g transform="translate(10 10)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 10)" clip-path="url(#art)">
+      <rect width="215" height="160" style="fill: #7a9be0"/>
+      <path d="M0 110 L60 60 L110 100 L160 40 L215 90 V160 H0 Z" style="fill: #9b7ae0" fill-opacity="0.6"/>
+      <rect width="215" height="160" fill="url(#scrim)"/>
+      <text x="12" y="128" font-size="15" font-weight="700" style="fill: #f2f2f7">Solo Leveling</text>
+      <rect x="12" y="138" width="62" height="14" rx="7" style="fill: #1f8a70"/>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Spotlight · banner</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">Featured, banner set</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Full-bleed 16:9 art, text</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">on a scrim, page progress.</text>
+  </g>
+
+  <!-- 2 spotlight from a cover -->
+  <g transform="translate(258 10)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 10)" clip-path="url(#art)">
+      <g filter="url(#ambient)"><circle cx="60" cy="60" r="70" style="fill: #e07a9b" fill-opacity="0.6"/><circle cx="160" cy="70" r="70" style="fill: #9b7ae0" fill-opacity="0.5"/></g>
+      <rect x="80" y="14" width="56" height="84" rx="7" style="fill: #e07a9b"/>
+      <rect x="56" y="110" width="104" height="10" rx="5" style="fill: #f2f2f7" fill-opacity="0.8"/>
+      <rect x="72" y="128" width="72" height="7" rx="3.5" style="fill: #8e8e93"/>
+      <rect x="78" y="142" width="60" height="12" rx="6" style="fill: #1f8a70"/>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Spotlight · cover</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">Featured, or BigScroller</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Uncropped cover on its own</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">glow. 3 more plugins get it.</text>
+  </g>
+
+  <!-- 3 posters -->
+  <g transform="translate(506 10)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 18)">
+      <rect width="62" height="93" rx="8" style="fill: #e0b07a"/><rect x="72" width="62" height="93" rx="8" style="fill: #5fb89a"/><rect x="144" width="62" height="93" rx="8" style="fill: #e07a9b"/>
+      <rect y="102" width="54" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/><rect x="72" y="102" width="50" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/><rect x="144" y="102" width="56" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/>
+      <rect y="116" width="36" height="6" rx="3" style="fill: #8e8e93"/><rect x="72" y="116" width="40" height="6" rx="3" style="fill: #8e8e93"/><rect x="144" y="116" width="30" height="6" rx="3" style="fill: #8e8e93"/>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Posters</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">Scroller, MediaScroller…</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">2:3 everywhere, plus one</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">caption: rating, chapter, kind.</text>
+  </g>
+
+  <!-- 4 ranked -->
+  <g transform="translate(754 10)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 18)">
+      <g font-size="70" font-weight="800" fill="none" style="stroke: #8e8e93" stroke-width="1.6"><text x="0" y="93">1</text><text x="104" y="93">2</text></g>
+      <rect x="34" width="62" height="93" rx="8" style="fill: #e07a9b"/><rect x="146" width="62" height="93" rx="8" style="fill: #9b7ae0"/>
+      <rect x="34" y="102" width="56" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/><rect x="146" y="102" width="50" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Ranked</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">MangaList(ranking: true)</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Rank beside the cover; on</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">wide screens, numbered rows.</text>
+  </g>
+
+  <!-- 5 updates -->
+  <g transform="translate(10 326)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 16)">
+      <g><rect width="34" height="50" rx="5" style="fill: #9b7ae0"/><rect x="44" y="8" width="120" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.75"/><circle cx="48" cy="29" r="3" style="fill: #1f8a70"/><rect x="56" y="26" width="70" height="7" rx="3.5" style="fill: #8e8e93"/></g>
+      <path d="M44 58 H210" style="stroke: #3a3a3c"/>
+      <g transform="translate(0 64)"><rect width="34" height="50" rx="5" style="fill: #7a9be0"/><rect x="44" y="8" width="104" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.75"/><circle cx="48" cy="29" r="3" style="fill: #1f8a70"/><rect x="56" y="26" width="62" height="7" rx="3.5" style="fill: #8e8e93"/></g>
+      <path d="M44 122 H210" style="stroke: #3a3a3c"/>
+      <g transform="translate(0 128)"><rect width="34" height="30" rx="5" style="fill: #e0907a"/><rect x="44" y="8" width="112" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.75"/></g>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Updates</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">MangaChapterList…</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Chapter and time per row,</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">three rows per page; dot = new.</text>
+  </g>
+
+  <!-- 6 wide cards -->
+  <g transform="translate(258 326)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 30)">
+      <rect width="160" height="90" rx="10" style="fill: #5fb89a"/>
+      <rect width="160" height="90" rx="10" fill="url(#scrim)"/>
+      <rect x="10" y="64" width="90" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.8"/>
+      <path d="M180 0 H205 V90 H180 A10 10 0 0 1 170 80 V10 A10 10 0 0 1 180 0 Z" style="fill: #e0b07a"/>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Wide cards</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">a second Featured</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Editorial rows: event, collab,</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">"new this season".</text>
+  </g>
+
+  <!-- 7 tiles -->
+  <g transform="translate(506 326)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 22)" font-size="12" font-weight="600" style="fill: #f2f2f7">
+      <rect width="102" height="44" rx="10" style="fill: #e07a9b" fill-opacity="0.22"/><text x="10" y="27">Romance</text>
+      <rect x="112" width="102" height="44" rx="10" style="fill: #7a9be0" fill-opacity="0.22"/><text x="122" y="27">Fantasy</text>
+      <rect y="54" width="102" height="44" rx="10" style="fill: #5fb89a" fill-opacity="0.22"/><text x="10" y="81">Action</text>
+      <rect x="112" y="54" width="102" height="44" rx="10" style="fill: #9b7ae0" fill-opacity="0.22"/><text x="122" y="81">Isekai</text>
+      <rect y="108" width="102" height="44" rx="10" style="fill: #e0b07a" fill-opacity="0.22"/><text x="10" y="135">All time</text>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Tiles</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">Links</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Genres and shortcuts that</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">open (today they do nothing).</text>
+  </g>
+
+  <!-- 8 loading -->
+  <g transform="translate(754 326)">
+    <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
+    <g transform="translate(10 16)" style="fill: #8e8e93" fill-opacity="0.18">
+      <rect width="215" height="78" rx="12"/>
+      <rect y="92" width="90" height="10" rx="5"/>
+      <rect y="112" width="62" height="56" rx="8"/><rect x="72" y="112" width="62" height="56" rx="8"/><rect x="144" y="112" width="62" height="56" rx="8"/>
+    </g>
+    <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Loading and refresh</text>
+    <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">host only</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Placeholders in place, pull to</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">refresh, a real empty message.</text>
+  </g>
+</svg>
