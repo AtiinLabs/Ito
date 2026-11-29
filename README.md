@@ -49,7 +49,7 @@ Unsigned builds are published for sideloading. [atiinlabs.github.io/Ito](https:/
 
 ## Build from source
 
-Requires Xcode 26.2 or later. Supports iOS and iPadOS 15.4+.
+Requires Xcode 27.1 or later. Supports iOS and iPadOS 15.4+.
 
 ```sh
 git clone https://github.com/AtiinLabs/Ito.git

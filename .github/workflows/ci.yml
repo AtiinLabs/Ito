@@ -116,7 +116,11 @@ jobs:
     name: Build and unit test
     needs: [changes, tested-tree]
     if: ${{ !cancelled() && needs.changes.outputs.app != 'false' && needs.tested-tree.outputs.tested != 'true' }}
-    runs-on: macos-26
+    # Xcode 27.1 matches local development. An older SDK makes iOS 27 run the app in a
+    # compatibility window on the unfolded iPhone Duo.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     timeout-minutes: 45
 
     steps:
@@ -263,7 +267,9 @@ jobs:
     name: Release build
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.app != 'false' }}
-    runs-on: macos-26
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     timeout-minutes: 45
 
     steps:

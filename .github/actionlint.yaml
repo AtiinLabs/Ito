@@ -1,0 +1,5 @@
+# actionlint's built-in runner labels predate GitHub's Xcode 27 image (`runs-on: xcode-27`,
+# https://github.com/actions/runner-images/issues/15397).
+self-hosted-runner:
+  labels:
+    - xcode-27
