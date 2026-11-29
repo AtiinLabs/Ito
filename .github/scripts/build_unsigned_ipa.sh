@@ -98,7 +98,13 @@ done < <(find "$PACKAGED_APP" \
   /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload "../${IPA_NAME}"
 )
 
-if ! /usr/bin/unzip -Z1 "$IPA_PATH" | grep -q '^Payload/Ito.app/Info.plist$'; then
+# Read the whole listing before searching it: no pipe for grep -q to close early under pipefail,
+# and an unzip failure is reported as itself rather than as a missing file.
+if ! IPA_LISTING="$(/usr/bin/unzip -Z1 "$IPA_PATH")"; then
+  echo "IPA validation failed: unzip could not list $IPA_PATH." >&2
+  exit 1
+fi
+if ! grep -qx 'Payload/Ito.app/Info.plist' <<< "$IPA_LISTING"; then
   echo "IPA validation failed: Payload/Ito.app/Info.plist is missing." >&2
   exit 1
 fi

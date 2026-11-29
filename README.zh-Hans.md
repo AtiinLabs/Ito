@@ -49,7 +49,7 @@
 
 ## 从源码构建
 
-需要 Xcode 26.2 或更高版本。支持 iOS 和 iPadOS 15.4 及以上版本。
+需要 Xcode 27.1 或更高版本。支持 iOS 和 iPadOS 15.4 及以上版本。
 
 ```sh
 git clone https://github.com/AtiinLabs/Ito.git

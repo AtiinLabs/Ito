@@ -29,7 +29,11 @@ jobs:
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: macos-26
+    # Built with the iOS 27.1 SDK: an older SDK makes iOS 27 run the app in a compatibility
+    # window on the unfolded iPhone Duo.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     timeout-minutes: 60
 
     steps:
