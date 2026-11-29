@@ -24,6 +24,16 @@
       "versions": [
         {
           "version": "1.6.0",
+          "buildVersion": "272",
+          "date": "2026-11-29T02:53:30Z",
+          "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-272/Ito-1.6.0-dev.272-unsigned.ipa",
+          "size": 15577880,
+          "sha256": "508e94580c76fe216cdb99dbbae6cd18071e024e16b6d56840eda91af66be3d7",
+          "localizedDescription": "Ito 1.6.0-dev.272 (build 272). Automated unsigned dev build from main at e1e249c. This build may be unstable.",
+          "minOSVersion": "15.4"
+        },
+        {
+          "version": "1.6.0",
           "buildVersion": "271",
           "date": "2026-11-29T02:40:46Z",
           "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-271/Ito-1.6.0-dev.271-unsigned.ipa",
@@ -151,25 +161,15 @@
           "sha256": "165f2b03cedadb1ef67113549e9ff11709f91ae8b51cc3e114342e827640122e",
           "localizedDescription": "Ito 1.5.0-dev.256 (build 256). Automated unsigned dev build from main at 76dee97. This build may be unstable.",
           "minOSVersion": "15.4"
-        },
-        {
-          "version": "1.5.0",
-          "buildVersion": "254",
-          "date": "2026-11-16T23:29:46Z",
-          "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-254/Ito-1.5.0-dev.254-unsigned.ipa",
-          "size": 14848404,
-          "sha256": "82a20b7398ab74a79479f6d3ef905c6f12353236291f2fbfed750a2d5339396e",
-          "localizedDescription": "Ito 1.5.0-dev.254 (build 254). Automated unsigned dev build from main at 618658d. This build may be unstable.",
-          "minOSVersion": "15.4"
         }
       ],
       "version": "1.6.0",
-      "buildVersion": "271",
-      "date": "2026-11-29T02:40:46Z",
-      "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-271/Ito-1.6.0-dev.271-unsigned.ipa",
-      "size": 15577855,
+      "buildVersion": "272",
+      "date": "2026-11-29T02:53:30Z",
+      "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-272/Ito-1.6.0-dev.272-unsigned.ipa",
+      "size": 15577880,
       "minOSVersion": "15.4",
-      "versionDescription": "Ito 1.6.0-dev.271 (build 271). Automated unsigned dev build from main at 8e906e9. This build may be unstable."
+      "versionDescription": "Ito 1.6.0-dev.272 (build 272). Automated unsigned dev build from main at e1e249c. This build may be unstable."
     }
   ],
   "news": []
