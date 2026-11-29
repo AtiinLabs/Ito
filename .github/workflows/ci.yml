@@ -48,8 +48,40 @@ jobs:
       - name: Check Weblate files
         run: python3 .github/scripts/localization.py check
 
+  # A squash merge of an up-to-date pull request puts exactly the tree its CI tested on
+  # main. When a successful pull request run recorded this commit's tree, the push skips
+  # building and testing it again. Any doubt runs the full build and tests.
+  tested-tree:
+    name: Find the tested tree
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.find.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Look for a pull request run that tested this tree
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/find_tested_tree.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --sha "$GITHUB_SHA" \
+            --tree "$(git rev-parse 'HEAD^{tree}')" \
+            --github-output "$GITHUB_OUTPUT"
+
   build-and-test:
     name: Build and unit test
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' }}
     runs-on: macos-26
     timeout-minutes: 45
 
@@ -148,7 +180,7 @@ jobs:
           python3 .github/scripts/run_with_stall_watchdog.py \
             --stall-seconds 300 \
             --log test.log \
-            --sample-pattern '/Ito\.app/Ito( |$)' \
+            --sample-pattern "/Devices/${SIMULATOR_ID}/.*/Ito\.app/Ito( |\$)" \
             --samples-dir stall-samples \
             -- xcodebuild test-without-building \
             -xctestrun "${xctestrun[0]}" \
@@ -160,6 +192,20 @@ jobs:
             -maximum-test-execution-time-allowance 120 \
             -enableCodeCoverage NO \
             -resultBundlePath TestResults.xcresult
+
+      # The push to main compares its tree with this record (see tested-tree).
+      - name: Record the tested tree
+        if: github.event_name == 'pull_request'
+        run: git -C Ito rev-parse 'HEAD^{tree}' > tested-tree.txt
+
+      - name: Upload the tested tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tested-tree
+          path: tested-tree.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload diagnostics
         if: failure()
@@ -230,10 +276,15 @@ jobs:
 
   publish-dev:
     name: Publish dev
-    needs: [development-team, localization, build-and-test]
+    needs: [development-team, localization, tested-tree, build-and-test]
     if: >-
+      !cancelled() &&
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.development-team.result == 'success' &&
+      needs.localization.result == 'success' &&
+      (needs.build-and-test.result == 'success' ||
+       (needs.build-and-test.result == 'skipped' && needs.tested-tree.outputs.tested == 'true'))
     permissions:
       contents: write
     uses: ./.github/workflows/dev-unsigned.yml

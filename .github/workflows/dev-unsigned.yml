@@ -69,16 +69,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE_VERSION="$({
-            xcodebuild -showBuildSettings \
-              -project "$PROJECT" \
-              -scheme "$SCHEME" \
-              -configuration Release \
-              -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/SourcePackages" \
-              -skipPackagePluginValidation \
-              CODE_SIGNING_ALLOWED=NO \
-              DEVELOPMENT_TEAM=
-          } | awk -F ' = ' '/ MARKETING_VERSION = / {print $2; exit}')"
+          # Version.xcconfig is the project's only MARKETING_VERSION, and the archive is
+          # built with this value, so the IPA carries what is read here.
+          BASE_VERSION="$(awk -F ' = ' '/^MARKETING_VERSION = / {print $2; exit}' Configuration/Version.xcconfig)"
 
           if [[ ! "$BASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "MARKETING_VERSION must be numeric X.Y.Z; got: $BASE_VERSION" >&2
