@@ -18,14 +18,14 @@ Ito 目前分发未签名的真机 IPA。AltStore 和 SideStore 可以使用用�
 
 1. 将这套初始配置复制到 Ito 仓库中。
 2. 在 **Settings → Pages** 中，选择从 `gh-pages` 分支的 `/ (root)` 发布。
-3. 保护 `main` 分支，要求通过 Pull Request（PR）合并，并将 `Build and unit test` 设为必需检查。
+3. 保护 `main` 分支，要求通过 Pull Request（PR）合并，并将 `Build and unit test` 和 `Release build` 设为必需检查。
 4. 为 `v*` 添加标签规则集，禁止更新和删除标签。
 5. 在 Xcode 项目中将 `ito-runner` 和 `anilist-sdk` 锁定到经过审查的提交；`Package.resolved` 会为每次构建锁定它们以及 WasmKit 的版本。
 6. 确保仓库的 Actions 令牌对发布工作流拥有 `contents: write` 权限。
 
 ## 开发版渠道
 
-CI 会对每次推送到 `main` 的提交验证一次，只有在构建/单元测试、本地化检查和签名配置检查全部通过后，才会调用开发版打包工作流。发布流程会检出那个已验证的提交，不会重复运行单元测试。PR 只运行验证。
+CI 会对每次推送到 `main` 的提交验证一次，只有在构建/单元测试、本地化检查和签名配置检查全部通过后，才会调用开发版打包工作流。以 squash 方式合并一个已与 `main` 同步的 PR 时，写入 `main` 的文件树与该 PR 的 CI 所测试的完全相同。每次成功的 PR 运行都会记录这一文件树；当推送的文件树与之一致时，推送会直接复用该结果，不再重新构建和测试。只要存在任何疑问（找不到匹配的运行、API 出错），就会完整地构建并测试。发布流程会检出那个已验证的提交，不会重复运行单元测试。PR 只运行验证，其中包括面向设备的 Release 构建：Debug 构建会跳过优化器，只有 Release 构建才能暴露仅在优化时出现的编译器错误。在 `main` 上，开发版归档就是这次 Release 构建。
 
 如需手动构建开发版，请使用 **Actions → CI → Run workflow → main**，同样会经过上述验证。新的 `main` 推送会取消正在进行的 CI/开发版运行。带标签的稳定版发布仍会对被打标签的候选版本单独进行验证。
 
