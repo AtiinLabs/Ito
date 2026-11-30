@@ -269,7 +269,7 @@ Speculative reader work (image preload, adjacent manga chapters and novel prefet
 
 Backups written by this build carry the new `Ito.NetworkDownloadMode` and `Ito.AdjacentChapterPrefetchCount` keys. Older app versions require an exact scalar-key catalog and reject backups containing these new keys; restore them only on a current build.
 
-Backups written by this build also carry the new `Ito.SourceHomeWideLayout` key. Older app versions reject backups containing it, so backups from this version need this version or later; backups from earlier versions restore with the default, Side by Side.
+The Source Home layout setting (`Ito.SourceHomeWideLayout`, Side by Side or Stacked) is retired: Source Home now adapts to its width. The key stays in the preference catalog, so backups still carry it with its stored or default value and older backups that contain it still restore; the app no longer reads it. On iOS 15, Source Home refreshes from the source menu's Refresh Home item; pull to refresh needs iOS 16 or later.
 
 Source transport enforcement (see `docs/NETWORK_TRANSPORT_ENFORCEMENT.md`) changes two things users notice once after upgrading. Source covers and images cached by earlier builds are not reused: they download again the first time they are shown, under the network policy. Source website data now lives in nonpersistent per-source stores, so earlier Cloudflare clearance cookies are not used and a protected source shows its verification page again. Before shipping, observe a real WebKit challenge (including `about:blank` frames and a backgrounded challenge) and AVPlayer playback across Low Data Mode and cellular changes on a physical device.
 
