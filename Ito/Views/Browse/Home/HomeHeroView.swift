@@ -21,6 +21,7 @@ struct HomeHeroView<Destination: View>: View {
     @Environment(\.sourceCoverRequests) private var coverRequests
     @Environment(\.imageSourceID) private var imageSourceID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection = 0
@@ -28,6 +29,9 @@ struct HomeHeroView<Destination: View>: View {
     @State private var measuredPageHeight: CGFloat = 0
 
     private var pageHeight: CGFloat { max(height, measuredPageHeight) }
+    /// How far the wash reaches above the hero: enough to fill the status bar and the navigation bar, including
+    /// iPad's tab bar above the title.
+    private static var underBarReach: CGFloat { 160 }
 
     private struct PageHeightKey: PreferenceKey {
         static var defaultValue: CGFloat { 0 }
@@ -78,7 +82,17 @@ struct HomeHeroView<Destination: View>: View {
                minHeight: dynamicTypeSize.isAccessibilitySize ? height : pageHeight,
                maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : pageHeight,
                alignment: .center)
-        .background(Color(.systemBackground))
+        // One wash for the whole spotlight, behind the carousel rather than inside each page. Scroll content
+        // has no safe area to ignore, so the wash is drawn taller than the hero and shifted up past the content's
+        // top edge, into the area the scroll view shows under the see-through navigation and status bars. It scrolls
+        // away with the hero.
+        .background {
+            GeometryReader { proxy in
+                heroBackdrop
+                    .frame(width: proxy.size.width, height: proxy.size.height + Self.underBarReach)
+                    .offset(y: -Self.underBarReach)
+            }
+        }
         .onPreferenceChange(PageHeightKey.self) { value in
             if value > 0 { measuredPageHeight = value }
         }
@@ -162,7 +176,6 @@ struct HomeHeroView<Destination: View>: View {
         }
         .padding(20)
         .frame(width: width, alignment: .leading)
-        .background { coverGlow(card) }
     }
 
     private var compactHero: some View {
@@ -201,36 +214,54 @@ struct HomeHeroView<Destination: View>: View {
             }
         }
         .frame(width: width, height: pageHeight, alignment: .top)
-        .background { coverGlow(card) }
-        .background(Color(.systemBackground))
     }
 
-    /// A blurred wash of the cover behind a phone page. It fades in from the navigation bar and out into the shelves
-    /// through transparency rather than a painted gradient, and is clipped to the page, so it never ends in a visible
-    /// edge or spills into the next page.
-    @ViewBuilder
-    private func coverGlow(_ card: FeaturedCard) -> some View {
-        if card.banner == nil, let cover = card.cover {
-            // The clear base takes the page's size, so the fade below spans the page itself and not the larger
-            // filled cover that overflows it.
-            Color.clear
-                .overlay { FeaturedArtwork(url: cover, processingWidth: width).blur(radius: 40) }
-                .clipped()
-                .opacity(0.4)
-                .mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black, location: 0.18),
-                            .init(color: .black, location: 0.35),
-                            .init(color: .clear, location: 1)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .accessibilityHidden(true)
+    /// The selected item's wash. Changing pages cross-fades it (instantly with Reduce Motion), and Reduce
+    /// Transparency leaves the plain background.
+    private var heroBackdrop: some View {
+        ZStack {
+            if !reduceTransparency, let card = selectedCard {
+                backdrop(for: card)
+                    .id(selectedIndex)
+                    .transition(.opacity)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: selectedIndex)
+        .accessibilityHidden(true)
+    }
+
+    /// Wide layouts wash a source banner or backdrop behind the page; phones, and wide layouts without one, wash
+    /// the cover. A phone page that shows a banner gets no wash: the banner is already the spotlight.
+    @ViewBuilder
+    private func backdrop(for card: FeaturedCard) -> some View {
+        if layoutMode == .wide, !dynamicTypeSize.isAccessibilitySize, let art = card.banner ?? card.backdrop {
+            artworkWash(art, blur: 34, opacity: 1, veil: 0.48)
+        } else if layoutMode == .wide || card.banner == nil, let cover = card.cover {
+            artworkWash(cover, blur: 40, opacity: 0.4, veil: 0)
+        }
+    }
+
+    /// Blurred artwork sized to the area behind the spotlight. It fades into the shelves through transparency, not
+    /// a painted gradient, so it never ends in a visible edge; the clear base keeps the fade on this area rather than
+    /// on the larger filled artwork that overflows it.
+    private func artworkWash(_ url: URL, blur: CGFloat, opacity: Double, veil: Double) -> some View {
+        Color.clear
+            .overlay { FeaturedArtwork(url: url, processingWidth: width).blur(radius: blur) }
+            .clipped()
+            .overlay(Color(.systemBackground).opacity(veil))
+            .opacity(opacity)
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: 0.4),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
     }
 
     private func coverSpotlight(_ card: FeaturedCard) -> some View {
@@ -289,19 +320,6 @@ struct HomeHeroView<Destination: View>: View {
             }
         }
         .frame(width: width, height: pageHeight)
-
-        .background {
-            if let backdrop = card.banner ?? card.backdrop {
-                FeaturedArtwork(url: backdrop, processingWidth: width)
-                    .frame(width: width, height: pageHeight)
-                    .blur(radius: 34)
-                    .overlay(Color(.systemBackground).opacity(0.48))
-                    .overlay(LinearGradient(colors: [.clear, Color(.systemBackground)], startPoint: .top, endPoint: .bottom))
-                    .accessibilityHidden(true)
-            } else {
-                Color(.systemBackground)
-            }
-        }
     }
 
     private var wideHero: some View {
