@@ -7,74 +7,315 @@ import ito_runner
 /// leads the home. It reads the media models, which are main-actor isolated, so it is main-actor too.
 @MainActor
 struct HomePresentation {
-    /// The carousel. Nil when no component can be featured.
     let featured: FeaturedSection?
-    /// Components rendered as shelves, in source order.
     let shelves: [HomeShelf]
+    let wideRows: [HomeShelfRow]
 
     static func make(_ layout: HomeLayout) -> HomePresentation {
         let components = layout.components
-        // A native featured component is the source's own carousel. The first one with items leads the home and
-        // leaves the shelves; a later one stays inline as banners.
-        if let index = components.firstIndex(where: { $0.value.nativeFeatured?.items.isEmpty == false }),
-           let featured = components[index].value.nativeFeatured {
-            return HomePresentation(
-                featured: FeaturedSection(
-                    items: featured.items.map { FeaturedCard(item: $0) },
-                    autoAdvance: FeaturedSection.autoAdvance(from: featured.autoAdvance),
-                    listing: featured.listing
-                ),
-                shelves: shelves(components, excluding: index)
-            )
+        let nativeIndex = components.firstIndex { $0.value.nativeFeatured?.items.isEmpty == false }
+        let bigIndex = components.indices.first { index in
+            guard components[index].value.nativeFeatured == nil else { return false }
+            return !components[index].value.bigScrollerEntries.isEmpty
         }
-        // Without a native featured component the home has no carousel. Every component is a shelf, including
-        // BigScrollers, which keep their own presentation.
-        return HomePresentation(featured: nil, shelves: shelves(components, excluding: nil))
+        let featured: FeaturedSection?
+        if let nativeIndex, let native = components[nativeIndex].value.nativeFeatured {
+            featured = FeaturedSection(
+                items: uniqueFeatured(native.items.map(FeaturedCard.init(item:))),
+                autoAdvance: FeaturedSection.autoAdvance(from: native.autoAdvance),
+                listing: native.listing
+            )
+        } else if let bigIndex {
+            let value = components[bigIndex].value
+            featured = FeaturedSection(
+                items: uniqueFeatured(value.bigScrollerEntries.map { FeaturedCard(item: FeaturedItem(entry: $0)) }),
+                autoAdvance: value.bigScrollerInterval,
+                listing: nil
+            )
+        } else {
+            featured = nil
+        }
+
+        let heroIndex = nativeIndex ?? bigIndex
+        let shelves = components.indices.compactMap { index -> HomeShelf? in
+            guard index != heroIndex else { return nil }
+            return HomeShelf.make(id: index, component: components[index])
+        }
+        return HomePresentation(featured: featured, shelves: shelves, wideRows: HomeShelfRow.paired(from: shelves))
     }
 
-    private static func shelves(_ components: [HomeComponent], excluding hero: Int?) -> [HomeShelf] {
-        components.indices.compactMap { index in
-            guard index != hero else { return nil }
-            let component = components[index]
-            return HomeShelf(
-                id: index,
-                component: component,
-                banners: component.value.nativeFeatured?.items.map { FeaturedCard(item: $0) } ?? []
-            )
-        }
+    /// The presentation for a source that can or cannot apply its filters. Filter shelves only work when the source
+    /// can browse, so they are dropped otherwise, and the two-column rows are paired again from what remains.
+    func applyingFilterAvailability(canApplyFilters: Bool) -> HomePresentation {
+        guard !canApplyFilters, shelves.contains(where: \.isFilters) else { return self }
+        let kept = shelves.filter { !$0.isFilters }
+        return HomePresentation(featured: featured, shelves: kept, wideRows: HomeShelfRow.paired(from: kept))
     }
 }
 
-/// One component rendered as a shelf, identified by its index in the layout.
+/// A normalized component. Items are de-duplicated by kind and key within this source shelf.
 @MainActor
 struct HomeShelf: Identifiable {
     let id: Int
     let component: HomeComponent
-    /// The pages of a native featured component that stays inline as banner cards. Empty for every other component.
+    let style: HomeShelfStyle
+    let items: [HomeShelfItem]
+    let tiles: [HomeShelfTile]
     let banners: [FeaturedCard]
+
+    var isCompactColumn: Bool { style == .rows || style == .ranked || style == .updates }
+
+    var isFilters: Bool {
+        if case .filters = component.value { return true }
+        return false
+    }
+
+    fileprivate static func make(id: Int, component: HomeComponent) -> HomeShelf? {
+        let value = component.value
+        if case .featured(let featured) = value {
+            let banners = featured.items.map(FeaturedCard.init(item:))
+            guard !banners.isEmpty else { return nil }
+            return HomeShelf(id: id, component: component, style: .wide, items: [], tiles: [], banners: uniqueFeatured(banners))
+        }
+
+        let normalized = value.normalizedItems
+        switch value {
+        case .shelf(let shelf):
+            let style = HomeShelfStyle(wireValue: shelf.style)
+            let items = uniqueEntries(shelf.items.map {
+                HomeShelfItem(
+                    entry: $0.entry,
+                    rank: $0.rank.flatMap { (1...999).contains($0) ? Int($0) : nil },
+                    rating: $0.rating.flatMap { $0.isFinite && (0...10).contains($0) ? $0 : nil },
+                    update: HomeShelfUpdate($0.update),
+                    banner: validWebURL($0.banner),
+                    caption: nonEmptyText($0.caption)
+                )
+            })
+            guard !items.isEmpty else { return nil }
+            return HomeShelf(id: id, component: component, style: style, items: items, tiles: [], banners: [])
+        case .tiles(let values):
+            let tiles = values.enumerated().map { index, tile in
+                HomeShelfTile(id: index, title: tile.title, value: tile.value, image: validWebURL(tile.image), accent: validAccent(tile.accent), filter: nil)
+            }
+            guard !tiles.isEmpty else { return nil }
+            return HomeShelf(id: id, component: component, style: .tiles, items: [], tiles: tiles, banners: [])
+        case .links(let links):
+            let tiles = links.enumerated().map { index, link in
+                HomeShelfTile(id: index, title: link.title, value: link.value, image: nil, accent: nil, filter: nil)
+            }
+            guard !tiles.isEmpty else { return nil }
+            return HomeShelf(id: id, component: component, style: .tiles, items: [], tiles: tiles, banners: [])
+        case .filters(let filters):
+            guard !filters.isEmpty else { return nil }
+            let tiles = filters.enumerated().map { index, filter in
+                HomeShelfTile(id: index, title: filter.name, value: nil, image: nil, accent: nil, filter: filter)
+            }
+            return HomeShelf(id: id, component: component, style: .tiles, items: [], tiles: tiles, banners: [])
+        default:
+            guard !normalized.items.isEmpty else { return nil }
+            return HomeShelf(
+                id: id,
+                component: component,
+                style: normalized.style,
+                items: uniqueEntries(normalized.items),
+                tiles: [],
+                banners: []
+            )
+        }
+    }
 }
 
-/// The carousel: its items and how long each one stays before the next.
+enum HomeShelfStyle: Equatable {
+    case posters
+    case ranked
+    case updates
+    case wide
+    case rows
+    case tiles
+
+    init(wireValue: Int32) {
+        switch wireValue {
+        case 1: self = .ranked
+        case 2: self = .updates
+        case 3: self = .wide
+        default: self = .posters
+        }
+    }
+}
+
+@MainActor
+struct HomeShelfItem: Identifiable {
+    let entry: MediaEntry
+    let id: MediaEntryIdentity
+    let title: String
+    let cover: URL?
+    let rank: Int?
+    let rating: Double?
+    let update: HomeShelfUpdate?
+    let banner: URL?
+    let caption: String?
+
+    init(entry: MediaEntry, rank: Int? = nil, rating: Double? = nil, update: HomeShelfUpdate? = nil, banner: URL? = nil, caption: String? = nil) {
+        self.entry = entry
+        id = entry.catalogIdentity
+        switch entry {
+        case .manga(let media): title = media.title; cover = validWebURL(media.cover)
+        case .anime(let media): title = media.title; cover = validWebURL(media.cover)
+        case .novel(let media): title = media.title; cover = validWebURL(media.cover)
+        }
+        self.rank = rank
+        self.rating = rating
+        self.update = update
+        self.banner = banner
+        self.caption = caption
+    }
+}
+
+struct HomeShelfUpdate {
+    let number: Double?
+    let title: String?
+    let date: Date?
+
+    init?(_ update: ShelfUpdate?) {
+        guard let update else { return nil }
+        number = update.number.flatMap { $0.isFinite && (0...1_000_000).contains($0) ? $0 : nil }
+        title = nonEmptyText(update.title)
+        date = update.date.flatMap { $0.isFinite ? Date(timeIntervalSince1970: $0) : nil }
+        guard number != nil || title != nil || date != nil else { return nil }
+    }
+}
+
+struct HomeShelfTile: Identifiable {
+    let id: Int
+    let title: String
+    let value: LinkValue?
+    let image: URL?
+    let accent: UInt32?
+    let filter: FilterItem?
+}
+
+@MainActor
+struct HomeShelfRow: Identifiable {
+    let id: Int
+    let shelves: [HomeShelf]
+
+    static func paired(from shelves: [HomeShelf]) -> [HomeShelfRow] {
+        var rows: [HomeShelfRow] = []
+        var index = 0
+        while index < shelves.count {
+            if shelves[index].isCompactColumn, index + 1 < shelves.count, shelves[index + 1].isCompactColumn {
+                rows.append(HomeShelfRow(id: shelves[index].id, shelves: [shelves[index], shelves[index + 1]]))
+                index += 2
+            } else {
+                rows.append(HomeShelfRow(id: shelves[index].id, shelves: [shelves[index]]))
+                index += 1
+            }
+        }
+        return rows
+    }
+}
+
+@MainActor
+private func uniqueEntries(_ items: [HomeShelfItem]) -> [HomeShelfItem] {
+    var seen: Set<MediaEntryIdentity> = []
+    return items.filter { seen.insert($0.id).inserted }
+}
+
+@MainActor
+private func uniqueFeatured(_ items: [FeaturedCard]) -> [FeaturedCard] {
+    var seen: Set<MediaEntryIdentity> = []
+    return items.filter { seen.insert($0.id).inserted }
+}
+
+private func validWebURL(_ text: String?) -> URL? {
+    guard let text, let url = URL(string: text), url.host != nil, ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+    return url
+}
+
+private func validAccent(_ value: UInt32?) -> UInt32? {
+    value.flatMap { $0 <= 0xFFFFFF ? $0 : nil }
+}
+
+private func nonEmptyText(_ text: String?) -> String? {
+    guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    return text
+}
+
+private extension HomeComponentValue {
+    var nativeFeatured: FeaturedComponent? {
+        if case .featured(let featured) = self { return featured }
+        return nil
+    }
+
+    var bigScrollerEntries: [MediaEntry] {
+        switch self {
+        case .bigScroller(let values, _): values.map(MediaEntry.manga)
+        case .animeBigScroller(let values, _): values.map(MediaEntry.anime)
+        case .novelBigScroller(let values, _): values.map(MediaEntry.novel)
+        case .mediaBigScroller(let values, _): values
+        default: []
+        }
+    }
+
+    var bigScrollerInterval: TimeInterval? {
+        switch self {
+        case .bigScroller(_, let interval), .animeBigScroller(_, let interval), .novelBigScroller(_, let interval), .mediaBigScroller(_, let interval):
+            guard let interval, interval.isFinite, (2...60).contains(interval) else { return nil }
+            return TimeInterval(interval)
+        default: return nil
+        }
+    }
+
+    var normalizedItems: (style: HomeShelfStyle, items: [HomeShelfItem]) {
+        switch self {
+        case .scroller(let values, _): (.posters, values.map { HomeShelfItem(entry: .manga($0)) })
+        case .animeScroller(let values, _): (.posters, values.map { HomeShelfItem(entry: .anime($0)) })
+        case .novelScroller(let values, _): (.posters, values.map { HomeShelfItem(entry: .novel($0)) })
+        case .mediaScroller(let values, _): (.posters, values.map { HomeShelfItem(entry: $0) })
+        case .mangaList(_, _, let values, _): (.rows, values.map { HomeShelfItem(entry: .manga($0)) })
+        case .animeList(_, _, let values, _): (.rows, values.map { HomeShelfItem(entry: .anime($0)) })
+        case .novelList(_, _, let values, _): (.rows, values.map { HomeShelfItem(entry: .novel($0)) })
+        case .mediaList(_, _, let values, _): (.rows, values.map { HomeShelfItem(entry: $0) })
+        case .mangaChapterList(_, let values, _):
+            (.updates, values.map { HomeShelfItem(entry: .manga($0.manga), update: HomeShelfUpdate(legacyNumber: $0.chapter.chapterNumber.map(Double.init), title: $0.chapter.title)) })
+        case .animeEpisodeList(_, let values, _):
+            (.updates, values.map { HomeShelfItem(entry: .anime($0.anime), update: HomeShelfUpdate(legacyNumber: $0.episode.episode.map(Double.init), title: $0.episode.title)) })
+        case .novelChapterList(_, let values, _):
+            (.updates, values.map { HomeShelfItem(entry: .novel($0.novel), update: HomeShelfUpdate(legacyNumber: $0.chapter.chapterNumber.map(Double.init), title: $0.chapter.title)) })
+        case .bigScroller, .animeBigScroller, .novelBigScroller, .mediaBigScroller:
+            (.wide, bigScrollerEntries.map { HomeShelfItem(entry: $0) })
+        default: (.posters, [])
+        }
+    }
+}
+
+private extension HomeShelfUpdate {
+    init?(legacyNumber: Double?, title: String?) {
+        let validNumber = legacyNumber.flatMap { $0.isFinite && (0...1_000_000).contains($0) ? $0 : nil }
+        let validTitle = nonEmptyText(title)
+        guard validNumber != nil || validTitle != nil else { return nil }
+        self.number = validNumber
+        self.title = validTitle
+        date = nil
+    }
+}
+
 @MainActor
 struct FeaturedSection {
     static let defaultAutoAdvance: TimeInterval = 5
-
     let items: [FeaturedCard]
-    /// Seconds before the carousel turns to the next item.
-    let autoAdvance: TimeInterval
-    /// The target of the "See all" link, when the source gave one.
+    let autoAdvance: TimeInterval?
     let listing: Listing?
 
-    init(items: [FeaturedCard], autoAdvance: TimeInterval, listing: Listing? = nil) {
+    init(items: [FeaturedCard], autoAdvance: TimeInterval? = nil, listing: Listing? = nil) {
         self.items = items
-        self.autoAdvance = autoAdvance
+        self.autoAdvance = autoAdvance.flatMap { $0.isFinite && (2...60).contains($0) ? $0 : nil }
         self.listing = listing
     }
 
-    /// The source's interval when it is finite and between 2 and 60 seconds, else the default. An interval outside
-    /// that range is ignored rather than clamped, so a broken value never sets the pace.
-    static func autoAdvance(from interval: Float32?) -> TimeInterval {
-        guard let interval, interval.isFinite, (2...60).contains(interval) else { return defaultAutoAdvance }
+    static func autoAdvance(from interval: Float32?) -> TimeInterval? {
+        guard let interval, interval.isFinite, (2...60).contains(interval) else { return nil }
         return TimeInterval(interval)
     }
 }
@@ -226,7 +467,7 @@ enum FeaturedChipDisplay: Equatable {
         let number = chip.number.flatMap { $0.isFinite ? $0 : nil }
         switch chip.kind {
         case 1:
-            guard let number, number.rounded() == number, (1...9999).contains(number) else { return nil }
+            guard let number, number.rounded() == number, (1800...2200).contains(number) else { return nil }
             return .year(Int(number))
         case 2:
             guard let number, (0...10).contains(number) else { return nil }
@@ -237,23 +478,6 @@ enum FeaturedChipDisplay: Equatable {
         case 4: return text.map { .genre($0) }
         case 5: return text.map { .format($0) }
         default: return nil
-        }
-    }
-}
-
-/// Text from the plugin, or nil when it is absent or only whitespace.
-private func nonEmptyText(_ text: String?) -> String? {
-    guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-    return text
-}
-
-@MainActor
-private extension HomeComponentValue {
-    /// The content of a native featured component.
-    var nativeFeatured: FeaturedComponent? {
-        switch self {
-        case .featured(let featured): featured
-        default: nil
         }
     }
 }

@@ -257,7 +257,13 @@ struct PreparedApplicationDependencies {
                 settingsStore: pluginManager.pluginSettingsStore,
                 pluginStatePublisher: pluginManager,
                 fileDeletion: fileOperations,
-                networkContexts: pluginManager.pluginSettingsStore.networkContexts
+                networkContexts: pluginManager.pluginSettingsStore.networkContexts,
+                continueReading: .production(
+                    libraryManager: libraryManager,
+                    historyManager: historyManager,
+                    readProgressManager: readProgressManager,
+                    settingsStore: settingsStore
+                )
             ),
             discoverDetail: PreparedDiscoverDetailDependencies(
                 sourceMappingRepository: sourceMappingRepository,

@@ -865,7 +865,11 @@ final class SourceViewModelTests: XCTestCase {
         await viewModel.loadIfNeeded()
 
         let listing = Listing(id: "popular", name: "Popular", kind: 7)
-        let listingRoute = try XCTUnwrap(viewModel.listingDestination(listing: listing, title: "Title"))
+        let operationID = UUID()
+        let listingRoute = try XCTUnwrap(viewModel.listingDestination(
+            listing: listing, title: "Title", operationID: operationID
+        ))
+        XCTAssertEqual(listingRoute.operationID, operationID)
         XCTAssertEqual(listingRoute.plugin.id, plugin.id)
         XCTAssertTrue(listingRoute.context === context)
         XCTAssertEqual(listingRoute.listing.id, "popular")

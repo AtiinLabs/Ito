@@ -2,43 +2,33 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-/// Which arrangement a source home uses for the space it has.
+/// The spotlight's arrangement follows available width, not device orientation.
 nonisolated enum HomeLayoutMode: Equatable {
-    /// One column: the hero across the top, the shelves below. Also used for the stacked preference on wide screens.
     case narrow
-    /// The hero pinned in a left column while the shelves scroll in the right one.
-    case sideBySide
+    case wide
 
-    /// Two columns need the wide width class: a landscape-shaped space with room to stand a cover up. The window's
-    /// width class is read from its vertical size class and size, not the home's own height, because the navigation
-    /// and search bars take part of the window. A portrait Duo (669 pt) and a folded one (466 pt) are narrow.
-    static func make(
-        widthClass: WidthClass,
-        preference: SourceHomeWideLayoutPreference
-    ) -> HomeLayoutMode {
-        guard preference == .sideBySide, widthClass == .wide else { return .narrow }
-        return .sideBySide
+    static func make(width: CGFloat, isAccessibilitySize: Bool) -> HomeLayoutMode {
+        width >= 600 && !isAccessibilitySize ? .wide : .narrow
     }
 }
 
-/// Sizes that scale with the space the home gets.
+/// Shared dimensions for the source home only.
 nonisolated enum HomeLayoutMetrics {
-    /// Named by the home so the hero can tell whether it is still on screen.
     static let coordinateSpaceName = "source-home"
 
-    /// The poster width for shelves: 110 pt on a phone, growing with the width up to 160 pt.
+    /// A partial next poster makes horizontal scrolling discoverable.
     static func posterWidth(forWidth width: CGFloat) -> CGFloat {
-        min(max(width * 0.22, 110), 160)
+        min(max(((width - 40) / 3.2).rounded(.down), 100), 144)
     }
 
-    /// The pinned hero column in two-column layouts.
-    static func heroColumnWidth(forWidth width: CGFloat) -> CGFloat {
-        min(max(width * 0.42, 300), 400)
+    static func sectionColumns(forWidth width: CGFloat, isAccessibilitySize: Bool) -> Int {
+        width >= 900 && !isAccessibilitySize ? 2 : 1
     }
 
-    /// The narrow hero is tall and full-bleed, but never taller than the space it has.
-    static func narrowHeroHeight(forViewportHeight height: CGFloat) -> CGFloat {
-        min(height * 0.62, 520)
+    /// Standard text sizes use these starting heights; accessibility layouts fit their content. A short viewport, such as
+    /// a landscape phone, lowers the hero so the shelves below it stay reachable.
+    static func heroHeight(forWidth width: CGFloat, viewportHeight: CGFloat) -> CGFloat {
+        min(width >= 600 ? 420 : 480, max(viewportHeight * 0.75, 280))
     }
 }
 

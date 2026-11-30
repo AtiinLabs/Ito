@@ -27,6 +27,53 @@ struct SourceSettingsDestination {
     let surface: SettingsSurface
 }
 
+/// Publisher callbacks can arrive before their MainActor deliveries run. Revisions make delivery
+/// order explicit and prevent an older history snapshot from overwriting a clear.
+nonisolated private final class SourceContinueReadingPublicationRevision: @unchecked Sendable {
+    private let lock = NSLock()
+    private var library = 0
+    private var history = 0
+    private var privacy = 0
+
+    func nextLibrary() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        library &+= 1
+        return library
+    }
+
+    func nextHistory() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        history &+= 1
+        return history
+    }
+    func nextPrivacy() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        privacy &+= 1
+        return privacy
+    }
+
+    func isCurrentLibrary(_ revision: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return library == revision
+    }
+
+    func isCurrentHistory(_ revision: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return history == revision
+    }
+    func isCurrentPrivacy(_ revision: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return privacy == revision
+    }
+
+}
+
 @MainActor
 final class SourceViewModel: ObservableObject {
     enum Phase: Equatable {
@@ -54,6 +101,9 @@ final class SourceViewModel: ObservableObject {
     @Published private(set) var homeLayout: HomeLayout?
     /// The layout as the screen lays it out, computed once when the layout is published.
     @Published private(set) var homePresentation: HomePresentation?
+    @Published private(set) var continueReading: [SourceContinueReading] = []
+    @Published private(set) var isRefreshing = false
+    @Published private(set) var refreshError: String?
     @Published private(set) var settingsSurface: SettingsSurface?
     /// Why the plugin's settings can't be shown, when it has settings but they couldn't be read.
     @Published private(set) var settingsUnavailableReason: String?
@@ -93,6 +143,18 @@ final class SourceViewModel: ObservableObject {
     private let fileDeletion: any SourcePluginFileDeleting
     private let messagePresenter: any SourceMessagePresenting
     private let searchDebounceNanoseconds: UInt64?
+    private let continueReadingDependencies: PreparedSourceContinueReadingDependencies?
+    private var continueReadingCancellables = Set<AnyCancellable>()
+    private var continueReadingLibraryItems: [LibraryItem]?
+    private var continueReadingHistory: [HistoryEntry]?
+    private let continueReadingPublicationRevision = SourceContinueReadingPublicationRevision()
+    private var continueReadingLibraryRevision: Int?
+    private var continueReadingHistoryRevision: Int?
+    private var continueReadingPrivacyRevision: Int?
+    private var continueReadingIsIncognito = false
+    private var continueReadingBuildTask: Task<Void, Never>?
+    private var continueReadingBuildID: UUID?
+    private let continueReadingEntries = SourceContinueReadingBuilder.EntryCache()
     private var context: (any SourceRunnerContext)?
     private var loadTask: Task<Void, Never>?
     private var loadOperationID: UUID?
@@ -117,7 +179,8 @@ final class SourceViewModel: ObservableObject {
         pluginStatePublisher: any SourcePluginStatePublishing,
         fileDeletion: any SourcePluginFileDeleting,
         messagePresenter: any SourceMessagePresenting,
-        searchDebounceNanoseconds: UInt64? = 500_000_000
+        searchDebounceNanoseconds: UInt64? = 500_000_000,
+        continueReadingDependencies: PreparedSourceContinueReadingDependencies? = nil
     ) {
         self.plugin = plugin
         self.runnerProvider = runnerProvider
@@ -125,21 +188,119 @@ final class SourceViewModel: ObservableObject {
         self.fileDeletion = fileDeletion
         self.messagePresenter = messagePresenter
         self.searchDebounceNanoseconds = searchDebounceNanoseconds
+        self.continueReadingDependencies = continueReadingDependencies
+        observeContinueReading()
     }
     deinit {
         loadTask?.cancel()
         searchTask?.cancel()
         capabilitiesTask?.cancel()
         suggestionTask?.cancel()
+        continueReadingBuildTask?.cancel()
+    }
+
+    private func observeContinueReading() {
+        guard let dependencies = continueReadingDependencies else { return }
+        let revisions = continueReadingPublicationRevision
+        dependencies.libraryItems
+            .sink { [weak self, revisions] items in
+                let revision = revisions.nextLibrary()
+                Task { @MainActor [weak self, revisions] in
+                    guard let self, revisions.isCurrentLibrary(revision) else { return }
+                    self.continueReadingLibraryItems = items
+                    self.continueReadingLibraryRevision = revision
+                    self.rebuildContinueReading()
+                }
+            }
+            .store(in: &continueReadingCancellables)
+        dependencies.history.historySnapshotPublisher
+            .sink { [weak self, revisions] history in
+                let revision = revisions.nextHistory()
+                Task { @MainActor [weak self, revisions] in
+                    guard let self, revisions.isCurrentHistory(revision) else { return }
+                    self.continueReadingHistory = history
+                    self.continueReadingHistoryRevision = revision
+                    self.rebuildContinueReading()
+                }
+            }
+            .store(in: &continueReadingCancellables)
+        dependencies.incognitoMode
+            .sink { [weak self, revisions] isIncognito in
+                let revision = revisions.nextPrivacy()
+                Task { @MainActor [weak self, revisions] in
+                    guard let self, revisions.isCurrentPrivacy(revision) else { return }
+                    self.continueReadingIsIncognito = isIncognito
+                    self.continueReadingPrivacyRevision = revision
+                    self.rebuildContinueReading()
+                }
+            }
+            .store(in: &continueReadingCancellables)
+        dependencies.progress.progressWillChange
+            .sink { [weak self] in
+                Task { @MainActor [weak self] in self?.rebuildContinueReading() }
+            }
+            .store(in: &continueReadingCancellables)
+    }
+
+    private func rebuildContinueReading() {
+        guard let dependencies = continueReadingDependencies,
+              let libraryItems = continueReadingLibraryItems,
+              let history = continueReadingHistory,
+              let libraryRevision = continueReadingLibraryRevision,
+              let historyRevision = continueReadingHistoryRevision,
+              let privacyRevision = continueReadingPrivacyRevision,
+              continueReadingPublicationRevision.isCurrentLibrary(libraryRevision),
+              continueReadingPublicationRevision.isCurrentHistory(historyRevision),
+              continueReadingPublicationRevision.isCurrentPrivacy(privacyRevision) else { return }
+        continueReadingBuildTask?.cancel()
+        let buildID = UUID()
+        continueReadingBuildID = buildID
+        guard !continueReadingIsIncognito else {
+            continueReading = []
+            continueReadingBuildTask = nil
+            return
+        }
+        let pluginID = plugin.id
+        let revisionClock = continueReadingPublicationRevision
+        let entries = continueReadingEntries
+        continueReadingBuildTask = Task { @MainActor [weak self] in
+            let result = await SourceContinueReadingBuilder.make(
+                pluginID: pluginID,
+                libraryItems: libraryItems,
+                history: history,
+                progress: dependencies.progress,
+                entries: entries,
+                snapshotBasis: dependencies.snapshotBasis
+            )
+            guard let self,
+                  !Task.isCancelled,
+                  self.continueReadingBuildID == buildID,
+                  revisionClock.isCurrentLibrary(libraryRevision),
+                  revisionClock.isCurrentHistory(historyRevision),
+                  revisionClock.isCurrentPrivacy(privacyRevision),
+                  !self.continueReadingIsIncognito else { return }
+            self.continueReading = result
+            self.continueReadingBuildTask = nil
+        }
     }
 
     func loadIfNeeded() async {
         isHidden = false
-        if phase == .content || phase == .empty, searchCapabilities == nil {
-            await refreshSearchCapabilities()
+        guard !isRefreshing else { return }
+        if phase == .content || phase == .empty {
+            if context == nil {
+                await refresh()
+            } else if searchCapabilities == nil {
+                await refreshSearchCapabilities()
+            }
             return
         }
         guard phase == .idle || phase == .cancelled else { return }
+        await load(invalidateCachedRunner: false)
+    }
+
+    func refresh() async {
+        isHidden = false
         await load(invalidateCachedRunner: false)
     }
 
@@ -260,6 +421,53 @@ final class SourceViewModel: ObservableObject {
         submitSearch()
     }
 
+    func browseAll() {
+        guard searchCapabilities?.flags.contains(.browse) == true else { return }
+        searchFilters.apply([:], kind: effectiveSearchKind(for: selectedKind))
+        searchQuery = ""
+        isBrowsing = true
+        showSearchFilters = false
+        submitSearch()
+    }
+
+    @discardableResult
+    func applyHomeFilter(_ item: FilterItem) -> Bool {
+        guard searchCapabilities?.flags.contains(.browse) == true,
+              let control = searchCapabilities?.controls.first(where: { $0.id == item.name }),
+              control.kind.wireName == item.type,
+              let value = homeFilterValue(item.value, for: control),
+              control.kind.accepts(value) else { return false }
+        var values = filterValues
+        values[control.id] = value
+        searchFilters.apply(values, kind: effectiveSearchKind(for: selectedKind))
+        guard filterValues[control.id] == value else { return false }
+        searchQuery = ""
+        isBrowsing = true
+        showSearchFilters = false
+        submitSearch()
+        return true
+    }
+
+    private func homeFilterValue(_ value: FilterValue, for control: Control) -> ControlValue? {
+        switch value {
+        case .boolean(let value):
+            let candidate = ControlValue.toggle(value)
+            return control.kind.accepts(candidate) ? candidate : nil
+        case .int(let value):
+            let candidate = ControlValue.integer(value)
+            return control.kind.accepts(candidate) ? candidate : nil
+        case .float(let value):
+            guard value.isFinite, value.rounded(.towardZero) == value,
+                  value >= Double(Int64.min), value < Double(Int64.max) else { return nil }
+            let candidate = ControlValue.integer(Int64(value))
+            return control.kind.accepts(candidate) ? candidate : nil
+        case .string(let value):
+            guard let candidate = ControlValueCodec.decode(value, for: control.kind),
+                  control.kind.accepts(candidate) else { return nil }
+            return candidate
+        }
+    }
+
     func makeOptionCatalogModel(_ catalog: OptionCatalog) -> OptionCatalogModel {
         OptionCatalogModel(
             catalog: catalog,
@@ -354,14 +562,19 @@ final class SourceViewModel: ObservableObject {
         cancelSuggestions()
     }
 
-    func listingDestination(listing: Listing, title: String) -> SourceListingDestination? {
-        guard let context else { return nil }
+    func listingDestination(
+        listing: Listing,
+        title: String,
+        operationID: UUID
+    ) -> SourceListingDestination? {
+        // Only the context behind the published home: a settings reload has no home until its new runner loads one.
+        guard let context, homeLayout != nil else { return nil }
         return SourceListingDestination(
             plugin: plugin,
             context: context,
             listing: listing,
             title: title,
-            operationID: UUID()
+            operationID: operationID
         )
     }
 
@@ -480,27 +693,36 @@ final class SourceViewModel: ObservableObject {
 
     private func load(invalidateCachedRunner: Bool) async {
         let task = startLoad(invalidateCachedRunner: invalidateCachedRunner)
+        let operationID = loadOperationID
         await withTaskCancellationHandler {
             await task.value
-        } onCancel: {
+        } onCancel: { [weak self] in
             task.cancel()
+            guard let operationID else { return }
+            Task { @MainActor [weak self] in self?.cancelLoad(operationID: operationID) }
         }
     }
 
-    /// Begins a load synchronously, so the screen is already loading when the caller continues.
+    /// Begins synchronously; initial loads show loading while refreshes retain the published home. A reload that
+    /// replaces the runner (after a settings change) starts over: its home and failures belong to the new settings.
     private func startLoad(invalidateCachedRunner: Bool, cancelsCapabilities: Bool = true) -> Task<Void, Never> {
         cancelLoad(publishCancelledState: false)
         capabilitiesOperationID = nil
         if cancelsCapabilities { capabilitiesTask?.cancel() }
         cancelSuggestions()
+        let retainsHome = !invalidateCachedRunner && homeLayout != nil && (phase == .content || phase == .empty)
         let operationID = UUID()
         loadOperationID = operationID
-        phase = .loading
-        homeLayout = nil
-        homePresentation = nil
-        failureNeedsSettings = false
-        failureNeedsLogin = false
-        failurePendingTrust = nil
+        isRefreshing = retainsHome
+        refreshError = nil
+        if !retainsHome {
+            phase = .loading
+            homeLayout = nil
+            homePresentation = nil
+            failureNeedsSettings = false
+            failureNeedsLogin = false
+            failurePendingTrust = nil
+        }
 
         if invalidateCachedRunner {
             runnerProvider.evictSourceRunner(for: plugin.id)
@@ -550,6 +772,9 @@ final class SourceViewModel: ObservableObject {
                 try Task.checkCancellation()
                 guard isCurrentLoad(operationID) else { return }
                 guard context?.runnerIdentity == nextContext.runnerIdentity else { continue }
+                failureNeedsSettings = false
+                failureNeedsLogin = false
+                failurePendingTrust = nil
                 homeLayout = layout
                 homePresentation = HomePresentation.make(layout)
                 phase = layout.components.isEmpty ? .empty : .content
@@ -566,11 +791,24 @@ final class SourceViewModel: ObservableObject {
             // A load its caller cancelled can end in a host error rather than CancellationError, such as
             // URLError(.cancelled). That is still a cancellation: it is never shown as a failure.
             if error is CancellationError || Task.isCancelled {
-                phase = .cancelled
+                if homeLayout == nil { phase = .cancelled }
                 finishLoad(operationID)
                 return
             }
             let reason = error.localizedDescription
+            // A crashed runner's home is not served any more: the failure replaces it, with retry, as on a first load.
+            if crashed {
+                homeLayout = nil
+                homePresentation = nil
+            }
+            if homeLayout != nil {
+                failureNeedsSettings = (error as? PluginCallError)?.kind == .needsSettings
+                failureNeedsLogin = (error as? PluginCallError)?.kind == .needsLogin
+                failurePendingTrust = runnerProvider.pendingTrust(for: plugin.id)
+                refreshError = reason
+                finishLoad(operationID)
+                return
+            }
             failureNeedsSettings = (error as? PluginCallError)?.kind == .needsSettings
             failureNeedsLogin = (error as? PluginCallError)?.kind == .needsLogin
             failurePendingTrust = runnerProvider.pendingTrust(for: plugin.id)
@@ -625,7 +863,7 @@ final class SourceViewModel: ObservableObject {
     private func loadedContext() async -> (any SourceRunnerContext)? {
         // Each load task is awaited once, so a load that is replaced meanwhile is followed, not spun on.
         var awaited: Task<Void, Never>?
-        while phase == .loading, let task = loadTask, task != awaited {
+        while isRefreshing || phase == .loading, let task = loadTask, task != awaited {
             awaited = task
             await task.value
         }
@@ -720,6 +958,11 @@ final class SourceViewModel: ObservableObject {
     }
 
     private func cancelLoad(publishCancelledState: Bool) {
+        if publishCancelledState {
+            isRefreshing = false
+            refreshError = nil
+            if homeLayout == nil { phase = .cancelled }
+        }
         guard loadOperationID != nil else {
             loadTask?.cancel()
             loadTask = nil
@@ -728,9 +971,15 @@ final class SourceViewModel: ObservableObject {
         loadTask?.cancel()
         loadTask = nil
         loadOperationID = nil
-        if publishCancelledState {
-            phase = .cancelled
-        }
+    }
+    private func cancelLoad(operationID: UUID) {
+        guard isCurrentLoad(operationID) else { return }
+        loadTask?.cancel()
+        loadTask = nil
+        loadOperationID = nil
+        isRefreshing = false
+        refreshError = nil
+        if homeLayout == nil { phase = .cancelled }
     }
 
     private func cancelSearch(publishCancelledState: Bool) {
@@ -757,6 +1006,7 @@ final class SourceViewModel: ObservableObject {
         guard isCurrentLoad(operationID) else { return }
         loadOperationID = nil
         loadTask = nil
+        isRefreshing = false
     }
 
     private func finishSearch(_ operationID: UUID) {
