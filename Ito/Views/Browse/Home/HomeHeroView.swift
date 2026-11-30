@@ -28,7 +28,9 @@ struct HomeHeroView<Destination: View>: View {
     @State private var isVoiceOverRunning = UIAccessibility.isVoiceOverRunning
     @State private var measuredPageHeight: CGFloat = 0
 
-    private var pageHeight: CGFloat { max(height, measuredPageHeight) }
+    /// The tallest page measured so far; the metric height only until a page has been measured. Banner pages are
+    /// shorter than cover pages, so a fixed floor would leave an empty band under them.
+    private var pageHeight: CGFloat { measuredPageHeight > 0 ? measuredPageHeight : height }
     /// How far the wash reaches above the hero: enough to fill the status bar and the navigation bar, including
     /// iPad's tab bar above the title.
     private static var underBarReach: CGFloat { 160 }
@@ -93,9 +95,13 @@ struct HomeHeroView<Destination: View>: View {
                     .offset(y: -Self.underBarReach)
             }
         }
+        // The carousel only lays out nearby pages, so the tallest one measured so far wins; swiping onto a shorter
+        // page never shrinks the hero. A new set of items, width or text size measures again.
         .onPreferenceChange(PageHeightKey.self) { value in
-            if value > 0 { measuredPageHeight = value }
+            if value > measuredPageHeight { measuredPageHeight = value }
         }
+        .onChange(of: width) { _ in measuredPageHeight = 0 }
+        .onChange(of: dynamicTypeSize) { _ in measuredPageHeight = 0 }
         .accessibilityAdjustableAction { direction in
             guard section.items.count > 1 else { return }
             switch direction {
@@ -116,6 +122,7 @@ struct HomeHeroView<Destination: View>: View {
             }
         }
         .onChange(of: itemIDs) { ids in
+            measuredPageHeight = 0
             if let previousID = previousSelectedID, let newIndex = ids.firstIndex(of: previousID) {
                 selection = newIndex
             } else {
@@ -154,7 +161,7 @@ struct HomeHeroView<Destination: View>: View {
                 if let seeAll { seeAll }
             }
             if let banner = card.banner {
-                bannerSpotlight(banner)
+                bannerSpotlight(banner, maxHeight: spotlightBannerHeight)
             } else {
                 coverSpotlight(card)
             }
@@ -192,7 +199,7 @@ struct HomeHeroView<Destination: View>: View {
     private func compactPage(_ card: FeaturedCard) -> some View {
         VStack(spacing: 12) {
             if let banner = card.banner {
-                bannerSpotlight(banner)
+                bannerSpotlight(banner, maxHeight: spotlightBannerHeight)
             } else {
                 coverSpotlight(card)
             }
@@ -231,14 +238,14 @@ struct HomeHeroView<Destination: View>: View {
         .accessibilityHidden(true)
     }
 
-    /// Wide layouts wash a source banner or backdrop behind the page; phones, and wide layouts without one, wash
-    /// the cover. A phone page that shows a banner gets no wash: the banner is already the spotlight.
+    /// The selected item's wash. A wide layout washes its banner or backdrop. Every other page washes its banner,
+    /// else its cover. A banner's transparent frame edges pick up the wash.
     @ViewBuilder
     private func backdrop(for card: FeaturedCard) -> some View {
         if layoutMode == .wide, !dynamicTypeSize.isAccessibilitySize, let art = card.banner ?? card.backdrop {
             artworkWash(art, blur: 34, opacity: 1, veil: 0.48)
-        } else if layoutMode == .wide || card.banner == nil, let cover = card.cover {
-            artworkWash(cover, blur: 40, opacity: 0.4, veil: 0)
+        } else if let art = card.banner ?? card.cover {
+            artworkWash(art, blur: 40, opacity: 0.4, veil: 0)
         }
     }
 
@@ -281,38 +288,49 @@ struct HomeHeroView<Destination: View>: View {
         .padding(.vertical, 4)
     }
 
-    private func bannerSpotlight(_ banner: URL) -> some View {
-        ZStack {
-            FeaturedArtwork(url: banner, processingWidth: width * 2)
-                .frame(width: max(width - 40, 1), height: min(height * 0.48, 280))
-            LinearGradient(colors: [.clear, .black.opacity(0.68)], startPoint: .top, endPoint: .bottom)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .accessibilityHidden(true)
+    /// The phone and accessibility spotlight cap. A banner keeps its aspect ratio below this height.
+    private var spotlightBannerHeight: CGFloat { min(height * 0.48, 280) }
+
+    /// A source banner shown whole. Its transparent frame edges show the page wash behind it.
+    private func bannerSpotlight(_ banner: URL, maxHeight: CGFloat, alignment: Alignment = .center) -> some View {
+        FeaturedBanner(url: banner, processingWidth: width * 2)
+            .frame(maxWidth: .infinity, maxHeight: maxHeight, alignment: alignment)
+            .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
+            .accessibilityHidden(true)
     }
 
     private func wideHeroPage(_ card: FeaturedCard) -> some View {
-            HStack(alignment: .center, spacing: 28) {
-                if let cover = card.cover {
-                    poster(cover, width: min(height * 0.55 * 2 / 3, 280))
-                        .shadow(color: .black.opacity(0.24), radius: 14, y: 8)
+        // With a banner, the main column leads with it at full width and the text follows; Up Next stays at the top.
+        // Without one, the poster sits beside the text and everything centres vertically.
+        HStack(alignment: card.banner == nil ? .center : .top, spacing: 28) {
+            VStack(alignment: .leading, spacing: 20) {
+                if let banner = card.banner {
+                    bannerSpotlight(banner, maxHeight: min(height * 0.62, 300), alignment: .leading)
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        if section.items.count > 1 { pageProgress }
-                        Spacer()
-                        if let seeAll { seeAll }
+                HStack(alignment: .center, spacing: 28) {
+                    if card.banner == nil, let cover = card.cover {
+                        poster(cover, width: min(height * 0.55 * 2 / 3, 280))
+                            .shadow(color: .black.opacity(0.24), radius: 14, y: 8)
                     }
-                    titleBlock(card)
-                    actions(card)
-                    summary(card)
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            if section.items.count > 1 { pageProgress }
+                            Spacer()
+                            if let seeAll { seeAll }
+                        }
+                        titleBlock(card)
+                        actions(card)
+                        summary(card)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if width >= 900 { upNext }
             }
-            .padding(.horizontal, 40)
-            .padding(.vertical, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
+            if width >= 900 { upNext }
+        }
+        .padding(.horizontal, 40)
+        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .background {
             GeometryReader { proxy in
@@ -343,6 +361,10 @@ struct HomeHeroView<Destination: View>: View {
                     HStack(spacing: 10) {
                         if let cover = section.items[index].cover {
                             poster(cover, width: 42)
+                        } else if let banner = section.items[index].banner {
+                            FeaturedBanner(url: banner, processingWidth: 144)
+                                .frame(width: 72)
+                                .accessibilityHidden(true)
                         }
                         Text(verbatim: section.items[index].title)
                             .font(.subheadline.weight(.medium))
@@ -564,6 +586,33 @@ private struct FeaturedCover: View {
         }
         .processors([.resize(width: width * 2)])
         .frame(width: width, height: width * 1.5)
+    }
+}
+
+/// A source banner shown whole at its own aspect ratio and never cropped. Its rounded corners clip the fitted
+/// artwork itself, so they follow the banner rather than the frame it is centered in.
+private struct FeaturedBanner: View {
+    let url: URL
+    let processingWidth: CGFloat
+
+    @Environment(\.sourceCoverRequests) private var coverRequests
+    @Environment(\.imageSourceID) private var imageSourceID
+
+    /// The typical aspect of a source banner. The placeholder takes it so the page keeps its shape while loading.
+    private static let placeholderAspectRatio: CGFloat = 2.6
+
+    var body: some View {
+        LazyImage(request: coverRequests.request(url, pluginID: imageSourceID)) { state in
+            if let image = state.image {
+                image.resizable().scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            } else {
+                Color.gray.opacity(0.3)
+                    .aspectRatio(Self.placeholderAspectRatio, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .processors([.resize(width: processingWidth)])
     }
 }
 

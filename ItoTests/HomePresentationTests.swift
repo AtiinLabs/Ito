@@ -15,7 +15,21 @@ final class HomePresentationTests: XCTestCase {
         XCTAssertEqual(presentation.featured?.items.map(\.title), ["b1", "b2"])
         XCTAssertNil(presentation.featured?.autoAdvance)
         XCTAssertEqual(presentation.shelves.map(\.id), [1])
-        XCTAssertEqual(presentation.shelves.first?.style, .wide)
+        XCTAssertEqual(presentation.shelves.first?.style, .posters)
+    }
+
+    func testLegacyBigScrollerShelvesArePosterShelvesNotWideCards() {
+        let presentation = HomePresentation.make(HomeLayout(components: [
+            HomeComponent(title: "Featured", value: .bigScroller([manga("hero")], nil)),
+            HomeComponent(title: "Recommended", value: .bigScroller([manga("r1"), manga("r2")], nil)),
+            HomeComponent(title: "Anime", value: .animeBigScroller([anime("a1")], nil)),
+            HomeComponent(title: "Media", value: .mediaBigScroller([MediaEntry.manga(manga("m1"))], nil))
+        ]))
+
+        XCTAssertEqual(presentation.featured?.items.map(\.title), ["hero"])
+        XCTAssertEqual(presentation.shelves.map(\.id), [1, 2, 3])
+        XCTAssertEqual(presentation.shelves.map(\.style), [.posters, .posters, .posters])
+        XCTAssertEqual(presentation.shelves.map { $0.items.count }, [2, 1, 1])
     }
 
     func testScrollersAndListsNeverBecomeTheCarousel() {
@@ -261,7 +275,7 @@ final class HomePresentationTests: XCTestCase {
         XCTAssertEqual(presentation.featured?.autoAdvance, 10)
         XCTAssertEqual(presentation.featured?.listing?.id, "latest")
         XCTAssertEqual(presentation.featured?.listing?.name, "Latest")
-        XCTAssertEqual(presentation.shelves.first?.style, .wide)
+        XCTAssertEqual(presentation.shelves.first?.style, .posters)
     }
 
     func testLaterNativeFeaturedStaysInlineAsBannersWithItsItems() {

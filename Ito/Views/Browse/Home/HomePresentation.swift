@@ -287,8 +287,9 @@ private extension HomeComponentValue {
             (.updates, values.map { HomeShelfItem(entry: .anime($0.anime), updates: HomeShelfUpdate.legacy(number: $0.episode.episode.map(Double.init), title: $0.episode.title)) })
         case .novelChapterList(_, let values, _):
             (.updates, values.map { HomeShelfItem(entry: .novel($0.novel), updates: HomeShelfUpdate.legacy(number: $0.chapter.chapterNumber.map(Double.init), title: $0.chapter.title)) })
+        // Legacy BigScrollers carry series without a banner, so they are poster shelves, never wide cards.
         case .bigScroller, .animeBigScroller, .novelBigScroller, .mediaBigScroller:
-            (.wide, bigScrollerEntries.map { HomeShelfItem(entry: $0) })
+            (.posters, bigScrollerEntries.map { HomeShelfItem(entry: $0) })
         default: (.posters, [])
         }
     }
