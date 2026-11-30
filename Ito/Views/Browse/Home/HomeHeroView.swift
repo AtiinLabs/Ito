@@ -162,6 +162,7 @@ struct HomeHeroView<Destination: View>: View {
         }
         .padding(20)
         .frame(width: width, alignment: .leading)
+        .background { coverGlow(card) }
     }
 
     private var compactHero: some View {
@@ -200,7 +201,36 @@ struct HomeHeroView<Destination: View>: View {
             }
         }
         .frame(width: width, height: pageHeight, alignment: .top)
+        .background { coverGlow(card) }
         .background(Color(.systemBackground))
+    }
+
+    /// A blurred wash of the cover behind a phone page. It fades in from the navigation bar and out into the shelves
+    /// through transparency rather than a painted gradient, and is clipped to the page, so it never ends in a visible
+    /// edge or spills into the next page.
+    @ViewBuilder
+    private func coverGlow(_ card: FeaturedCard) -> some View {
+        if card.banner == nil, let cover = card.cover {
+            // The clear base takes the page's size, so the fade below spans the page itself and not the larger
+            // filled cover that overflows it.
+            Color.clear
+                .overlay { FeaturedArtwork(url: cover, processingWidth: width).blur(radius: 40) }
+                .clipped()
+                .opacity(0.4)
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.18),
+                            .init(color: .black, location: 0.35),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .accessibilityHidden(true)
+        }
     }
 
     private func coverSpotlight(_ card: FeaturedCard) -> some View {
@@ -217,16 +247,6 @@ struct HomeHeroView<Destination: View>: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: posterWidth * 1.5)
-        .background {
-            if let cover = card.cover {
-                FeaturedArtwork(url: cover, processingWidth: width)
-                    .frame(width: width, height: height * 0.6)
-                    .blur(radius: 30)
-                    .opacity(0.4)
-                    .overlay(LinearGradient(colors: [.clear, Color(.systemBackground)], startPoint: .center, endPoint: .bottom))
-                    .accessibilityHidden(true)
-            }
-        }
         .padding(.vertical, 4)
     }
 
