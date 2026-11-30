@@ -72,16 +72,18 @@
   <g transform="translate(10 326)">
     <rect width="235" height="300" rx="16" fill="none" style="stroke: #3a3a3c"/>
     <g transform="translate(10 16)">
-      <g><rect width="34" height="50" rx="5" style="fill: #9b7ae0"/><rect x="44" y="8" width="120" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.75"/><circle cx="48" cy="29" r="3" style="fill: #1f8a70"/><rect x="56" y="26" width="70" height="7" rx="3.5" style="fill: #8e8e93"/></g>
-      <path d="M44 58 H210" style="stroke: #3a3a3c"/>
-      <g transform="translate(0 64)"><rect width="34" height="50" rx="5" style="fill: #7a9be0"/><rect x="44" y="8" width="104" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.75"/><circle cx="48" cy="29" r="3" style="fill: #1f8a70"/><rect x="56" y="26" width="62" height="7" rx="3.5" style="fill: #8e8e93"/></g>
-      <path d="M44 122 H210" style="stroke: #3a3a3c"/>
-      <g transform="translate(0 128)"><rect width="34" height="30" rx="5" style="fill: #e0907a"/><rect x="44" y="8" width="112" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.75"/></g>
+      <rect width="170" height="150" rx="10" fill="none" style="stroke: #3a3a3c"/>
+      <rect x="176" width="39" height="150" rx="10" fill="none" style="stroke: #3a3a3c"/>
+      <rect x="10" y="10" width="34" height="50" rx="5" style="fill: #9b7ae0"/><rect x="54" y="18" width="96" height="8" rx="4" style="fill: #f2f2f7" fill-opacity="0.75"/>
+      <g><rect x="10" y="78" width="52" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/><g transform="translate(112 76.5)"><rect y="4" width="8" height="6" rx="1.5" style="fill: #8e8e93"/><path d="M1.5 4 V3 a2.5 2.5 0 0 1 5 0 V4" fill="none" style="stroke: #8e8e93" stroke-width="1.2"/></g><rect x="126" y="78" width="34" height="7" rx="3.5" style="fill: #8e8e93"/></g>
+      <g><rect x="10" y="95" width="52" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/><g transform="translate(112 93.5)"><rect y="4" width="8" height="6" rx="1.5" style="fill: #8e8e93"/><path d="M1.5 4 V3 a2.5 2.5 0 0 1 5 0 V4" fill="none" style="stroke: #8e8e93" stroke-width="1.2"/></g><rect x="126" y="95" width="34" height="7" rx="3.5" style="fill: #8e8e93"/></g>
+      <g><rect x="10" y="112" width="52" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/><rect x="126" y="112" width="34" height="7" rx="3.5" style="fill: #8e8e93"/></g>
+      <g opacity="0.35"><rect x="10" y="129" width="52" height="7" rx="3.5" style="fill: #f2f2f7" fill-opacity="0.75"/><rect x="126" y="129" width="34" height="7" rx="3.5" style="fill: #8e8e93"/></g>
     </g>
     <text x="14" y="200" font-size="16" font-weight="700" style="fill: #f2f2f7">Updates</text>
     <text x="14" y="222" font-size="12" font-family="ui-monospace, monospace" style="fill: #8e8e93">MangaChapterList…</text>
-    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Chapter and time per row,</text>
-    <text x="14" y="263" font-size="12" style="fill: #8e8e93">three rows per page; dot = new.</text>
+    <text x="14" y="246" font-size="12" style="fill: #8e8e93">Cover and title, up to four</text>
+    <text x="14" y="263" font-size="12" style="fill: #8e8e93">recent chapters; locked marked.</text>
   </g>
 
   <!-- 6 wide cards -->
