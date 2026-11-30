@@ -87,7 +87,7 @@ struct HomeShelf: Identifiable {
                     entry: $0.entry,
                     rank: $0.rank.flatMap { (1...999).contains($0) ? Int($0) : nil },
                     rating: $0.rating.flatMap { $0.isFinite && (0...10).contains($0) ? $0 : nil },
-                    update: HomeShelfUpdate($0.update),
+                    updates: $0.updates.compactMap(HomeShelfUpdate.init),
                     banner: validWebURL($0.banner),
                     caption: nonEmptyText($0.caption)
                 )
@@ -152,11 +152,14 @@ struct HomeShelfItem: Identifiable {
     let cover: URL?
     let rank: Int?
     let rating: Double?
-    let update: HomeShelfUpdate?
+    /// Newest first; at most `maxUpdates` are kept.
+    let updates: [HomeShelfUpdate]
     let banner: URL?
     let caption: String?
 
-    init(entry: MediaEntry, rank: Int? = nil, rating: Double? = nil, update: HomeShelfUpdate? = nil, banner: URL? = nil, caption: String? = nil) {
+    static let maxUpdates = 4
+
+    init(entry: MediaEntry, rank: Int? = nil, rating: Double? = nil, updates: [HomeShelfUpdate] = [], banner: URL? = nil, caption: String? = nil) {
         self.entry = entry
         id = entry.catalogIdentity
         switch entry {
@@ -166,7 +169,7 @@ struct HomeShelfItem: Identifiable {
         }
         self.rank = rank
         self.rating = rating
-        self.update = update
+        self.updates = Array(updates.prefix(Self.maxUpdates))
         self.banner = banner
         self.caption = caption
     }
@@ -176,12 +179,13 @@ struct HomeShelfUpdate {
     let number: Double?
     let title: String?
     let date: Date?
+    let locked: Bool
 
-    init?(_ update: ShelfUpdate?) {
-        guard let update else { return nil }
+    init?(_ update: ShelfUpdate) {
         number = update.number.flatMap { $0.isFinite && (0...1_000_000).contains($0) ? $0 : nil }
         title = nonEmptyText(update.title)
         date = update.date.flatMap { $0.isFinite ? Date(timeIntervalSince1970: $0) : nil }
+        locked = update.locked
         guard number != nil || title != nil || date != nil else { return nil }
     }
 }
@@ -278,11 +282,11 @@ private extension HomeComponentValue {
         case .novelList(_, _, let values, _): (.rows, values.map { HomeShelfItem(entry: .novel($0)) })
         case .mediaList(_, _, let values, _): (.rows, values.map { HomeShelfItem(entry: $0) })
         case .mangaChapterList(_, let values, _):
-            (.updates, values.map { HomeShelfItem(entry: .manga($0.manga), update: HomeShelfUpdate(legacyNumber: $0.chapter.chapterNumber.map(Double.init), title: $0.chapter.title)) })
+            (.updates, values.map { HomeShelfItem(entry: .manga($0.manga), updates: HomeShelfUpdate.legacy(number: $0.chapter.chapterNumber.map(Double.init), title: $0.chapter.title)) })
         case .animeEpisodeList(_, let values, _):
-            (.updates, values.map { HomeShelfItem(entry: .anime($0.anime), update: HomeShelfUpdate(legacyNumber: $0.episode.episode.map(Double.init), title: $0.episode.title)) })
+            (.updates, values.map { HomeShelfItem(entry: .anime($0.anime), updates: HomeShelfUpdate.legacy(number: $0.episode.episode.map(Double.init), title: $0.episode.title)) })
         case .novelChapterList(_, let values, _):
-            (.updates, values.map { HomeShelfItem(entry: .novel($0.novel), update: HomeShelfUpdate(legacyNumber: $0.chapter.chapterNumber.map(Double.init), title: $0.chapter.title)) })
+            (.updates, values.map { HomeShelfItem(entry: .novel($0.novel), updates: HomeShelfUpdate.legacy(number: $0.chapter.chapterNumber.map(Double.init), title: $0.chapter.title)) })
         case .bigScroller, .animeBigScroller, .novelBigScroller, .mediaBigScroller:
             (.wide, bigScrollerEntries.map { HomeShelfItem(entry: $0) })
         default: (.posters, [])
@@ -291,13 +295,9 @@ private extension HomeComponentValue {
 }
 
 private extension HomeShelfUpdate {
-    init?(legacyNumber: Double?, title: String?) {
-        let validNumber = legacyNumber.flatMap { $0.isFinite && (0...1_000_000).contains($0) ? $0 : nil }
-        let validTitle = nonEmptyText(title)
-        guard validNumber != nil || validTitle != nil else { return nil }
-        self.number = validNumber
-        self.title = validTitle
-        date = nil
+    /// Legacy chapter and episode lists carry only the latest update: no date, never locked.
+    static func legacy(number: Double?, title: String?) -> [HomeShelfUpdate] {
+        HomeShelfUpdate(ShelfUpdate(number: number, title: title)).map { [$0] } ?? []
     }
 }
 

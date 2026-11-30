@@ -1233,7 +1233,8 @@ Rule sheet: section that shows the limits of automatic downloads */
 "Local progress not updated" = "Local progress not updated";
 
 /* Review row: the chapter is locked behind a paywall
-Upload row: the source marks this upload locked for the account, so it cannot be downloaded. */
+Upload row: the source marks this upload locked for the account, so it cannot be downloaded.
+VoiceOver label for a chapter or episode the source has locked behind payment or early access. */
 "Locked" = "Locked";
 
 /* Download preview footer: locked chapters are not downloaded and the reader stops at them. */

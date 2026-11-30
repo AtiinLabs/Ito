@@ -3043,7 +3043,7 @@
 
     },
     "Locked" : {
-      "comment" : "Review row: the chapter is locked behind a paywall\nUpload row: the source marks this upload locked for the account, so it cannot be downloaded."
+      "comment" : "Review row: the chapter is locked behind a paywall\nUpload row: the source marks this upload locked for the account, so it cannot be downloaded.\nVoiceOver label for a chapter or episode the source has locked behind payment or early access."
     },
     "Locked chapters are skipped. Reading still stops at them." : {
       "comment" : "Download preview footer: locked chapters are not downloaded and the reader stops at them."

@@ -108,7 +108,101 @@ struct HomeShelfView: View {
     }
 
     private var updates: some View {
-        columnedEntries(dividerInset: 76) { entryRow($0, update: $0.update) }
+        ScrollView(.horizontal, showsIndicators: false) {
+            // Not lazy: an eager stack sized to its tallest card gives every card in the row the same height,
+            // whether it lists one chapter or four.
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(shelf.items) { item in
+                    updateCard(item)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private func updateCard(_ item: HomeShelfItem) -> some View {
+        NavigationLink(destination: makeDestination(item.entry)) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    artwork(item.cover, width: 60, height: 90)
+                    Text(verbatim: item.title).font(.headline)
+                        .lineLimit(sizeCategory.isAccessibilityCategory ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !item.updates.isEmpty {
+                    Divider()
+                    updateRows(item)
+                }
+            }
+            .padding(12)
+            .frame(width: updateCardWidth, alignment: .topLeading)
+            // Equal heights keep a row of cards even; at accessibility sizes, where one card fills the screen,
+            // a short card keeps its own height instead of a large empty area.
+            .frame(maxHeight: sizeCategory.isAccessibilityCategory ? nil : .infinity, alignment: .top)
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(HomeShelfTileButtonStyle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Up to four updates. Outside accessibility sizes the fourth is dimmed and faded, hinting that the source lists more.
+    private func updateRows(_ item: HomeShelfItem) -> some View {
+        let fadesLastRow = !sizeCategory.isAccessibilityCategory
+        return VStack(alignment: .leading, spacing: 8) {
+            ForEach(item.updates.indices, id: \.self) { index in
+                if fadesLastRow && index == HomeShelfItem.maxUpdates - 1 {
+                    updateRow(item.updates[index], entry: item.entry)
+                        .opacity(0.5)
+                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.5), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                } else {
+                    updateRow(item.updates[index], entry: item.entry)
+                }
+            }
+        }
+    }
+
+    private func updateRow(_ update: HomeShelfUpdate, entry: MediaEntry) -> some View {
+        // At accessibility sizes the time moves under the chapter instead of squeezing beside it.
+        let stacksTime = sizeCategory.isAccessibilityCategory
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if let title = update.title {
+                    Text(verbatim: title)
+                        .lineLimit(stacksTime ? nil : 2)
+                        .layoutPriority(1)
+                } else if let number = update.number {
+                    updateNumberLabel(number, entry: entry)
+                        .layoutPriority(1)
+                }
+                if update.locked {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text("Locked", comment: "VoiceOver label for a chapter or episode the source has locked behind payment or early access."))
+                }
+                Spacer(minLength: 4)
+                if !stacksTime, let date = update.date {
+                    updateTime(date)
+                }
+            }
+            if stacksTime, let date = update.date {
+                updateTime(date)
+            }
+        }
+        .font(.subheadline)
+    }
+
+    private func updateTime(_ date: Date) -> some View {
+        Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    /// Phones show one card and a peek of the next; the cap keeps wider columns from stretching cards.
+    private var updateCardWidth: CGFloat {
+        sizeCategory.isAccessibilityCategory ? max(220, width - 56) : max(220, min(width - 56, 340))
     }
 
     /// Lays entries out in horizontal columns of three so a long shelf scrolls sideways instead of building a tall page.
@@ -208,7 +302,9 @@ struct HomeShelfView: View {
     private var wideCardHeight: CGFloat { max(124, min(width * 0.405, 248)) }
 
     private var tiles: some View {
-        let columns = [GridItem(.adaptive(minimum: min(156, max(120, (width - 48) / 2))), spacing: 12, alignment: .top)]
+        // Phones keep two columns; wide layouts get columns wide enough for a whole genre word beside the icon,
+        // so titles wrap between words instead of hyphenating.
+        let columns = [GridItem(.adaptive(minimum: min(200, max(150, (width - 44) / 2))), spacing: 12, alignment: .top)]
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
             ForEach(shelf.tiles) { tile in
                 tileView(tile)
@@ -296,7 +392,7 @@ struct HomeShelfView: View {
         }
     }
 
-    private func entryRow(_ item: HomeShelfItem, update: HomeShelfUpdate? = nil) -> some View {
+    private func entryRow(_ item: HomeShelfItem) -> some View {
         NavigationLink(destination: makeDestination(item.entry)) {
             HStack(alignment: .center, spacing: 12) {
                 artwork(item.cover, width: 60, height: 90)
@@ -315,22 +411,6 @@ struct HomeShelfView: View {
                     }
                 }
                 Spacer(minLength: 4)
-                if let update {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        // The source's own chapter label wins; the number is the fallback, so a chapter shows once.
-                        if let title = update.title {
-                            Text(verbatim: title).font(.subheadline)
-                                .multilineTextAlignment(.trailing)
-                                .lineLimit(sizeCategory.isAccessibilityCategory ? nil : 2)
-                        } else if let number = update.number {
-                            updateNumberLabel(number, entry: item.entry)
-                                .font(.subheadline)
-                        }
-                        if let date = update.date {
-                            Text(date, style: .relative).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)

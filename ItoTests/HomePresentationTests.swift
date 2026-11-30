@@ -86,7 +86,7 @@ final class HomePresentationTests: XCTestCase {
             entry: .manga(manga("same")),
             rank: 3,
             rating: 8.5,
-            update: ShelfUpdate(number: 12.5, title: "A new chapter", date: 1_700_000_000),
+            updates: [ShelfUpdate(number: 12.5, title: "A new chapter", date: 1_700_000_000)],
             banner: "https://example.com/banner.jpg",
             caption: "Plugin caption"
         )
@@ -101,11 +101,51 @@ final class HomePresentationTests: XCTestCase {
         XCTAssertEqual(shelf.items.count, 2)
         XCTAssertEqual(shelf.items[0].rank, 3)
         XCTAssertEqual(shelf.items[0].rating, 8.5)
-        XCTAssertEqual(shelf.items[0].update?.number, 12.5)
-        XCTAssertEqual(shelf.items[0].update?.date, Date(timeIntervalSince1970: 1_700_000_000))
+        XCTAssertEqual(shelf.items[0].updates.first?.number, 12.5)
+        XCTAssertEqual(shelf.items[0].updates.first?.date, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(shelf.items[0].banner?.absoluteString, "https://example.com/banner.jpg")
         XCTAssertEqual(shelf.items[0].caption, "Plugin caption")
         XCTAssertNotEqual(shelf.items[0].id, shelf.items[1].id)
+    }
+
+    func testShelfUpdatesKeepSourceOrderAndLockedState() throws {
+        let item = ShelfItem(entry: .manga(manga("series")), updates: [
+            ShelfUpdate(number: 10, date: 1_700_000_000, locked: true),
+            ShelfUpdate(number: 12, title: "Bonus", locked: false),
+            ShelfUpdate(number: 11)
+        ])
+        let presentation = HomePresentation.make(HomeLayout(components: [
+            HomeComponent(title: "Updates", value: .shelf(ShelfComponent(style: 2, items: [item])))
+        ]))
+        let updates = try XCTUnwrap(presentation.shelves.first?.items.first?.updates)
+
+        XCTAssertEqual(updates.map(\.number), [10, 12, 11])
+        XCTAssertEqual(updates.map(\.locked), [true, false, false])
+        XCTAssertEqual(updates[1].title, "Bonus")
+    }
+
+    func testShelfUpdatesDropInvalidEntriesBeforeCappingAtFour() throws {
+        let valid = (1...5).map { ShelfUpdate(number: Double($0)) }
+        let item = ShelfItem(entry: .manga(manga("series")), updates: [ShelfUpdate()] + valid)
+        let presentation = HomePresentation.make(HomeLayout(components: [
+            HomeComponent(title: "Updates", value: .shelf(ShelfComponent(style: 2, items: [item])))
+        ]))
+        let updates = try XCTUnwrap(presentation.shelves.first?.items.first?.updates)
+
+        XCTAssertEqual(updates.map(\.number), [1, 2, 3, 4])
+    }
+
+    func testLegacyChapterListBecomesOneUnlockedUpdate() throws {
+        let chapter = Manga.Chapter(key: "c1", title: "Latest")
+        let presentation = HomePresentation.make(HomeLayout(components: [
+            HomeComponent(title: "Legacy", value: .mangaChapterList(nil, [MangaWithChapter(manga: manga("series"), chapter: chapter)], nil))
+        ]))
+        let updates = try XCTUnwrap(presentation.shelves.first?.items.first?.updates)
+
+        XCTAssertEqual(updates.count, 1)
+        XCTAssertEqual(updates.first?.title, "Latest")
+        XCTAssertEqual(updates.first?.locked, false)
+        XCTAssertNil(updates.first?.date)
     }
 
     func testUnknownShelfStyleFallsBackToPosters() {
