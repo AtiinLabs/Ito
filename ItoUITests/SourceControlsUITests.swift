@@ -5,11 +5,12 @@ import XCTest
 final class SourceControlsUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
     }
 
     func testGroupedCatalogSelectionAndContentChoiceSurviveReopeningSettings() throws {
         let app = try openSource()
-        app.buttons["Source settings"].tap()
+        openSourceSettings(app)
         let adult = app.switches["Include adult content"]
         XCTAssertTrue(adult.waitForExistence(timeout: 10))
         XCTAssertEqual(adult.value as? String, "0")
@@ -32,9 +33,7 @@ final class SourceControlsUITests: XCTestCase {
         app.navigationBars["Blocked tags"].buttons.element(boundBy: 0).tap()
         app.navigationBars["Tags"].buttons.element(boundBy: 0).tap()
         app.navigationBars["Rich Controls Example Settings"].buttons["Done"].tap()
-        let settings = app.buttons["Source settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10))
-        settings.tap()
+        openSourceSettings(app)
         XCTAssertTrue(adult.waitForExistence(timeout: 10))
         XCTAssertEqual(adult.value as? String, "1")
         openTagPicker(app)
@@ -46,6 +45,7 @@ final class SourceControlsUITests: XCTestCase {
 
     func testStructuredFiltersAndSortDriveSourceResults() throws {
         let app = try openSource()
+        app.buttons["Source options"].tap()
         let sort = app.buttons["Sort"]
         XCTAssertTrue(sort.waitForExistence(timeout: 10))
         sort.tap()
@@ -72,7 +72,9 @@ final class SourceControlsUITests: XCTestCase {
         app.buttons["Oldest first"].tap()
         XCTAssertTrue(first.waitForExistence(timeout: 10))
 
-        let search = app.searchFields["Search source..."]
+        app.buttons["Search source"].tap()
+        let search = app.textFields["source-search-field"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
         search.typeText("Example 01")
         let suggestion = app.buttons.containing(.staticText, identifier: "Example 010").firstMatch
@@ -89,7 +91,8 @@ final class SourceControlsUITests: XCTestCase {
         XCTAssertFalse(home.exists)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
 
-        sort.tap()
+        app.buttons["Source options"].tap()
+        app.buttons["Sort"].tap()
         app.buttons["Oldest first"].tap()
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         XCTAssertFalse(app.scrollViews["source-home-layout"].exists)
@@ -100,7 +103,7 @@ final class SourceControlsUITests: XCTestCase {
         let app = try openSource(extraArguments: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
         ])
-        app.buttons["Source settings"].tap()
+        openSourceSettings(app)
         openTagPicker(app)
         let search = app.searchFields["Search options"]
         XCTAssertTrue(search.waitForExistence(timeout: 10))
@@ -128,8 +131,15 @@ final class SourceControlsUITests: XCTestCase {
         let source = app.staticTexts["Rich Controls Example"]
         XCTAssertTrue(source.waitForExistence(timeout: 20))
         source.tap()
-        XCTAssertTrue(app.buttons["Source settings"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Source options"].waitForExistence(timeout: 20))
         return app
+    }
+
+    private func openSourceSettings(_ app: XCUIApplication) {
+        app.buttons["Source options"].tap()
+        let settings = app.buttons["Source settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
     }
 
     private func openTagPicker(_ app: XCUIApplication) {

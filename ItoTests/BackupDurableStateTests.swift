@@ -37,7 +37,7 @@ struct BackupDurableStateTests {
         #expect(migrationCount.value == 1)
         #expect(bootstrap.state == .ready)
         #expect(try await journalRows(database).isEmpty)
-        #expect(try await appPreferenceCount(database) == AppPreferenceCatalogEntry.allCases.count)
+        #expect(try await appPreferenceCount(database) == AppPreferenceCatalogEntry.materializedEntries.count)
     }
 
     @Test func mixedPendingAndReadyReportsRemainOldestFirst() async throws {

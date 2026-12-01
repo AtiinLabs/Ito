@@ -156,6 +156,33 @@ struct SourceRunnerCrashRecoveryTests {
 
     @available(iOS 16, *)
     @Test(.timeLimit(.minutes(1)))
+    func aCrashDuringARefreshDropsTheHomeLoadedBeforeItLikeAFirstLoadCrash() async {
+        let crashed = PR7BSourceRunnerContextSpy()
+        crashed.homeResult = .success(pr7bHome(ids: ["loaded"]))
+        let fresh = PR7BSourceRunnerContextSpy()
+        fresh.homeResult = .success(pr7bHome(ids: ["fresh"]))
+        // The spy hands out one queued context per request: the first load and the refresh both get `crashed`.
+        let provider = PR7BSourceRunnerProviderSpy(contexts: [crashed, crashed, fresh])
+        let viewModel = makeViewModel(provider: provider)
+        await viewModel.loadIfNeeded()
+        #expect(viewModel.phase == .content)
+
+        crashed.homeResult = .failure(Self.crash)
+        await viewModel.refresh()
+
+        #expect(viewModel.phase == .failure(Self.crash.message))
+        #expect(viewModel.homeLayout == nil)
+        #expect(viewModel.homePresentation == nil)
+        #expect(provider.retiredRunners == [retirement(of: crashed)])
+
+        await viewModel.retry()
+
+        #expect(viewModel.phase == .content)
+        #expect(viewModel.homeLayout?.components.first?.title == "fresh")
+    }
+
+    @available(iOS 16, *)
+    @Test(.timeLimit(.minutes(1)))
     func aSettingsLoadCancelledBeforeItsRunnerCrashedStillRetiresItAndShowsNoFailure() async {
         let crashed = PR7BSourceRunnerContextSpy()
         let suspended = TestGate()

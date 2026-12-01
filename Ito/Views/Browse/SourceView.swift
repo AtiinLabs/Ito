@@ -1,6 +1,4 @@
 import SwiftUI
-import Nuke
-import NukeUI
 import ito_runner
 
 extension PluginInfo {
@@ -19,9 +17,15 @@ struct SourceView: View {
     private let viewFactory: AppViewFactory
     @Environment(\.dismiss) private var dismiss
     @State private var trustAction: TrustCertificateAction?
-    @Environment(\.sourceHomeWideLayout) private var sourceHomeWideLayout
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var showsSearch = false
+    @FocusState private var isSearchFocused: Bool
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var isHeroVisible = true
+    @State private var webPage: SourceHomeWebPage?
+    @State private var listingRoute: SourceListingDestination?
+    @State private var showsListingUnavailable = false
+    @State private var showsFilterUnavailable = false
 
     init(viewModel: SourceViewModel, viewFactory: AppViewFactory) {
         self._viewModel = StateObject(wrappedValue: viewModel)
@@ -29,19 +33,47 @@ struct SourceView: View {
     }
 
     var body: some View {
-        sourceContent
+        sourceScreen
+            .background(listingNavigation)
             .environment(\.imageSourceID, viewModel.plugin.id)
             .navigationTitle(viewModel.plugin.info.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    searchControls
-                    if viewModel.hasSettings {
-                        Button(action: { viewModel.showSettings = true }) {
-                            Image(systemName: "gear")
-                        }
-                        .accessibilityLabel("Source settings")
+                    Button {
+                        showsSearch = true
+                        isSearchFocused = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
                     }
+                    .accessibilityLabel(Text("Search source", comment: "Opens search within the current source."))
+                    if viewModel.hasActiveSearch {
+                        searchControls
+                    }
+                    Menu {
+                        if !viewModel.hasActiveSearch {
+                            searchControls
+                        }
+                        if viewModel.hasSettings {
+                            Button {
+                                viewModel.showSettings = true
+                            } label: {
+                                Label("Source settings", systemImage: "gear")
+                            }
+                        }
+                        if !viewModel.hasActiveSearch {
+                            Divider()
+                            Button {
+                                Task { await viewModel.refresh() }
+                            } label: {
+                                Label("Refresh Home", systemImage: "arrow.clockwise")
+                            }
+                            .disabled(viewModel.isRefreshing)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel(Text("Source options", comment: "Menu containing this source's browsing controls and settings."))
                 }
             }
             .sheet(isPresented: $viewModel.showSettings, onDismiss: {
@@ -77,6 +109,9 @@ struct SourceView: View {
                     viewFactory.makePluginSignInSheet(target: target)
                 }
             }
+            .sheet(item: $webPage) { page in
+                SourceHomeWebView(page: page)
+            }
             .sheet(item: $trustAction) { action in
                 PluginCertificateConfirmationSheet(
                     sourceName: action.sourceName,
@@ -87,17 +122,25 @@ struct SourceView: View {
                     }
                 )
             }
-            .searchable(
-                text: $viewModel.searchQuery,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Search source..."
-            )
             .onChange(of: viewModel.searchQuery) { query in
                 viewModel.performSearch(query: query)
             }
             .onSubmit(of: .search) { viewModel.submitSearch() }
             .onChange(of: viewModel.shouldDismiss) { shouldDismiss in
                 if shouldDismiss { dismiss() }
+            }
+            .alert(Text("Filter unavailable", comment: "Title of the alert shown when a home filter cannot be applied because the source cannot browse."), isPresented: $showsFilterUnavailable) {
+                Button("OK") { showsFilterUnavailable = false }
+            } message: {
+                Text("This source cannot apply that filter. Use its search filters to choose supported options.", comment: "A legacy home filter could not be matched safely to the source's advertised search controls.")
+            }
+            .alert(Text("Source not ready", comment: "Title of the alert shown when a listing is opened before the source's home has loaded."), isPresented: $showsListingUnavailable) {
+                Button("Refresh Home") {
+                    Task { await viewModel.refresh() }
+                }
+                Button("Cancel", role: .cancel) { showsListingUnavailable = false }
+            } message: {
+                Text("Refresh this source's home before opening its catalog.", comment: "A listing link was selected while its source runner was unavailable.")
             }
             .alert("Remove \(viewModel.plugin.info.name)?", isPresented: $viewModel.showArchivedPluginDeleteConfirmation) {
                 Button("Cancel", role: .cancel) {
@@ -122,15 +165,52 @@ struct SourceView: View {
                     || viewModel.showSearchFilters
                     || viewModel.showSignIn
                     || trustAction != nil
+                    || webPage != nil
+                    || showsListingUnavailable
+                    || showsFilterUnavailable
                     || viewModel.showArchivedPluginDeleteConfirmation
             )
+    }
+
+    private var sourceScreen: some View {
+        VStack(spacing: 0) {
+            if showsSearch || viewModel.hasActiveSearchQuery {
+                HStack(spacing: 12) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        TextField("Search source...", text: $viewModel.searchQuery)
+                            .textInputAutocapitalization(.never)
+                            .disableAutocorrection(true)
+                            .submitLabel(.search)
+                            .focused($isSearchFocused)
+                            .accessibilityIdentifier("source-search-field")
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(Color(.secondarySystemBackground), in: Capsule())
+                    Button("Cancel") {
+                        isSearchFocused = false
+                        showsSearch = false
+                        viewModel.returnToHome()
+                    }
+                    .frame(minHeight: 44)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .task { isSearchFocused = true }
+            }
+            sourceContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     @ViewBuilder
     private var sourceContent: some View {
         switch viewModel.phase {
         case .idle, .loading:
-            ProgressView("Loading Source...")
+            SourceHomeLoadingView()
         case .failure(let error):
             failureView(
                 message: String(localized: "Error: \(error)"),
@@ -154,55 +234,69 @@ struct SourceView: View {
     }
 
     private var homeContent: some View {
-        WidthClassReader { widthClass, size in
-            switch HomeLayoutMode.make(widthClass: widthClass, preference: sourceHomeWideLayout) {
-            case .narrow:
-                narrowHome(viewport: size)
-            case .sideBySide:
-                sideBySideHome(viewport: size)
-            }
+        GeometryReader { proxy in
+            homeScrollView(viewport: proxy.size)
         }
-        // The home lays out inside the safe area, but its horizontal scroll views would still draw into the trailing
-        // inset, under iOS 27's side tab pill. Only that edge is clipped, so content keeps scrolling under the bars.
         .clipShape(TrailingEdgeClip(layoutDirection: layoutDirection))
         .coordinateSpace(name: HomeLayoutMetrics.coordinateSpaceName)
         .onPreferenceChange(HomeHeroVisibilityKey.self) { isHeroVisible = $0 }
         .accessibilityIdentifier("source-home-layout")
     }
 
-    /// One column: the hero across the top of the scroll view, then the shelves below it.
-    private func narrowHome(viewport: CGSize) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+    private var canBrowse: Bool { viewModel.searchCapabilities?.flags.contains(.browse) == true }
+
+    /// The home as this source can present it: filter shelves are dropped when it cannot browse.
+    private var displayedHome: HomePresentation? {
+        viewModel.homePresentation?.applyingFilterAvailability(canApplyFilters: canBrowse)
+    }
+
+    private func homeScrollView(viewport: CGSize) -> some View {
+        let mode = HomeLayoutMode.make(
+            width: viewport.width,
+            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+        )
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 28) {
+                if let reason = viewModel.refreshError {
+                    failureView(
+                        message: reason,
+                        opensSettings: viewModel.failureOffersSettings,
+                        offersSignIn: viewModel.failureNeedsLogin && signInTarget != nil,
+                        pendingTrust: viewModel.failurePendingTrust
+                    ) {
+                        Task { await viewModel.refresh() }
+                    }
+                    .padding(20)
+                }
                 if let featured = viewModel.homePresentation?.featured {
                     heroView(
                         featured,
-                        layoutMode: .narrow,
+                        layoutMode: mode,
                         width: viewport.width,
-                        height: HomeLayoutMetrics.narrowHeroHeight(forViewportHeight: viewport.height),
+                        height: HomeLayoutMetrics.heroHeight(forWidth: viewport.width, viewportHeight: viewport.height),
                         viewport: viewport
                     )
                 }
-                shelves(posterWidth: HomeLayoutMetrics.posterWidth(forWidth: viewport.width))
-                    .padding(.vertical)
+                if !viewModel.continueReading.isEmpty {
+                    SourceContinueReadingShelf(items: viewModel.continueReading, width: viewport.width) { item in
+                        mediaDestination(item.entry, openIntent: item.openIntent)
+                    }
+                }
+                if displayedHome?.featured == nil,
+                   displayedHome?.shelves.isEmpty != false,
+                   viewModel.continueReading.isEmpty {
+                    SourceHomeEmptyView(
+                        canBrowse: canBrowse,
+                        browse: { viewModel.browseAll() },
+                        search: { showsSearch = true }
+                    )
+                }
+                shelves(width: viewport.width)
             }
+            .padding(.top, viewModel.homePresentation?.featured == nil ? 20 : 0)
+            .padding(.bottom, 32)
         }
-    }
-
-    /// Two columns: the hero pinned at full height on the left, and the shelves scrolling on the right.
-    private func sideBySideHome(viewport: CGSize) -> some View {
-        let heroWidth = viewModel.homePresentation?.featured == nil
-            ? 0 : HomeLayoutMetrics.heroColumnWidth(forWidth: viewport.width)
-        return HStack(spacing: 0) {
-            if let featured = viewModel.homePresentation?.featured {
-                heroView(featured, layoutMode: .sideBySide, width: heroWidth, height: viewport.height, viewport: viewport)
-            }
-            ScrollView {
-                shelves(posterWidth: HomeLayoutMetrics.posterWidth(forWidth: viewport.width - heroWidth))
-                    .padding(.vertical)
-            }
-            .frame(maxWidth: .infinity)
-        }
+        .refreshable { await viewModel.refresh() }
     }
 
     private func heroView(
@@ -219,41 +313,122 @@ struct SourceView: View {
             height: height,
             viewport: viewport,
             isOnScreen: isHeroVisible,
-            seeAll: seeAllDestination(for: section)
+            seeAll: seeAllLink(for: section)
         ) { entry, intent in
             mediaDestination(entry, openIntent: intent)
         }
     }
 
-    /// The carousel's "See all" link, built from the listing the native featured component names.
-    private func seeAllDestination(for section: FeaturedSection) -> AnyView? {
-        guard let listing = section.listing,
-              let destination = viewModel.listingDestination(listing: listing, title: listing.name) else {
-            return nil
-        }
-        return AnyView(viewFactory.makeListingView(destination: destination))
+    private func seeAllLink(for section: FeaturedSection) -> AnyView? {
+        guard let listing = section.listing else { return nil }
+        return listingLink(listing, title: listing.name)
     }
 
-    /// The archived notice, then every shelf the presentation keeps, in source order.
-    @ViewBuilder
-    private func shelves(posterWidth: CGFloat) -> some View {
-        VStack(spacing: 16) {
-            if viewModel.plugin.info.isArchived {
-                archivedPluginBanner
+    private func listingLink(_ listing: Listing, title: String) -> AnyView {
+        AnyView(
+            Button {
+                openListing(listing, title: title)
+            } label: {
+                HStack(spacing: 4) {
+                    Text("See All", comment: "Opens the full source catalog listing for a home shelf.")
+                    Image(systemName: "chevron.right")
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
             }
-            if let presentation = viewModel.homePresentation {
-                ForEach(presentation.shelves) { shelf in
-                    Section(header: sectionHeader(shelf.component)) {
-                        if case .featured = shelf.component.value {
-                            HomeBannerRow(banners: shelf.banners, bannerWidth: posterWidth * 2.4) { entry in
-                                mediaDestination(entry)
-                            }
-                        } else {
-                            renderComponent(shelf.component.value, posterWidth: posterWidth)
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+        )
+    }
+
+    private func openListing(_ listing: Listing, title: String? = nil) {
+        let operationID = UUID()
+        guard let destination = viewModel.listingDestination(
+            listing: listing,
+            title: title ?? listing.name,
+            operationID: operationID
+        ) else {
+            showsListingUnavailable = true
+            return
+        }
+        listingRoute = destination
+    }
+
+    private var listingNavigation: some View {
+        NavigationLink(
+            destination: listingRouteDestination,
+            isActive: Binding(
+                get: { listingRoute != nil },
+                set: { if !$0 { listingRoute = nil } }
+            )
+        ) {
+            EmptyView()
+        }
+        .hidden()
+    }
+
+    @ViewBuilder
+    private var listingRouteDestination: some View {
+        if let listingRoute {
+            viewFactory.makeListingView(destination: listingRoute)
+                .id(listingRoute.operationID)
+        }
+    }
+
+    @ViewBuilder
+    private func shelves(width: CGFloat) -> some View {
+        if viewModel.plugin.info.isArchived {
+            archivedPluginBanner
+        }
+        if let presentation = displayedHome {
+            if HomeLayoutMetrics.sectionColumns(
+                forWidth: width,
+                isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+            ) == 2 {
+                ForEach(presentation.wideRows) { row in
+                    let columnWidth = (width - CGFloat(row.shelves.count - 1) * 24) / CGFloat(row.shelves.count)
+                    HStack(alignment: .top, spacing: 24) {
+                        ForEach(row.shelves) { shelf in
+                            shelfView(shelf, width: columnWidth)
+                                .frame(width: columnWidth, alignment: .topLeading)
                         }
                     }
                 }
+            } else {
+                ForEach(presentation.shelves) { shelf in
+                    shelfView(shelf, width: width)
+                }
             }
+        }
+    }
+
+    private func shelfView(_ shelf: HomeShelf, width: CGFloat) -> some View {
+        let link = shelf.component.value.listing.map {
+            listingLink($0, title: shelf.component.title ?? $0.name)
+        }
+        let applyFilter: ((FilterItem) -> Void)? =
+            canBrowse
+            ? { item in
+                if !viewModel.applyHomeFilter(item) { showsFilterUnavailable = true }
+            } : nil
+        return HomeShelfView(
+            shelf: shelf,
+            width: width,
+            listingLink: link,
+            openListing: { openListing($0) },
+            makeDestination: { AnyView(mediaDestination($0)) },
+            makeLinkDestination: linkDestination,
+            openURL: { webPage = SourceHomeWebPage($0) },
+            applyFilter: applyFilter
+        )
+    }
+
+    private func linkDestination(_ value: LinkValue) -> AnyView? {
+        switch value {
+        case .manga(let entry): return AnyView(mediaDestination(.manga(entry)))
+        case .anime(let entry): return AnyView(mediaDestination(.anime(entry)))
+        case .novel(let entry): return AnyView(mediaDestination(.novel(entry)))
+        case .listing, .url: return nil
         }
     }
 
@@ -309,239 +484,6 @@ struct SourceView: View {
     }
 
     @ViewBuilder
-    private func sectionHeader(_ component: HomeComponent) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                if let listing = component.value.listing,
-                   let destination = viewModel.listingDestination(
-                    listing: listing,
-                    title: component.title ?? listing.name
-                   ) {
-                    NavigationLink(destination: viewFactory.makeListingView(destination: destination)) {
-                        HStack {
-                            Text(component.title ?? "")
-                                .font(.title2)
-                                .fontWeight(.bold)
-                                .foregroundColor(.primary)
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                } else {
-                    Text(component.title ?? "")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                }
-                Spacer()
-            }
-            if let subtitle = component.subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal)
-    }
-
-    @ViewBuilder
-    private func renderComponent(_ value: HomeComponentValue, posterWidth: CGFloat) -> some View {
-        switch value {
-            case .scroller(let mangas, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(mangas, id: \.key) { manga in
-                            MediaCardView(media: manga, width: posterWidth) { mediaDestination(manga) }
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            case .mangaList(_, _, let mangas, _):
-                VStack {
-                    ForEach(mangas, id: \.key) { manga in
-                        MediaRowView(media: manga) { mediaDestination(manga) }
-                        Divider().padding(.leading, 72)
-                    }
-                }
-            case .mangaChapterList(_, let entries, _):
-                VStack(spacing: 0) {
-                    ForEach(entries.indices, id: \.self) { idx in
-                        let entry = entries[idx]
-                        VStack(spacing: 2) {
-                            MediaRowView(media: entry.manga) {
-                                mediaDestination(entry.manga)
-                            }
-                            HStack {
-                                Text(entry.chapter.title ?? String(localized: "Chapter \(entry.chapter.chapterNumber.map { String(Int($0)) } ?? "—")"))
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                                Spacer()
-                            }
-                            .padding(.leading, 88)
-                            .padding(.trailing)
-                            .padding(.bottom, 8)
-                        }
-                        Divider().padding(.leading, 88)
-                    }
-                }
-            case .bigScroller(let mangas, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 16) {
-                        ForEach(mangas, id: \.key) { manga in
-                            MediaBigCardView(media: manga) { mediaDestination(manga) }
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            case .animeScroller(let animes, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(animes, id: \.key) { anime in
-                            MediaCardView(media: anime, width: posterWidth) { mediaDestination(anime) }
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            case .animeList(_, _, let animes, _):
-                VStack {
-                    ForEach(animes, id: \.key) { anime in
-                        MediaRowView(media: anime) { mediaDestination(anime) }
-                        Divider().padding(.leading, 72)
-                    }
-                }
-            case .animeEpisodeList(_, let entries, _):
-                VStack(spacing: 0) {
-                    ForEach(entries.indices, id: \.self) { idx in
-                        let entry = entries[idx]
-                        VStack(spacing: 2) {
-                            MediaRowView(media: entry.anime) {
-                                mediaDestination(entry.anime)
-                            }
-                            HStack {
-                                Text(entry.episode.title ?? String(localized: "Episode \(entry.episode.episode.map { String(Int($0)) } ?? "—")"))
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                                Spacer()
-                            }
-                            .padding(.leading, 88)
-                            .padding(.trailing)
-                            .padding(.bottom, 8)
-                        }
-                        Divider().padding(.leading, 88)
-                    }
-                }
-            case .animeBigScroller(let animes, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 16) {
-                        ForEach(animes, id: \.key) { anime in
-                            MediaBigCardView(media: anime) { mediaDestination(anime) }
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            case .novelScroller(let novels, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(novels, id: \.key) { novel in
-                            MediaCardView(media: novel, width: posterWidth) { mediaDestination(novel) }
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            case .novelList(_, _, let novels, _):
-                VStack {
-                    ForEach(novels, id: \.key) { novel in
-                        MediaRowView(media: novel) { mediaDestination(novel) }
-                        Divider().padding(.leading, 72)
-                    }
-                }
-            case .novelChapterList(_, let entries, _):
-                VStack(spacing: 0) {
-                    ForEach(entries.indices, id: \.self) { idx in
-                        let entry = entries[idx]
-                        VStack(spacing: 2) {
-                            MediaRowView(media: entry.novel) {
-                                mediaDestination(entry.novel)
-                            }
-                            HStack {
-                                Text(entry.chapter.title ?? String(localized: "Chapter \(entry.chapter.chapterNumber.map { String(Int($0)) } ?? "—")"))
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                                Spacer()
-                            }
-                            .padding(.leading, 88)
-                            .padding(.trailing)
-                            .padding(.bottom, 8)
-                        }
-                        Divider().padding(.leading, 88)
-                    }
-                }
-            case .links(let links):
-                VStack(spacing: 12) {
-                    ForEach(links.indices, id: \.self) { idx in
-                        let link = links[idx]
-                        Button(action: {
-                            // Link tap handler not directly opening Safari/media in layout unless wrapped in nav link, so this is just UI dummy for now if we don't have routing manager
-                        }) {
-                            HStack {
-                                Text(link.title)
-                                    .font(.body)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                            }
-                            .padding()
-                            .background(Color(.secondarySystemBackground))
-                            .cornerRadius(8)
-                            .padding(.horizontal)
-                        }
-                        .foregroundColor(.primary)
-                    }
-                }
-            case .novelBigScroller(let novels, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 16) {
-                        ForEach(novels, id: \.key) { novel in
-                            MediaBigCardView(media: novel) { mediaDestination(novel) }
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            case .mediaScroller(let entries, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(entries, id: \.catalogIdentity) { entry in
-                            mediaCard(entry, width: posterWidth)
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            case .mediaList(_, _, let entries, _):
-                VStack {
-                    ForEach(entries, id: \.catalogIdentity) { entry in
-                        mediaRow(entry)
-                        Divider().padding(.leading, 72)
-                    }
-                }
-            case .mediaBigScroller(let entries, _):
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 16) {
-                        ForEach(entries, id: \.catalogIdentity) { entry in
-                            mediaBigCard(entry)
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            default:
-                Text("Unsupported component type.")
-                    .foregroundColor(.secondary)
-                    .padding()
-        }
-    }
-
-    @ViewBuilder
     private var searchControls: some View {
         if let capabilities = viewModel.searchCapabilities {
             if let sort = capabilities.sort, case .select(let body) = sort.kind,
@@ -559,7 +501,7 @@ struct SourceView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "arrow.up.arrow.down")
+                    Label("Sort", systemImage: "arrow.up.arrow.down")
                 }
                 .disabled(!viewModel.sortEnabled)
                 .accessibilityLabel("Sort")
@@ -567,7 +509,7 @@ struct SourceView: View {
             }
             if !capabilities.sections.isEmpty {
                 Button { viewModel.showSearchFilters = true } label: {
-                    Image(systemName: "line.3.horizontal.decrease.circle")
+                    Label("Filters", systemImage: "line.3.horizontal.decrease.circle")
                 }
                 .disabled(!viewModel.filtersEnabled)
                 .accessibilityLabel("Filters")
@@ -579,9 +521,13 @@ struct SourceView: View {
     @ViewBuilder
     private var searchContent: some View {
         VStack(spacing: 0) {
-            // Keep source navigation visible even while the system search bar is active.
+            // Keep source navigation visible while the search editor is open.
             HStack {
-                SourceHomeButton { viewModel.returnToHome() }
+                SourceHomeButton {
+                    isSearchFocused = false
+                    showsSearch = false
+                    viewModel.returnToHome()
+                }
                 if viewModel.isMultiKind { scopePicker }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -672,18 +618,6 @@ struct SourceView: View {
     }
 
     @ViewBuilder
-    private func mediaCard(_ entry: MediaEntry, width: CGFloat) -> some View {
-        switch entry {
-        case .manga(let manga):
-            MediaCardView(media: manga, width: width) { mediaDestination(entry) }
-        case .anime(let anime):
-            MediaCardView(media: anime, width: width) { mediaDestination(entry) }
-        case .novel(let novel):
-            MediaCardView(media: novel, width: width) { mediaDestination(entry) }
-        }
-    }
-
-    @ViewBuilder
     private func mediaRow(_ entry: MediaEntry) -> some View {
         switch entry {
         case .manga(let manga):
@@ -696,39 +630,26 @@ struct SourceView: View {
     }
 
     @ViewBuilder
-    private func mediaBigCard(_ entry: MediaEntry) -> some View {
-        switch entry {
-        case .manga(let manga):
-            MediaBigCardView(media: manga) { mediaDestination(entry) }
-        case .anime(let anime):
-            MediaBigCardView(media: anime) { mediaDestination(entry) }
-        case .novel(let novel):
-            MediaBigCardView(media: novel) { mediaDestination(entry) }
-        }
-    }
-
-    @ViewBuilder
     private func mediaDestination(_ entry: MediaEntry, openIntent: MediaDetailOpenIntent? = nil) -> some View {
         if let destination = viewModel.destination(for: entry) {
             viewFactory.searchRouteFactory.destination(for: destination, openIntent: openIntent)
         } else {
-            EmptyView()
+            VStack(spacing: 16) {
+                if viewModel.isRefreshing {
+                    ProgressView {
+                        Text("Preparing source...", comment: "A title was opened while its source runner was being replaced.")
+                    }
+                } else {
+                    Text("This source is not ready. Refresh its home and try again.", comment: "A title cannot open because the source runner is unavailable.")
+                        .multilineTextAlignment(.center)
+                    Button("Try Again") {
+                        Task { await viewModel.refresh() }
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .padding(24)
         }
-    }
-
-    @ViewBuilder
-    private func mediaDestination(_ manga: Manga) -> some View {
-        mediaDestination(.manga(manga))
-    }
-
-    @ViewBuilder
-    private func mediaDestination(_ anime: Anime) -> some View {
-        mediaDestination(.anime(anime))
-    }
-
-    @ViewBuilder
-    private func mediaDestination(_ novel: Novel) -> some View {
-        mediaDestination(.novel(novel))
     }
 
     /// The source's website for signing in, when it has one and sign-in is available.
@@ -769,13 +690,11 @@ struct SourceView: View {
 }
 
 private struct SourceHomeButton: View {
-    @Environment(\.dismissSearch) private var dismissSearch
     let action: () -> Void
 
     var body: some View {
         Button {
             action()
-            dismissSearch()
         } label: {
             Image(systemName: "house")
                 .frame(width: 44, height: 44)
@@ -824,6 +743,7 @@ extension HomeComponentValue {
         case .mediaScroller(_, let listing): return listing
         case .mediaList(_, _, _, let listing): return listing
         case .featured(let featured): return featured.listing
+        case .shelf(let shelf): return shelf.listing
         default: return nil
         }
     }

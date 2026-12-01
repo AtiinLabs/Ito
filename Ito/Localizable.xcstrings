@@ -14,6 +14,28 @@
         }
       }
     },
+    "%@ (%@)" : {
+      "comment" : "VoiceOver label for a shelf entry with a caption: its title, then the caption. The caption is source-provided content and must remain verbatim.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ (%@), rating %@ out of 10" : {
+      "comment" : "VoiceOver label for a shelf entry with a caption and rating: its title, the caption, then the rating out of 10. The caption is source-provided content and must remain verbatim.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@), rating %3$@ out of 10"
+          }
+        }
+      }
+    },
     "%@ (Hardsub)" : {
       "comment" : "Subtitle track: language, burned into the video"
     },
@@ -211,6 +233,17 @@
     },
     "%@, minimum" : {
 
+    },
+    "%@, rating %@ out of 10" : {
+      "comment" : "VoiceOver label for a shelf entry with a rating: its title, then the rating out of 10.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, rating %2$@ out of 10"
+          }
+        }
+      }
     },
     "%lld" : {
 
@@ -903,6 +936,17 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "comment" : "Compact page indicator: the selected featured item and total item count.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "%lld packages" : {
       "localizations" : {
         "en" : {
@@ -1367,9 +1411,6 @@
     "Appearance" : {
       "comment" : "Reader settings tab: colors and brightness"
     },
-    "Applies to an unfolded iPhone Duo in landscape, iPad and Mac. Side by Side shows a source's featured title beside its shelves; Stacked keeps the phone layout." : {
-
-    },
     "Apply" : {
 
     },
@@ -1522,6 +1563,9 @@
     "Browse Repositories" : {
 
     },
+    "Browse titles" : {
+      "comment" : "Opens this source's unfiltered catalog from an empty home."
+    },
     "BrowseView requires a prepared runtime" : {
 
     },
@@ -1577,7 +1621,7 @@
       "comment" : "Rule sheet: where the limits are changed"
     },
     "Chapter %@" : {
-      "comment" : "Review row: the chapter number. The placeholder is the number.\nSeries page 'Up next' card: a chapter number, such as Chapter 12."
+      "comment" : "Latest updated chapter number in a source home shelf.\nReview row: the chapter number. The placeholder is the number.\nSeries page 'Up next' card: a chapter number, such as Chapter 12.\nSubtitle naming the currently read chapter"
     },
     "Chapter %@ - %@" : {
       "comment" : "Novel chapter heading: number, then chapter title",
@@ -1770,10 +1814,16 @@
 
     },
     "Continue" : {
-      "comment" : "Download More prompt: continue to the preview with the entered count.\nHistory: resume reading or watching a series\nLibrary Continue card: resume reading or watching the most recent series from its latest chapter or episode."
+      "comment" : "Download More prompt: continue to the preview with the entered count.\nHistory: resume reading or watching a series\nLibrary Continue card: resume reading or watching the most recent series from its latest chapter or episode.\nSource home shelf combining saved reading and watching progress."
     },
     "Continue %@" : {
       "comment" : "History: resume button, with the series title"
+    },
+    "Continue Reading" : {
+      "comment" : "Source home shelf of saved titles with local reading progress."
+    },
+    "Continue Watching" : {
+      "comment" : "Source home shelf of saved anime with local watching progress."
     },
     "Continue Watching?" : {
 
@@ -2355,7 +2405,7 @@
       "comment" : "Series details: every chapter of the series is saved on this device, and the source confirmed its chapter list is complete."
     },
     "Episode %@" : {
-      "comment" : "Discord status: episode number\nHistory: an episode without a title\nSeries page 'Up next' card: an episode number, such as Episode 3."
+      "comment" : "Discord status: episode number\nHistory: an episode without a title\nLatest updated episode number in a source home shelf.\nSeries page 'Up next' card: an episode number, such as Episode 3.\nSubtitle naming the currently watched episode"
     },
     "Episode locked" : {
 
@@ -2502,6 +2552,9 @@
     },
     "Filter Library" : {
       "comment" : "More Options menu: submenu that filters the Library by saved chapters."
+    },
+    "Filter unavailable" : {
+      "comment" : "Title of the alert shown when a home filter cannot be applied because the source cannot browse."
     },
     "Filtered" : {
 
@@ -2850,9 +2903,6 @@
     "Last checked %@" : {
       "comment" : "Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'."
     },
-    "Layout" : {
-
-    },
     "Layout not saved" : {
 
     },
@@ -2965,14 +3015,14 @@
     "Loading Previous Chapter..." : {
 
     },
-    "Loading Source..." : {
-
-    },
     "Loading label…" : {
 
     },
     "Loading more sources..." : {
 
+    },
+    "Loading source" : {
+      "comment" : "VoiceOver announcement while the source home first loads."
     },
     "Loading source settings…" : {
 
@@ -2993,7 +3043,7 @@
 
     },
     "Locked" : {
-      "comment" : "Review row: the chapter is locked behind a paywall\nUpload row: the source marks this upload locked for the account, so it cannot be downloaded."
+      "comment" : "Review row: the chapter is locked behind a paywall\nUpload row: the source marks this upload locked for the account, so it cannot be downloaded.\nVoiceOver label for a chapter or episode the source has locked behind payment or early access."
     },
     "Locked chapters are skipped. Reading still stops at them." : {
       "comment" : "Download preview footer: locked chapters are not downloaded and the reader stops at them."
@@ -3200,6 +3250,9 @@
     },
     "Newest First" : {
 
+    },
+    "Next" : {
+      "comment" : "Featured carousel control: shows the next item."
     },
     "Next %lld Chapters" : {
       "comment" : "Custom download preset summary: download the next N chapters from the last read one. The placeholder is the number of chapters, which needs plural forms.",
@@ -3427,6 +3480,9 @@
     },
     "Not tracked" : {
 
+    },
+    "Nothing here yet" : {
+      "comment" : "Empty source home. The source returned no featured titles or shelves."
     },
     "Nothing in your history matches this search or filter." : {
 
@@ -3741,11 +3797,17 @@
     "Preparing plugin settings…" : {
 
     },
+    "Preparing source..." : {
+      "comment" : "A title was opened while its source runner was being replaced."
+    },
     "Preparing your library…" : {
 
     },
     "Preserved local" : {
 
+    },
+    "Previous" : {
+      "comment" : "Featured carousel control: shows the previous item."
     },
     "Previous Chapter" : {
 
@@ -3825,6 +3887,56 @@
           }
         }
       }
+    },
+    "Rank %lld" : {
+      "comment" : "Badge on a ranked poster showing the item's position in the shelf."
+    },
+    "Rank %lld, %@" : {
+      "comment" : "VoiceOver label for a ranked entry without a rating: its position, then its title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rank %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "Rank %lld, %@ (%@)" : {
+      "comment" : "VoiceOver label for a ranked entry with a caption: its position, title, then the caption. The caption is source-provided content and must remain verbatim.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rank %1$lld, %2$@ (%3$@)"
+          }
+        }
+      }
+    },
+    "Rank %lld, %@ (%@), rating %@ out of 10" : {
+      "comment" : "VoiceOver label for a ranked entry with a caption and rating: its position, title, the caption, then the rating out of 10. The caption is source-provided content and must remain verbatim.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rank %1$lld, %2$@ (%3$@), rating %4$@ out of 10"
+          }
+        }
+      }
+    },
+    "Rank %lld, %@, rating %@ out of 10" : {
+      "comment" : "VoiceOver label for a ranked entry with a rating: its position, title, then the rating out of 10.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rank %1$lld, %2$@, rating %3$@ out of 10"
+          }
+        }
+      }
+    },
+    "Rating %@ out of 10" : {
+      "comment" : "Accessibility label for an entry's rating, read as a number out of 10."
     },
     "Re-link failed. Please try again." : {
 
@@ -3928,11 +4040,17 @@
     "Refine your search." : {
 
     },
+    "Refresh Home" : {
+
+    },
     "Refresh Logs" : {
 
     },
     "Refresh Sources" : {
       "comment" : "Button that refreshes every repository's source list, so a source can be checked against newer builds. Not the same as refreshing chapters."
+    },
+    "Refresh this source's home before opening its catalog." : {
+      "comment" : "A listing link was selected while its source runner was unavailable."
     },
     "Refreshing sources" : {
       "comment" : "VoiceOver label of the progress indicator shown while every repository's source list is being refreshed."
@@ -4267,6 +4385,9 @@
     "Saved only · not in current list" : {
       "comment" : "Caption on a chapter row: this saved copy is not in the source's current chapter list, but it can still be read from this device."
     },
+    "Saved progress" : {
+      "comment" : "Accessible label of a saved reading or watching progress bar."
+    },
     "Saved scanlator choice unavailable" : {
       "comment" : "Series details: the scanlators remembered for this series could not be read."
     },
@@ -4395,11 +4516,17 @@
     "Search plugins…" : {
 
     },
+    "Search source" : {
+      "comment" : "Opens search within the current source."
+    },
     "Search source..." : {
 
     },
     "Search tags..." : {
 
+    },
+    "Search this source to find something to read or watch." : {
+      "comment" : "Instructions shown when a source has no home content."
     },
     "Search was cancelled." : {
 
@@ -4429,7 +4556,7 @@
 
     },
     "See All" : {
-      "comment" : "Featured carousel link: opens the full listing the carousel comes from."
+      "comment" : "Opens the full source catalog listing for a home shelf."
     },
     "Select Audio Track" : {
 
@@ -4526,9 +4653,6 @@
     "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address." : {
 
     },
-    "Side by Side" : {
-      "comment" : "Source home layout on wide screens: the featured carousel beside the shelves. The picker is in Settings, under Appearance."
-    },
     "Sign In" : {
 
     },
@@ -4616,9 +4740,6 @@
     "Source" : {
 
     },
-    "Source Home on Wide Screens" : {
-
-    },
     "Source Settings" : {
 
     },
@@ -4639,6 +4760,12 @@
     },
     "Source not installed" : {
       "comment" : "Automatic downloads: status of a rule whose source is not installed, so nothing can be checked\nHistory: the source a series was read on was removed"
+    },
+    "Source not ready" : {
+      "comment" : "Title of the alert shown when a listing is opened before the source's home has loaded."
+    },
+    "Source options" : {
+      "comment" : "Menu containing this source's browsing controls and settings."
     },
     "Source settings" : {
 
@@ -4663,9 +4790,6 @@
     },
     "Spring" : {
       "comment" : "Anime season"
-    },
-    "Stacked" : {
-      "comment" : "Source home layout on wide screens: the featured carousel above the shelves. The picker is in Settings, under Appearance."
     },
     "Start" : {
 
@@ -5342,6 +5466,9 @@
     "This source can't sync progress with this version of Ito." : {
       "comment" : "Shown in source settings when read progress is paused because the source and this version of Ito don't match. The stored reason has no direction, so the text must not say which side to update."
     },
+    "This source cannot apply that filter. Use its search filters to choose supported options." : {
+      "comment" : "A legacy home filter could not be matched safely to the source's advertised search controls."
+    },
     "This source could not be searched." : {
 
     },
@@ -5350,6 +5477,9 @@
     },
     "This source is no longer installed." : {
 
+    },
+    "This source is not ready. Refresh its home and try again." : {
+      "comment" : "A title cannot open because the source runner is unavailable."
     },
     "This source needs Ito %@ or later. Update Ito to use it." : {
 
@@ -5596,8 +5726,8 @@
     "Unresolved legacy media" : {
 
     },
-    "Unsupported component type." : {
-
+    "Up Next" : {
+      "comment" : "Heading for other featured titles available in this carousel."
     },
     "Up next" : {
       "comment" : "Accessibility value of the chapter row on the series page that Resume opens.\nHeading of the series page card for the unit that Resume opens."

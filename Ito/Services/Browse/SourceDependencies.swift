@@ -23,6 +23,44 @@ protocol SourceRunnerContext: SearchDetailLoading {
         operationID: UUID
     ) async throws -> MediaPageResult
 }
+@MainActor
+struct PreparedSourceContinueReadingDependencies {
+    let libraryItems: AnyPublisher<[LibraryItem], Never>
+    let history: any HistoryServing
+    let progress: any HistoryProgressReading
+    let incognitoMode: AnyPublisher<Bool, Never>
+    let snapshotBasis: @MainActor (MediaIdentity) async throws -> LibrarySnapshotBasis?
+}
+
+extension PreparedSourceContinueReadingDependencies {
+    static func production(
+        libraryManager: LibraryManager,
+        historyManager: HistoryManager,
+        readProgressManager: ReadProgressManager,
+        settingsStore: AppSettingsStore
+    ) -> Self {
+        Self(
+            libraryItems: libraryManager.$items.eraseToAnyPublisher(),
+            history: historyManager,
+            progress: readProgressManager,
+            incognitoMode: settingsStore.$incognitoMode.eraseToAnyPublisher(),
+            snapshotBasis: { media in try await libraryManager.snapshotBasis(for: media) }
+        )
+    }
+}
+
+extension PreparedSourceContinueReadingDependencies {
+    static func unavailable() -> Self {
+        let history = PreparedCategoryHistoryDependencies.unavailable()
+        return Self(
+            libraryItems: Just([]).eraseToAnyPublisher(),
+            history: history.history,
+            progress: history.progress,
+            incognitoMode: Just(false).eraseToAnyPublisher(),
+            snapshotBasis: { _ in nil }
+        )
+    }
+}
 
 /// Runs source exports for one installed source. Each method fixes the purpose its export serves; the
 /// caller supplies the operation ID that its related exports share.
@@ -470,6 +508,7 @@ struct PreparedSourceDependencies {
     let fileDeletion: any SourcePluginFileDeleting
     /// The host contexts of the installed sources, for exports a view makes on a route's runner.
     let networkContexts: PluginNetworkContexts
+    let continueReading: PreparedSourceContinueReadingDependencies
 
     static func unavailable() -> Self {
         let dependency = UnavailableSourceDependency()
@@ -478,7 +517,8 @@ struct PreparedSourceDependencies {
             settingsStore: dependency,
             pluginStatePublisher: dependency,
             fileDeletion: dependency,
-            networkContexts: PluginNetworkContexts(policy: NetworkPolicyCenter())
+            networkContexts: PluginNetworkContexts(policy: NetworkPolicyCenter()),
+            continueReading: .unavailable()
         )
     }
 }

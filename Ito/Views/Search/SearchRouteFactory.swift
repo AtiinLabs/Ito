@@ -314,7 +314,8 @@ struct AppViewFactory {
             runnerProvider: sourceDependencies.runnerProvider,
             pluginStatePublisher: sourceDependencies.pluginStatePublisher,
             fileDeletion: sourceDependencies.fileDeletion,
-            messagePresenter: sourceMessagePresenter
+            messagePresenter: sourceMessagePresenter,
+            continueReadingDependencies: sourceDependencies.continueReading
         )
     }
 

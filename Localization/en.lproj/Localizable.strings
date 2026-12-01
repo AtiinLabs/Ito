@@ -1,3 +1,6 @@
+/* VoiceOver label for a shelf entry with a caption and rating: its title, the caption, then the rating out of 10. The caption is source-provided content and must remain verbatim. */
+"%@ (%@), rating %@ out of 10" = "%1$@ (%2$@), rating %3$@ out of 10";
+
 /* Subtitle track: language, burned into the video */
 "%@ (Hardsub)" = "%@ (Hardsub)";
 
@@ -36,10 +39,16 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 
 "%@, minimum" = "%@, minimum";
 
+/* VoiceOver label for a shelf entry with a rating: its title, then the rating out of 10. */
+"%@, rating %@ out of 10" = "%1$@, rating %2$@ out of 10";
+
 "%lld GB" = "%lld GB";
 
 /* Discord status: library size */
 "%lld Series in %lld Categories" = "%1$lld Series in %2$lld Categories";
+
+/* Compact page indicator: the selected featured item and total item count. */
+"%lld of %lld" = "%1$lld of %2$lld";
 
 /* Automatic downloads review: a chapter whose position is unclear */
 "A chapter Ito can't place in the reading order." = "A chapter Ito can't place in the reading order.";
@@ -184,8 +193,6 @@ History: kind of media */
 /* Reader settings tab: colors and brightness */
 "Appearance" = "Appearance";
 
-"Applies to an unfolded iPhone Duo in landscape, iPad and Mac. Side by Side shows a source's featured title beside its shelves; Stacked keeps the phone layout." = "Applies to an unfolded iPhone Duo in landscape, iPad and Mac. Side by Side shows a source's featured title beside its shelves; Stacked keeps the phone layout.";
-
 "Apply" = "Apply";
 
 "Archived" = "Archived";
@@ -287,6 +294,9 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Browse Repositories" = "Browse Repositories";
 
+/* Opens this source's unfiltered catalog from an empty home. */
+"Browse titles" = "Browse titles";
+
 "BrowseView requires a prepared runtime" = "BrowseView requires a prepared runtime";
 
 /* Discord status: the library list being viewed */
@@ -337,8 +347,10 @@ Downloads queue: cancel one job */
 /* Rule sheet: where the limits are changed */
 "Change these limits under Downloads, Automatic Downloads." = "Change these limits under Downloads, Automatic Downloads.";
 
-/* Review row: the chapter number. The placeholder is the number.
-Series page 'Up next' card: a chapter number, such as Chapter 12. */
+/* Latest updated chapter number in a source home shelf.
+Review row: the chapter number. The placeholder is the number.
+Series page 'Up next' card: a chapter number, such as Chapter 12.
+Subtitle naming the currently read chapter */
 "Chapter %@" = "Chapter %@";
 
 /* Novel chapter heading: number, then chapter title */
@@ -470,11 +482,18 @@ Rule sheet: close without changing anything */
 
 /* Download More prompt: continue to the preview with the entered count.
 History: resume reading or watching a series
-Library Continue card: resume reading or watching the most recent series from its latest chapter or episode. */
+Library Continue card: resume reading or watching the most recent series from its latest chapter or episode.
+Source home shelf combining saved reading and watching progress. */
 "Continue" = "Continue";
 
 /* History: resume button, with the series title */
 "Continue %@" = "Continue %@";
+
+/* Source home shelf of saved titles with local reading progress. */
+"Continue Reading" = "Continue Reading";
+
+/* Source home shelf of saved anime with local watching progress. */
+"Continue Watching" = "Continue Watching";
 
 "Continue Watching?" = "Continue Watching?";
 
@@ -814,7 +833,9 @@ Download preset editor: the count must be a whole number in the range. The place
 
 /* Discord status: episode number
 History: an episode without a title
-Series page 'Up next' card: an episode number, such as Episode 3. */
+Latest updated episode number in a source home shelf.
+Series page 'Up next' card: an episode number, such as Episode 3.
+Subtitle naming the currently watched episode */
 "Episode %@" = "Episode %@";
 
 "Episode locked" = "Episode locked";
@@ -902,6 +923,9 @@ Series page 'Up next' card: an episode number, such as Episode 3. */
 
 /* More Options menu: submenu that filters the Library by saved chapters. */
 "Filter Library" = "Filter Library";
+
+/* Title of the alert shown when a home filter cannot be applied because the source cannot browse. */
+"Filter unavailable" = "Filter unavailable";
 
 "Filtered" = "Filtered";
 
@@ -1114,8 +1138,6 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'. */
 "Last checked %@" = "Last checked %@";
 
-"Layout" = "Layout";
-
 "Layout not saved" = "Layout not saved";
 
 /* Reading mode */
@@ -1190,11 +1212,12 @@ Rule sheet: section that shows the limits of automatic downloads */
 
 "Loading Previous Chapter..." = "Loading Previous Chapter...";
 
-"Loading Source..." = "Loading Source...";
-
 "Loading label…" = "Loading label…";
 
 "Loading more sources..." = "Loading more sources...";
+
+/* VoiceOver announcement while the source home first loads. */
+"Loading source" = "Loading source";
 
 "Loading source settings…" = "Loading source settings…";
 
@@ -1210,7 +1233,8 @@ Rule sheet: section that shows the limits of automatic downloads */
 "Local progress not updated" = "Local progress not updated";
 
 /* Review row: the chapter is locked behind a paywall
-Upload row: the source marks this upload locked for the account, so it cannot be downloaded. */
+Upload row: the source marks this upload locked for the account, so it cannot be downloaded.
+VoiceOver label for a chapter or episode the source has locked behind payment or early access. */
 "Locked" = "Locked";
 
 /* Download preview footer: locked chapters are not downloaded and the reader stops at them. */
@@ -1372,6 +1396,9 @@ Manga format */
 "Newest" = "Newest";
 
 "Newest First" = "Newest First";
+
+/* Featured carousel control: shows the next item. */
+"Next" = "Next";
 
 /* Download menu item: download the next ten unread chapters. */
 "Next 10 Chapters" = "Next 10 Chapters";
@@ -1544,6 +1571,9 @@ Scanlator choice: the chapters whose source names no scanlator. */
 "Not signed in to MyAnimeList." = "Not signed in to MyAnimeList.";
 
 "Not tracked" = "Not tracked";
+
+/* Empty source home. The source returned no featured titles or shelves. */
+"Nothing here yet" = "Nothing here yet";
 
 "Nothing in your history matches this search or filter." = "Nothing in your history matches this search or filter.";
 
@@ -1793,9 +1823,15 @@ History: the page a chapter was left on */
 
 "Preparing plugin settings…" = "Preparing plugin settings…";
 
+/* A title was opened while its source runner was being replaced. */
+"Preparing source..." = "Preparing source...";
+
 "Preparing your library…" = "Preparing your library…";
 
 "Preserved local" = "Preserved local";
+
+/* Featured carousel control: shows the previous item. */
+"Previous" = "Previous";
 
 "Previous Chapter" = "Previous Chapter";
 
@@ -1825,6 +1861,24 @@ History: the page a chapter was left on */
 
 /* Chapter download status: waiting for its turn */
 "Queued" = "Queued";
+
+/* Badge on a ranked poster showing the item's position in the shelf. */
+"Rank %lld" = "Rank %lld";
+
+/* VoiceOver label for a ranked entry without a rating: its position, then its title. */
+"Rank %lld, %@" = "Rank %1$lld, %2$@";
+
+/* VoiceOver label for a ranked entry with a caption: its position, title, then the caption. The caption is source-provided content and must remain verbatim. */
+"Rank %lld, %@ (%@)" = "Rank %1$lld, %2$@ (%3$@)";
+
+/* VoiceOver label for a ranked entry with a caption and rating: its position, title, the caption, then the rating out of 10. The caption is source-provided content and must remain verbatim. */
+"Rank %lld, %@ (%@), rating %@ out of 10" = "Rank %1$lld, %2$@ (%3$@), rating %4$@ out of 10";
+
+/* VoiceOver label for a ranked entry with a rating: its position, title, then the rating out of 10. */
+"Rank %lld, %@, rating %@ out of 10" = "Rank %1$lld, %2$@, rating %3$@ out of 10";
+
+/* Accessibility label for an entry's rating, read as a number out of 10. */
+"Rating %@ out of 10" = "Rating %@ out of 10";
 
 "Re-link failed. Please try again." = "Re-link failed. Please try again.";
 
@@ -1890,10 +1944,15 @@ Reader chapter list: accessibility value for a chapter already read */
 
 "Refine your search." = "Refine your search.";
 
+"Refresh Home" = "Refresh Home";
+
 "Refresh Logs" = "Refresh Logs";
 
 /* Button that refreshes every repository's source list, so a source can be checked against newer builds. Not the same as refreshing chapters. */
 "Refresh Sources" = "Refresh Sources";
+
+/* A listing link was selected while its source runner was unavailable. */
+"Refresh this source's home before opening its catalog." = "Refresh this source's home before opening its catalog.";
 
 /* VoiceOver label of the progress indicator shown while every repository's source list is being refreshed. */
 "Refreshing sources" = "Refreshing sources";
@@ -2138,6 +2197,9 @@ Downloads queue: retry a failed or paused job */
 /* Caption on a chapter row: this saved copy is not in the source's current chapter list, but it can still be read from this device. */
 "Saved only · not in current list" = "Saved only · not in current list";
 
+/* Accessible label of a saved reading or watching progress bar. */
+"Saved progress" = "Saved progress";
+
 /* Series details: the scanlators remembered for this series could not be read. */
 "Saved scanlator choice unavailable" = "Saved scanlator choice unavailable";
 
@@ -2209,9 +2271,15 @@ Downloads queue: retry a failed or paused job */
 
 "Search plugins…" = "Search plugins…";
 
+/* Opens search within the current source. */
+"Search source" = "Search source";
+
 "Search source..." = "Search source...";
 
 "Search tags..." = "Search tags...";
+
+/* Instructions shown when a source has no home content. */
+"Search this source to find something to read or watch." = "Search this source to find something to read or watch.";
 
 "Search was cancelled." = "Search was cancelled.";
 
@@ -2231,7 +2299,7 @@ Downloads queue: retry a failed or paused job */
 
 "Secure credential verification failed." = "Secure credential verification failed.";
 
-/* Featured carousel link: opens the full listing the carousel comes from. */
+/* Opens the full source catalog listing for a home shelf. */
 "See All" = "See All";
 
 "Select Audio Track" = "Select Audio Track";
@@ -2298,9 +2366,6 @@ Downloads queue: retry a failed or paused job */
 
 "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address." = "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address.";
 
-/* Source home layout on wide screens: the featured carousel beside the shelves. The picker is in Settings, under Appearance. */
-"Side by Side" = "Side by Side";
-
 "Sign In" = "Sign In";
 
 "Sign In to %@" = "Sign In to %@";
@@ -2364,8 +2429,6 @@ Downloads queue: retry a failed or paused job */
 
 "Source" = "Source";
 
-"Source Home on Wide Screens" = "Source Home on Wide Screens";
-
 "Source Settings" = "Source Settings";
 
 /* Automatic downloads: status of a rule paused because its series moved to another source, until the person reviews it */
@@ -2383,6 +2446,12 @@ Downloads queue: retry a failed or paused job */
 /* Automatic downloads: status of a rule whose source is not installed, so nothing can be checked
 History: the source a series was read on was removed */
 "Source not installed" = "Source not installed";
+
+/* Title of the alert shown when a listing is opened before the source's home has loaded. */
+"Source not ready" = "Source not ready";
+
+/* Menu containing this source's browsing controls and settings. */
+"Source options" = "Source options";
 
 "Source settings" = "Source settings";
 
@@ -2405,9 +2474,6 @@ History: the source a series was read on was removed */
 
 /* Anime season */
 "Spring" = "Spring";
-
-/* Source home layout on wide screens: the featured carousel above the shelves. The picker is in Settings, under Appearance. */
-"Stacked" = "Stacked";
 
 "Start" = "Start";
 
@@ -2915,11 +2981,17 @@ Automatic downloads: why unread chapters cannot be listed */
 /* Shown in source settings when read progress is paused because the source and this version of Ito don't match. The stored reason has no direction, so the text must not say which side to update. */
 "This source can't sync progress with this version of Ito." = "This source can't sync progress with this version of Ito.";
 
+/* A legacy home filter could not be matched safely to the source's advertised search controls. */
+"This source cannot apply that filter. Use its search filters to choose supported options." = "This source cannot apply that filter. Use its search filters to choose supported options.";
+
 "This source could not be searched." = "This source could not be searched.";
 
 "This source does not offer settings." = "This source does not offer settings.";
 
 "This source is no longer installed." = "This source is no longer installed.";
+
+/* A title cannot open because the source runner is unavailable. */
+"This source is not ready. Refresh its home and try again." = "This source is not ready. Refresh its home and try again.";
 
 "This source needs Ito %@ or later. Update Ito to use it." = "This source needs Ito %@ or later. Update Ito to use it.";
 
@@ -3096,7 +3168,8 @@ Reader consent: shown in place of the group name when the source supplies none *
 
 "Unresolved legacy media" = "Unresolved legacy media";
 
-"Unsupported component type." = "Unsupported component type.";
+/* Heading for other featured titles available in this carousel. */
+"Up Next" = "Up Next";
 
 /* Accessibility value of the chapter row on the series page that Resume opens.
 Heading of the series page card for the unit that Resume opens. */

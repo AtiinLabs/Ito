@@ -196,8 +196,8 @@ struct SearchView: View {
     }
 
     private func resultsContent(_ results: SearchResults, width: CGFloat) -> some View {
-        // One shelf per source, as on a source's home, with posters sized like the home's shelves.
-        let cardWidth = HomeLayoutMetrics.posterWidth(forWidth: width)
+        // Global search keeps its own sizing, independent of source-home presentation.
+        let cardWidth = min(max(width * 0.22, 110), 160)
         return LazyVStack(alignment: .leading, spacing: 24) {
             ForEach(results.keys.sorted(), id: \.self) { pluginName in
                 if let pluginResults = results[pluginName], !pluginResults.isEmpty {

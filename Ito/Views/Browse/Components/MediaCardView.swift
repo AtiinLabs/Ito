@@ -7,7 +7,7 @@ public struct MediaCardView<M: MediaDisplayable, Destination: View>: View {
     @Environment(\.sourceCoverRequests) private var coverRequests
     @Environment(\.imageSourceID) private var imageSourceID
     let media: M
-    /// The cover is 11:16 at any width, so shelves can scale their posters with the screen.
+    /// Covers retain the same 2:3 proportions in every layout.
     let width: CGFloat
     let destination: () -> Destination
 
@@ -17,7 +17,7 @@ public struct MediaCardView<M: MediaDisplayable, Destination: View>: View {
         self.destination = destination
     }
 
-    private var height: CGFloat { width * 16 / 11 }
+    private var height: CGFloat { width * 1.5 }
 
     public var body: some View {
         NavigationLink(destination: destination()) {
@@ -41,7 +41,7 @@ public struct MediaCardView<M: MediaDisplayable, Destination: View>: View {
                                 .cornerRadius(8)
                         }
                     }
-                    .processors([.resize(width: 220)])
+                    .processors([.resize(width: width * 2)])
                 } else {
                     Color.gray.opacity(0.3)
                         .frame(width: width, height: height)
