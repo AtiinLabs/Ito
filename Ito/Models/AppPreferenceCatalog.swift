@@ -255,7 +255,16 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
         }
     }
 
-    public var materializesDefaultWhenAbsent: Bool { true }
+    /// Whether the settings store writes this preference's default when it is absent. A retired entry stays in the
+    /// catalog only so older backups that carry it still restore; nothing reads it, so its default is never written.
+    public var materializesDefaultWhenAbsent: Bool {
+        self != .retiredSourceHomeWideLayout
+    }
+
+    /// The preferences the settings store keeps: every catalog entry except the retired ones.
+    public static var materializedEntries: [AppPreferenceCatalogEntry] {
+        allCases.filter(\.materializesDefaultWhenAbsent)
+    }
 
     /// Whether older builds could have kept this preference in UserDefaults. Preferences introduced in
     /// GRDB never had a legacy source, so the migrator does not look for them.

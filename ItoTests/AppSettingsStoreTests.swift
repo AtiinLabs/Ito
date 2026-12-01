@@ -37,8 +37,8 @@ struct AppSettingsStoreTests {
         #expect(store.loadIssues.isEmpty)
 
         let rows = try await database.dbPool.read { db in try AppPreference.fetchAll(db) }
-        #expect(rows.count == AppPreferenceCatalogEntry.allCases.count)
-        #expect(Set(rows.map(\.key)) == Set(AppPreferenceCatalogEntry.allCases.map(\.rawValue)))
+        #expect(rows.count == AppPreferenceCatalogEntry.materializedEntries.count)
+        #expect(Set(rows.map(\.key)) == Set(AppPreferenceCatalogEntry.materializedEntries.map(\.rawValue)))
     }
 
     @Test func allTypedWritesRoundTripThroughGRDB() async throws {
@@ -165,7 +165,7 @@ struct AppSettingsStoreTests {
         let repaired = try await database.dbPool.read { db in
             try AppPreference.fetchAll(db)
         }
-        #expect(repaired.count == AppPreferenceCatalogEntry.allCases.count)
+        #expect(repaired.count == AppPreferenceCatalogEntry.materializedEntries.count)
         #expect(try #require(repaired.first {
             $0.key == AppPreferenceKeys.updateInterval
         }).decodedValue(for: AppPreferenceCatalog.updateInterval) == .fourHours)

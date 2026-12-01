@@ -9,6 +9,8 @@ struct RetiredSourceHomePreferenceTests {
         #expect(retired.rawValue == "Ito.SourceHomeWideLayout")
         #expect(retired.isOptionalInBackupCatalog)
         #expect(!retired.hasLegacyDefaultsSource)
+        #expect(!retired.materializesDefaultWhenAbsent)
+        #expect(!AppPreferenceCatalogEntry.materializedEntries.contains(retired))
         #expect(retired.acceptsLegacyValue("SideBySide"))
         #expect(retired.acceptsLegacyValue("Stacked"))
         #expect(!retired.acceptsLegacyValue("Unknown"))
