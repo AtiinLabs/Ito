@@ -368,7 +368,7 @@ struct FeaturedCard: Identifiable {
         banner = item.banner.flatMap { URL(string: $0) }
         logo = item.logo.flatMap { URL(string: $0) }
         tagline = nonEmptyText(item.tagline)
-        summary = nonEmptyText(item.summary) ?? nonEmptyText(media.description)
+        summary = nonEmptyText(item.summary) ?? nonEmptyText(media.description?.strippingHTML())
         status = media.displayStatus
         genres = media.tags ?? []
         let listed = media.chapterList?.count ?? 0

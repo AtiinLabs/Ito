@@ -169,13 +169,19 @@ struct HomeHeroView<Destination: View>: View {
             actions(card)
             summary(card)
             if section.items.count > 1 {
-                HStack {
-                    Button(String(localized: "Previous", comment: "Featured carousel control: shows the previous item.")) {
+                // Stacked full width: at these sizes two buttons side by side break their words mid-syllable.
+                VStack(spacing: 10) {
+                    Button {
                         select((selectedIndex + section.items.count - 1) % section.items.count)
+                    } label: {
+                        Text(String(localized: "Previous", comment: "Featured carousel control: shows the previous item."))
+                            .frame(maxWidth: .infinity)
                     }
-                    Spacer()
-                    Button(String(localized: "Next", comment: "Featured carousel control: shows the next item.")) {
+                    Button {
                         select((selectedIndex + 1) % section.items.count)
+                    } label: {
+                        Text(String(localized: "Next", comment: "Featured carousel control: shows the next item."))
+                            .frame(maxWidth: .infinity)
                     }
                 }
                 .buttonStyle(.bordered)
@@ -504,10 +510,14 @@ struct HomeHeroView<Destination: View>: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// A teaser, not the whole synopsis: sources often append credits or translation lists after the story. Line
+    /// breaks fold into spaces so blank lines do not use up the limit; larger text sizes get more lines.
     @ViewBuilder
     private func summary(_ card: FeaturedCard) -> some View {
         if let summary = card.summary, !summary.isEmpty {
-            Text(verbatim: summary).font(.subheadline).foregroundStyle(.secondary)
+            Text(verbatim: summary.split(whereSeparator: \.isNewline).joined(separator: " "))
+                .font(.subheadline).foregroundStyle(.secondary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 8 : 4)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

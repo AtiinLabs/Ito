@@ -7,6 +7,7 @@ struct HomeShelfView: View {
     @Environment(\.sourceCoverRequests) private var coverRequests
     @Environment(\.imageSourceID) private var imageSourceID
     @Environment(\.sizeCategory) private var sizeCategory
+    @ScaledMetric(relativeTo: .caption) private var accessibilityPosterWidth: CGFloat = 116
 
     let shelf: HomeShelf
     let width: CGFloat
@@ -17,7 +18,11 @@ struct HomeShelfView: View {
     let openURL: (URL) -> Void
     let applyFilter: ((FilterItem) -> Void)?
 
-    private var posterWidth: CGFloat { HomeLayoutMetrics.posterWidth(forWidth: width) }
+    private var posterWidth: CGFloat {
+        let regularWidth = HomeLayoutMetrics.posterWidth(forWidth: width)
+        guard sizeCategory.isAccessibilityCategory else { return regularWidth }
+        return max(regularWidth, min(width - 32, accessibilityPosterWidth))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -184,20 +189,25 @@ struct HomeShelfView: View {
                 }
                 Spacer(minLength: 4)
                 if !stacksTime, let date = update.date {
-                    updateTime(date)
+                    updateTime(date, stacked: false)
                 }
             }
             if stacksTime, let date = update.date {
-                updateTime(date)
+                updateTime(date, stacked: true)
             }
         }
         .font(.subheadline)
     }
 
-    private func updateTime(_ date: Date) -> some View {
+    /// Beside a title the time never wraps: a long chapter title would otherwise squeeze it into a narrow column of
+    /// characters and stretch every card in the row, so the title truncates instead. On its own line, at accessibility
+    /// sizes, it wraps rather than running past the card.
+    private func updateTime(_ date: Date, stacked: Bool) -> some View {
         Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
             .font(.caption)
             .foregroundStyle(.secondary)
+            .lineLimit(stacked ? nil : 1)
+            .fixedSize(horizontal: !stacked, vertical: false)
     }
 
     /// Phones show one card and a peek of the next; the cap keeps wider columns from stretching cards.
