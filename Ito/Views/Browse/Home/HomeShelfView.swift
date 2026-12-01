@@ -344,7 +344,10 @@ struct HomeShelfView: View {
     }
 
     private func tileLabel(_ tile: HomeShelfTile) -> some View {
-        HStack(spacing: 12) {
+        // A one-word title such as "Misunderstanding" has no place to wrap, so outside accessibility sizes it scales
+        // down a little to stay whole instead of hyphenating. Titles with spaces wrap between words.
+        let keepsWordWhole = !sizeCategory.isAccessibilityCategory && !tile.title.contains(where: \.isWhitespace)
+        return HStack(spacing: 10) {
             if let image = tile.image {
                 remoteImage(image, width: 56, height: 56, scaledToFill: true)
                     .frame(width: 56, height: 56)
@@ -353,12 +356,14 @@ struct HomeShelfView: View {
                 Image(systemName: tile.filter == nil ? "arrow.up.right" : "line.3.horizontal.decrease.circle")
                     .font(.title3)
                     .foregroundStyle(tile.accent.map(color) ?? Color.accentColor)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 28, height: 44)
                     .accessibilityHidden(true)
             }
             Text(verbatim: tile.title)
                 .font(.body.weight(.medium))
                 .multilineTextAlignment(.leading)
+                .lineLimit(keepsWordWhole ? 1 : nil)
+                .minimumScaleFactor(keepsWordWhole ? 0.7 : 1)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
