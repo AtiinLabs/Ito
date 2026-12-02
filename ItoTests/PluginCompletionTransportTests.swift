@@ -387,6 +387,11 @@ struct PluginCompletionOutcomeMappingTests {
             expected: "paused(sourceError,sourceError)"
         ),
         .init(
+            name: "protectedSourceWatchdogTimeout",
+            error: ItoError.hostCallTimedOut(.protectedSource),
+            expected: "paused(sourceError,sourceError)"
+        ),
+        .init(
             name: "webviewWatchdogTimeout",
             error: ItoError.hostCallTimedOut(.webview),
             expected: "paused(incompatible,incompatible)"

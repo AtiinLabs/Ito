@@ -49,6 +49,21 @@ extension PluginInfo {
 nonisolated struct PluginRunnerHostModules: Sendable {
     let net: any NetModule
     let webview: any WebviewModule
+    let protectedSource: (any ProtectedSourceModule)?
+
+    init(
+        net: any NetModule,
+        webview: any WebviewModule,
+        protectedSource: (any ProtectedSourceModule)? = nil
+    ) {
+        self.net = net
+        self.webview = webview
+        self.protectedSource = protectedSource
+    }
+
+    func adding(protectedSource: any ProtectedSourceModule) -> PluginRunnerHostModules {
+        PluginRunnerHostModules(net: net, webview: webview, protectedSource: protectedSource)
+    }
 }
 
 typealias DownloadRunnerLoader = @MainActor (
@@ -123,7 +138,8 @@ public class PluginManager: ObservableObject {
     let webKitUserAgent: WebKitUserAgent
     private weak var completionCoordinator: PluginCompletionCoordinator?
     private let downloadRunnerLoader: DownloadRunnerLoader
-    private let publicationMirror = PluginPublicationRevisionMirror()
+    let derivedMaterialCache: DerivedMaterialCache
+    private let publicationMirror: PluginPublicationRevisionMirror
     /// Serializes plugin-directory changes and the scans that publish the installed plugins. See
     /// `PluginDirectoryGate`.
     let directoryGate: PluginDirectoryGate
@@ -159,18 +175,23 @@ public class PluginManager: ObservableObject {
         packageReader: PluginPackageReader? = nil,
         supportedABI: ClosedRange<Int> = ItoRunner.supportedABIVersions,
         websiteContexts: SourceWebsiteContexts = SourceWebsiteContexts(),
+        derivedMaterialCache: DerivedMaterialCache = DerivedMaterialCache(),
         webKitUserAgent: WebKitUserAgent
     ) {
         self.pluginSettingsStore = pluginSettingsStore
         self.pluginsDirectory = pluginsDirectory
         self.websiteContexts = websiteContexts
         self.webKitUserAgent = webKitUserAgent
+        self.derivedMaterialCache = derivedMaterialCache
+        let publicationMirror = PluginPublicationRevisionMirror()
+        self.publicationMirror = publicationMirror
         let cloudflare = CloudflareManager(websites: websiteContexts, userAgent: webKitUserAgent)
         cloudflareManager = cloudflare
         self.runnerLoader = runnerLoader ?? { pluginID, pluginURL, settingsStore in
             try await Self.loadRunner(
                 pluginID: pluginID, pluginURL: pluginURL, settingsStore: settingsStore,
-                websites: websiteContexts, cloudflare: cloudflare
+                websites: websiteContexts, cloudflare: cloudflare, cache: derivedMaterialCache,
+                publicationMirror: publicationMirror, publicationRevision: publicationMirror.current
             )
         }
         self.downloadRunnerLoader = downloadRunnerLoader ?? Self.loadDownloadRunner
@@ -343,17 +364,28 @@ public class PluginManager: ObservableObject {
         // the baseline the commit checks against.
         let trust = settingsStore.trust
         let trustGeneration = trust.transportGeneration(for: pluginId)
-        let main = try await loader(pluginId, pluginURL, settingsStore, modules, operation, frozenScope)
+        let revision = authority.publicationRevision
+        let runModules: PluginRunnerHostModules
+        if let protected = await Self.makeProtectedSourceModule(
+            pluginID: pluginId, pluginURL: pluginURL, websiteURL: plugin.info.url,
+            settingsStore: settingsStore, cache: derivedMaterialCache,
+            publicationMirror: publicationMirror, publicationRevision: revision
+        ) {
+            runModules = modules.adding(protectedSource: protected)
+        } else {
+            runModules = modules
+        }
+        let main = try await loader(pluginId, pluginURL, settingsStore, runModules, operation, frozenScope)
         guard installedPlugins[pluginId].map(runnerAuthority) == authority else {
             throw PluginRunnerAuthorityError.changedDuringLoad
         }
 
         let mirror = publicationMirror
-        let revision = authority.publicationRevision
+        // Revision was captured before asynchronous module construction.
         return DownloadPluginRuntime(
             pages: main,
             makeImageRunner: {
-                try await loader(pluginId, pluginURL, settingsStore, modules, operation, frozenScope)
+                try await loader(pluginId, pluginURL, settingsStore, runModules, operation, frozenScope)
             },
             isPluginCurrent: { mirror.current == revision },
             isTrustCurrent: { trust.transportGeneration(for: pluginId) == trustGeneration }
@@ -369,9 +401,18 @@ public class PluginManager: ObservableObject {
         pluginURL: URL,
         settingsStore: PluginSettingsStore,
         websites: SourceWebsiteContexts,
-        cloudflare: CloudflareManager
+        cloudflare: CloudflareManager,
+        cache: DerivedMaterialCache,
+        publicationMirror: PluginPublicationRevisionMirror,
+        publicationRevision: UInt64
     ) async throws -> ItoRunner {
-        try await load(
+        let package = try? await PluginPackageReading.readInBackground(at: pluginURL)
+        let protected = await makeProtectedSourceModule(
+            pluginID: pluginID, pluginURL: pluginURL, websiteURL: package?.manifest.info.url,
+            settingsStore: settingsStore, cache: cache,
+            publicationMirror: publicationMirror, publicationRevision: publicationRevision
+        )
+        return try await load(
             pluginID: pluginID,
             pluginURL: pluginURL,
             settingsStore: settingsStore,
@@ -381,11 +422,43 @@ public class PluginManager: ObservableObject {
             PluginRunnerHostModules(
                 net: AppNetModule(
                     pluginID: pluginID, cookieJar: settingsStore.cookies, trust: settingsStore.trust,
-                    contexts: settingsStore.networkContexts, cloudflare: cloudflare
+                    contexts: settingsStore.networkContexts,
+                    declaredSites: AppNetModule.siteOrigins(declaredBy: package?.manifest.info.url),
+                    cloudflare: cloudflare
                 ),
-                webview: AppWebviewModule(contexts: settingsStore.networkContexts, websites: websites)
+                webview: AppWebviewModule(contexts: settingsStore.networkContexts, websites: websites),
+                protectedSource: protected
             )
         }
+    }
+
+    private static func makeProtectedSourceModule(
+        pluginID: String,
+        pluginURL: URL,
+        websiteURL: String?,
+        settingsStore: PluginSettingsStore,
+        cache: DerivedMaterialCache,
+        publicationMirror: PluginPublicationRevisionMirror,
+        publicationRevision: UInt64
+    ) async -> AppProtectedSourceModule? {
+        guard let websiteURL,
+              let artifactIdentity = try? await PluginArtifactFingerprint.read(at: pluginURL) else { return nil }
+        let trust = settingsStore.trust
+        let trustGeneration = trust.transportGeneration(for: pluginID)
+        guard publicationMirror.current == publicationRevision,
+              trust.transportGeneration(for: pluginID) == trustGeneration else { return nil }
+        return AppProtectedSourceModule(
+            pluginID: pluginID,
+            artifactIdentity: artifactIdentity,
+            websiteURL: websiteURL,
+            trustGeneration: trustGeneration,
+            contexts: settingsStore.networkContexts,
+            trustIsCurrent: {
+                publicationMirror.current == publicationRevision
+                    && trust.transportGeneration(for: pluginID) == trustGeneration
+            },
+            cache: cache
+        )
     }
 
     /// Loads a runner for one download attempt with that attempt's modules. Loading and defaults match
@@ -454,10 +527,16 @@ public class PluginManager: ObservableObject {
         let runner = ItoRunner()
         let defaults = AppDefaultsModule(pluginId: pluginID, store: settingsStore)
         await runner.setNetModule(modules.net)
+        if let profiledNet = modules.net as? any ProfiledNetModule {
+            await runner.setProfiledNetModule(profiledNet)
+        }
         await runner.setStdModule(DefaultStdModule())
         await runner.setDefaultsModule(defaults)
         await runner.setHtmlModule(DefaultHtmlModule())
         await runner.setWebviewModule(modules.webview)
+        if let protectedSource = modules.protectedSource {
+            await runner.setProtectedSourceModule(protectedSource)
+        }
 
         AppLogger.plugin.debug("\("🔌 [PluginManager] Loading bundle for \(pluginID)")...")
         do {
@@ -695,6 +774,12 @@ public class PluginManager: ObservableObject {
         _ newCache: [String: InstalledPlugin],
         _ lease: PluginDirectoryLease
     ) {
+        let retiringPluginIDs = Set(installedPlugins.keys).union(newCache.keys)
+        installedPluginsPublicationRevision &+= 1
+        publicationMirror.store(installedPluginsPublicationRevision)
+        for pluginID in retiringPluginIDs {
+            derivedMaterialCache.retirePlugin(pluginID)
+        }
         installedPlugins = newCache
 
         // Evict any cached runners whose plugin was removed or updated,
@@ -719,8 +804,6 @@ public class PluginManager: ObservableObject {
         for pluginID in newCache.keys {
             pluginSettingsStore.trust.activateInstalledPlugin(pluginID)
         }
-        installedPluginsPublicationRevision &+= 1
-        publicationMirror.store(installedPluginsPublicationRevision)
         AppLogger.plugin.debug(
             "🔌 [PluginManager] Cleared runner cache (\(newCache.count) plugins loaded)"
         )

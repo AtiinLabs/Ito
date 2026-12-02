@@ -267,7 +267,7 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
                 // Headless delivery cannot get foreground permission; pausing never drops data.
                 return .paused(.sourceError, .sourceError)
             }
-        case .hostCallTimedOut(.net):
+        case .hostCallTimedOut(.net), .hostCallTimedOut(.protectedSource):
             // The remote write may have completed before the watchdog fired. Do not replay it automatically.
             return .paused(.sourceError, .sourceError)
         case .hostCallTimedOut(.webview):

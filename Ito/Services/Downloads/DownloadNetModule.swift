@@ -140,7 +140,7 @@ nonisolated final class DownloadPolicyRecorder: @unchecked Sendable {
 /// downloads, and it refuses every later request after the first denial, so a plugin that swallows the
 /// error cannot keep fetching. The system's own refusal of a metered or Low Data Mode path is read from
 /// the URL error and recorded the same way.
-nonisolated final class DownloadNetModule: NetModule, Sendable {
+nonisolated final class DownloadNetModule: NetModule, ProfiledNetModule, Sendable {
     private let inner: any NetModule
     private let gate: any DownloadAdmissionGate
     private let recorder: DownloadPolicyRecorder
@@ -152,6 +152,22 @@ nonisolated final class DownloadNetModule: NetModule, Sendable {
     }
 
     func fetch(request: NetRequest, context: NetworkOperationContext) async throws -> NetResponse {
+        try await admitted(context: context) { try await inner.fetch(request: request, context: context) }
+    }
+
+    /// The v3 transport goes through the same admission, recording and URL-error mapping as `fetch`, never
+    /// straight to the inner transport.
+    func fetch(request: NetRequestV3, context: NetworkOperationContext) async throws -> NetResponseV3 {
+        guard let profiled = inner as? any ProfiledNetModule else {
+            throw ItoError.hostModuleError(domain: "net", message: "ProfiledNetModule not provided")
+        }
+        return try await admitted(context: context) { try await profiled.fetch(request: request, context: context) }
+    }
+
+    private func admitted<Response: Sendable>(
+        context: NetworkOperationContext,
+        _ transfer: () async throws -> Response
+    ) async throws -> Response {
         if let denial = recorder.firstDenial { throw denial }
         // A context stamped under an earlier policy revision never decides for the current one: the attempt
         // is queued again and rebuilds its contexts under the revision in force.
@@ -162,7 +178,20 @@ nonisolated final class DownloadNetModule: NetModule, Sendable {
             try recorder.deny(wait.policyOutcome)
         }
         do {
-            return try await inner.fetch(request: request, context: context)
+            return try await transfer()
+        } catch let error as ProfiledNetTransportError {
+            let outcome: HostNetworkPolicyOutcome?
+            if let urlError = error.underlying as? URLError {
+                outcome = Self.denial(for: urlError)
+            } else if let policy = error.underlying as? HostNetworkPolicyOutcome {
+                outcome = policy
+            } else if case ItoError.networkPolicy(let policy) = error.underlying {
+                outcome = policy
+            } else {
+                outcome = nil
+            }
+            guard let outcome else { throw error }
+            throw ProfiledNetTransportError(underlying: recorder.record(outcome), meta: error.meta)
         } catch let error as URLError {
             guard let outcome = Self.denial(for: error) else { throw error }
             try recorder.deny(outcome)
@@ -214,7 +243,8 @@ nonisolated struct DownloadWebviewModule: WebviewModule {
 
 extension PluginRunnerHostModules {
     /// The modules of one download attempt: the bulk transport with Cloudflare refused, and a web view
-    /// that refuses. Both report to the attempt's recorder.
+    /// that refuses. Both report to the attempt's recorder. `declaredSites` are the source's site origins
+    /// (`AppNetModule.siteOrigins(declaredBy:)`) a v3 `followWithinSite` redirect may reach; empty refuses all.
     @MainActor
     static func download(
         pluginID: String,
@@ -222,7 +252,8 @@ extension PluginRunnerHostModules {
         trust: PluginTrustStore,
         gate: any DownloadAdmissionGate,
         recorder: DownloadPolicyRecorder,
-        userAgent: WebKitUserAgent
+        userAgent: WebKitUserAgent,
+        declaredSites: Set<String> = []
     ) -> PluginRunnerHostModules {
         let transport = AppNetModule(
             configuration: .bulkDownload(allowingExpensiveAccess: gate.allowsExpensiveTransport),
@@ -235,7 +266,8 @@ extension PluginRunnerHostModules {
                 if let denial = recorder.firstDenial { throw denial }
                 guard gate.isCurrent(context) else { try recorder.deny(.deferred(.policyChanged)) }
                 if case .wait(let reason) = gate.admission() { try recorder.deny(reason.policyOutcome) }
-            }
+            },
+            declaredSites: declaredSites
         )
         return PluginRunnerHostModules(
             net: DownloadNetModule(inner: transport, gate: gate, recorder: recorder),
