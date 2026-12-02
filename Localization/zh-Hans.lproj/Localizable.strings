@@ -331,7 +331,6 @@
 "Loading Chapter..." = "正在加载章节…";
 "Loading Next Chapter..." = "正在加载下一章…";
 "Loading Previous Chapter..." = "正在加载上一章…";
-"Loading Source..." = "正在加载来源…";
 "Loading label…" = "正在加载标签…";
 "Loading more sources..." = "正在加载更多来源…";
 "Loading source settings…" = "正在加载来源设置…";
@@ -844,7 +843,6 @@
 "Unread/Unwatched" = "未读／未看";
 "Unresolved" = "未解决";
 "Unresolved legacy media" = "未解决的旧媒体数据";
-"Unsupported component type." = "不支持的组件类型。";
 "Upcoming" = "待发布";
 "Update" = "更新";
 "Update Entry" = "更新条目";
