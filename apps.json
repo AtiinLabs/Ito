@@ -23,6 +23,16 @@
       },
       "versions": [
         {
+          "version": "1.7.0",
+          "buildVersion": "282",
+          "date": "2026-12-02T16:01:01Z",
+          "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/v1.7.0/Ito-1.7.0-unsigned.ipa",
+          "size": 15402461,
+          "sha256": "55265b526c91dda338c887a3c3c42cd0537ab3868ed135387efae9fa3014f383",
+          "localizedDescription": "Ito 1.7.0 (build 282). Unsigned Ito 1.7.0 build. AltStore and SideStore re-sign it with the user's Apple account.",
+          "minOSVersion": "15.4"
+        },
+        {
           "version": "1.5.0",
           "buildVersion": "258",
           "date": "2026-11-21T09:58:20Z",
@@ -63,13 +73,13 @@
           "minOSVersion": "15.4"
         }
       ],
-      "version": "1.5.0",
-      "buildVersion": "258",
-      "date": "2026-11-21T09:58:20Z",
-      "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/v1.5.0/Ito-1.5.0-unsigned.ipa",
-      "size": 15137079,
+      "version": "1.7.0",
+      "buildVersion": "282",
+      "date": "2026-12-02T16:01:01Z",
+      "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/v1.7.0/Ito-1.7.0-unsigned.ipa",
+      "size": 15402461,
       "minOSVersion": "15.4",
-      "versionDescription": "Ito 1.5.0 (build 258). Unsigned Ito 1.5.0 build. AltStore and SideStore re-sign it with the user's Apple account."
+      "versionDescription": "Ito 1.7.0 (build 282). Unsigned Ito 1.7.0 build. AltStore and SideStore re-sign it with the user's Apple account."
     }
   ],
   "news": []
