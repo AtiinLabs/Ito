@@ -85,7 +85,7 @@ nonisolated final class DerivedMaterialCache: @unchecked Sendable {
 
     init(
         now: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
-        makeIdentifier: @escaping @Sendable () -> String = Self.randomIdentifier,
+        makeIdentifier: @escaping @Sendable () -> String = DerivedMaterialCache.randomIdentifier,
         waitForDuration: @escaping @Sendable (TimeInterval) async -> Void = { duration in
             try? await Task.sleep(nanoseconds: UInt64(max(0, duration) * 1_000_000_000))
         },
@@ -153,61 +153,65 @@ nonisolated final class DerivedMaterialCache: @unchecked Sendable {
         retiredWaiters.forEach { $0.resume(throwing: ProtectedSourceError(code: .staleContext)) }
     }
 
+    private enum AcquireStep {
+        case ready(Snapshot)
+        case lease(Lease)
+        case wait
+        case fail(ProtectedSourceError)
+    }
+
     func acquire(_ key: Key, context: NetworkOperationContext) async throws -> Result {
         let invocation = Self.invocation(sourceID: context.sourceID, context: context)
         let deadline = now() + waiterLifetime
         while true {
             try Task.checkCancellation()
-            lock.lock()
+            let (step, released) = acquireStep(key, invocation: invocation, deadline: deadline)
+            released.forEach { $0.resume() }
+            switch step {
+            case .ready(let snapshot): return .ready(snapshot)
+            case .lease(let lease): return .lease(lease)
+            case .fail(let error): throw error
+            case .wait:
+                try await awaitPublication(for: key, waiterID: UUID(), invocation: invocation, deadline: deadline)
+            }
+        }
+    }
+
+    /// One synchronous inspection of the slot. Waiters released by expiry are returned to be resumed outside the lock.
+    private func acquireStep(
+        _ key: Key, invocation: Invocation, deadline: TimeInterval
+    ) -> (AcquireStep, [CheckedContinuation<Void, Error>]) {
+        lock.withLock {
             guard invocations.contains(invocation), !clearing else {
-                lock.unlock()
-                throw ProtectedSourceError(code: .staleContext)
+                return (.fail(ProtectedSourceError(code: .staleContext)), [])
             }
             let time = now()
-            var expiredWaiters: [CheckedContinuation<Void, Error>] = []
-            pruneExpired(at: time, wake: &expiredWaiters)
+            var released: [CheckedContinuation<Void, Error>] = []
+            pruneExpired(at: time, wake: &released)
             var slot = slots[key] ?? Slot()
             if let snapshot = slot.snapshot, snapshot.expiresAt > time {
                 slots[key] = slot
-                lock.unlock()
-                expiredWaiters.forEach { $0.resume() }
-                return .ready(snapshot)
+                return (.ready(snapshot), released)
             }
             if let lease = slot.lease, lease.expiresAt > time {
-                guard lease.invocation != invocation else {
-                    slots[key] = slot
-                    lock.unlock()
-                    expiredWaiters.forEach { $0.resume() }
-                    throw ProtectedSourceError(code: .leaseReentrant)
+                slots[key] = slot
+                if lease.invocation == invocation {
+                    return (.fail(ProtectedSourceError(code: .leaseReentrant)), released)
                 }
                 if let until = slot.cooldownUntil, until > time {
-                    slots[key] = slot
-                    lock.unlock()
-                    expiredWaiters.forEach { $0.resume() }
-                    throw cooldownError(until: until, now: time)
+                    return (.fail(cooldownError(until: until, now: time)), released)
                 }
                 guard time < deadline else {
-                    lock.unlock()
-                    expiredWaiters.forEach { $0.resume() }
-                    throw ProtectedSourceError(code: .deadlineExceeded)
+                    return (.fail(ProtectedSourceError(code: .deadlineExceeded)), released)
                 }
-                let waiterID = UUID()
-                slots[key] = slot
-                lock.unlock()
-                expiredWaiters.forEach { $0.resume() }
-                try await wait(for: key, waiterID: waiterID, deadline: deadline)
-                continue
+                return (.wait, released)
             }
             if let until = slot.cooldownUntil, until > time {
                 slots[key] = slot
-                lock.unlock()
-                expiredWaiters.forEach { $0.resume() }
-                throw cooldownError(until: until, now: time)
+                return (.fail(cooldownError(until: until, now: time)), released)
             }
             guard makeRoom(for: key, now: time) else {
-                lock.unlock()
-                expiredWaiters.forEach { $0.resume() }
-                throw ProtectedSourceError(code: .capacityExceeded)
+                return (.fail(ProtectedSourceError(code: .capacityExceeded)), released)
             }
             slot.epoch &+= 1
             let lease = Lease(
@@ -218,9 +222,7 @@ nonisolated final class DerivedMaterialCache: @unchecked Sendable {
             slot.snapshot = nil
             slot.cooldownUntil = nil
             slots[key] = slot
-            lock.unlock()
-            expiredWaiters.forEach { $0.resume() }
-            return .lease(lease)
+            return (.lease(lease), released)
         }
     }
 
@@ -355,7 +357,7 @@ nonisolated final class DerivedMaterialCache: @unchecked Sendable {
         continuations.forEach { $0.resume() }
     }
 
-    private func wait(
+    private func awaitPublication(
         for key: Key, waiterID: UUID, invocation: Invocation, deadline: TimeInterval
     ) async throws {
         try await withTaskCancellationHandler {
@@ -496,4 +498,3 @@ nonisolated final class DerivedMaterialCache: @unchecked Sendable {
         UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
     }
 }
-

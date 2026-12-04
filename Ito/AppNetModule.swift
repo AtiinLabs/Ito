@@ -413,14 +413,14 @@ actor AppNetModule: NetModule {
 }
 
 /// One v3 call's constraints. Absent for the original `fetch`, which keeps its own behaviour.
-nonisolated fileprivate struct ProfiledCall: Sendable {
+nonisolated private struct ProfiledCall: Sendable {
     let redirect: RedirectModeV3
     let maxRedirects: UInt8
     let allowance: AllowanceV3
 }
 
 /// What one call has actually spent, across every attempt it made.
-nonisolated fileprivate struct CallUsage {
+nonisolated private struct CallUsage {
     var transmissions = 0
     var rateLimitRetries = 0
     var challengeRecoveries = 0
@@ -438,7 +438,7 @@ nonisolated fileprivate struct CallUsage {
     }
 }
 
-nonisolated fileprivate struct FetchOutcome {
+nonisolated private struct FetchOutcome {
     let response: NetResponse
     /// The URL of the response that arrived, as the transport reports it. Nil only if it reported none.
     let finalURL: String?

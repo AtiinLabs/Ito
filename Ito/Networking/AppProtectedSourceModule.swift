@@ -73,9 +73,7 @@ nonisolated final class AppProtectedSourceModule: ProtectedSourceModule, @unchec
             case let .ready(snapshot):
                 return .ready(snapshot: Self.wire(snapshot, now: cache.currentTime))
             case let .lease(lease):
-                lock.lock()
-                leases[lease.token] = lease
-                lock.unlock()
+                storeLease(lease)
                 return .lease(id: lease.token, expiresInMilliseconds: Self.remaining(lease.expiresAt, now: cache.currentTime))
             }
         case let .commit(token, candidate):
@@ -158,6 +156,12 @@ nonisolated final class AppProtectedSourceModule: ProtectedSourceModule, @unchec
             throw ProtectedSourceError(code: .leaseStale)
         }
         return lease
+    }
+
+    private func storeLease(_ lease: DerivedMaterialCache.Lease) {
+        lock.lock()
+        leases[lease.token] = lease
+        lock.unlock()
     }
 
     private func removeLease(_ token: String) {

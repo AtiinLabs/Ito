@@ -27,7 +27,7 @@ struct AppNetModuleProfiledTests {
         let fixture = Fixture(sites: 2, routes: [
             "a/start": .redirect(to: "https://{b}/moved"),
             "b/moved": .redirect(to: "https://{b}/home?x=1"),
-            "b/home": .ok("page"),
+            "b/home": .ok("page")
         ])
         let module = fixture.module(declaring: [.a, .b])
 
@@ -46,7 +46,7 @@ struct AppNetModuleProfiledTests {
     @Test func refuseModeReturnsTheRedirectResponseItself() async throws {
         let fixture = Fixture(sites: 2, routes: [
             "a/start": .redirect(to: "https://{b}/moved"),
-            "b/moved": .ok("never"),
+            "b/moved": .ok("never")
         ])
         let module = fixture.module(declaring: [.a, .b])
 
@@ -65,7 +65,7 @@ struct AppNetModuleProfiledTests {
     @Test func followWithinSiteRefusesACrossSiteHopAndReturnsNoURL() async throws {
         let fixture = Fixture(sites: 2, routes: [
             "a/start": .redirect(to: "https://{b}/elsewhere"),
-            "b/elsewhere": .ok("never"),
+            "b/elsewhere": .ok("never")
         ])
         let module = fixture.module(declaring: [.a])
 
@@ -83,7 +83,7 @@ struct AppNetModuleProfiledTests {
     @Test func followWithinSiteWithoutDeclaredSitesFollowsNothing() async throws {
         let fixture = Fixture(sites: 1, routes: [
             "a/start": .redirect(to: "https://{a}/same"),
-            "a/same": .ok("never"),
+            "a/same": .ok("never")
         ])
         let module = fixture.module(declaring: [])
 
@@ -99,7 +99,7 @@ struct AppNetModuleProfiledTests {
     func aRedirectCarryingUserInfoIsRefused(_ mode: RedirectModeV3) async throws {
         let fixture = Fixture(sites: 1, routes: [
             "a/start": .redirect(to: "https://user:secret@{a}/same"),
-            "a/same": .ok("never"),
+            "a/same": .ok("never")
         ])
         let module = fixture.module(declaring: [.a])
 
@@ -115,7 +115,7 @@ struct AppNetModuleProfiledTests {
     @Test func followWithinSiteRefusesADowngradeToHTTP() async throws {
         let fixture = Fixture(sites: 1, routes: [
             "a/start": .redirect(to: "http://{a}/plain"),
-            "a/plain": .ok("never"),
+            "a/plain": .ok("never")
         ])
         let module = fixture.module(declaring: [.a])
 
@@ -130,7 +130,7 @@ struct AppNetModuleProfiledTests {
     @Test func followAnyReachesAnotherSite() async throws {
         let fixture = Fixture(sites: 2, routes: [
             "a/start": .redirect(to: "https://{b}/there"),
-            "b/there": .ok("arrived"),
+            "b/there": .ok("arrived")
         ])
         let module = fixture.module(declaring: [])
 
@@ -147,7 +147,7 @@ struct AppNetModuleProfiledTests {
             "a/0": .redirect(to: "https://{a}/1"),
             "a/1": .redirect(to: "https://{a}/2"),
             "a/2": .redirect(to: "https://{a}/3"),
-            "a/3": .ok("too far"),
+            "a/3": .ok("too far")
         ])
         let module = fixture.module(declaring: [.a])
 
@@ -170,7 +170,7 @@ struct AppNetModuleProfiledTests {
     @Test func zeroHopsRefusesAnyRedirectInAFollowingMode() async throws {
         let fixture = Fixture(sites: 1, routes: [
             "a/start": .redirect(to: "https://{a}/same"),
-            "a/same": .ok("never"),
+            "a/same": .ok("never")
         ])
         let module = fixture.module(declaring: [.a])
 
@@ -186,7 +186,7 @@ struct AppNetModuleProfiledTests {
         let fixture = Fixture(sites: 1, routes: [
             "a/0": .redirect(to: "https://{a}/1", headers: ["Set-Cookie": "first=1; Path=/"]),
             "a/1": .redirect(to: "https://{a}/2", headers: ["Set-Cookie": "second=2; Path=/"]),
-            "a/2": .ok("done"),
+            "a/2": .ok("done")
         ])
         let module = fixture.module(declaring: [.a])
 
@@ -208,7 +208,7 @@ struct AppNetModuleProfiledTests {
             "a/limited": .sequence([
                 .status(429, headers: ["Retry-After": "0"]),
                 .status(429, headers: ["Retry-After": "0"]),
-                .ok("never"),
+                .ok("never")
             ])
         ])
         let module = fixture.module(declaring: [.a])
@@ -230,7 +230,7 @@ struct AppNetModuleProfiledTests {
             "a/limited": .sequence([
                 .status(429, headers: ["Retry-After": "0"]),
                 .status(429, headers: ["Retry-After": "0"]),
-                .ok("never"),
+                .ok("never")
             ])
         ])
         let module = fixture.module(declaring: [.a])
@@ -304,7 +304,7 @@ struct AppNetModuleProfiledTests {
             (Self.policy(.refuse, allowance: AllowanceV3(transmissions: 7, rateLimitRetries: 0, challengeRecoveries: 0)), .invalidRequest),
             (Self.policy(.refuse, allowance: AllowanceV3(transmissions: 1, rateLimitRetries: 3, challengeRecoveries: 0)), .invalidRequest),
             (Self.policy(.refuse, allowance: AllowanceV3(transmissions: 1, rateLimitRetries: 0, challengeRecoveries: 2)), .invalidRequest),
-            (Self.policy(.refuse, allowance: AllowanceV3(transmissions: 0, rateLimitRetries: 0, challengeRecoveries: 0)), .budgetExhausted),
+            (Self.policy(.refuse, allowance: AllowanceV3(transmissions: 0, rateLimitRetries: 0, challengeRecoveries: 0)), .budgetExhausted)
         ]
         for (policy, expected) in cases {
             let response = try await module.fetch(
@@ -331,7 +331,7 @@ struct AppNetModuleProfiledTests {
     @Test func theOriginalFetchStillFollowsAnyRedirect() async throws {
         let fixture = Fixture(sites: 2, routes: [
             "a/start": .redirect(to: "https://{b}/there"),
-            "b/there": .ok("arrived"),
+            "b/there": .ok("arrived")
         ])
         let module = fixture.module(declaring: [])
 
@@ -417,7 +417,7 @@ struct AppNetModuleProfiledTests {
             "a/start": .redirect(to: "https://{a}/same"),
             "a/same": .ok("inside"),
             "a/out": .redirect(to: "https://{b}/other"),
-            "b/other": .ok("never"),
+            "b/other": .ok("never")
         ])
         let recorder = DownloadPolicyRecorder()
         let net = DownloadNetModule(
@@ -626,7 +626,7 @@ nonisolated private struct SilentRetryLogger: AppNetRetryLogging {
     nonisolated func log(_ event: AppNetRetryEvent) {}
 }
 
-nonisolated private final class FixtureProtocol: URLProtocol {
+nonisolated private class FixtureProtocol: URLProtocol {
     private final class WeakFixture {
         weak var value: Fixture?
         init(_ value: Fixture) { self.value = value }
@@ -662,8 +662,9 @@ nonisolated private final class FixtureProtocol: URLProtocol {
         if answer.status == 302, let location = answer.headers["Location"], let target = URL(string: location) {
             var next = URLRequest(url: target)
             next.allHTTPHeaderFields = request.allHTTPHeaderFields
+            // Like the system's HTTP stack, the 3xx is offered as a redirect and, when the delegate declines to
+            // follow it, it is the response: the client ignores what a followed redirect's protocol sends later.
             client?.urlProtocol(self, wasRedirectedTo: next, redirectResponse: response)
-            return
         }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: answer.body)
