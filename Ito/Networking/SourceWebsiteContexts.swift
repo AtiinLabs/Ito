@@ -72,6 +72,15 @@ final class SourceWebsiteContexts {
         retiredScopes.formUnion(scopes)
         retire(scopes: scopes)
     }
+
+    /// A publication that keeps `pluginID` installed replaces its runner: every store, coordinator and surface of the
+    /// source is revoked exactly as in `retire(pluginID:)` (old writer epochs stay dead), but the source may obtain a
+    /// fresh store afterwards, and an earlier removal's tombstone no longer applies to a reinstalled source.
+    func recycle(pluginID: String) {
+        retiredScopes = retiredScopes.filter { $0.sourceID != pluginID }
+        retire(scopes: Set(stores.keys.filter { $0.sourceID == pluginID }))
+    }
+
     private var retirements: [UUID: () -> Void] = [:]
     private var clearingCount = 0
     var isClearing: Bool { clearingCount > 0 }

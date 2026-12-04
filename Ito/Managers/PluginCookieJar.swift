@@ -30,26 +30,35 @@ nonisolated public final class PluginCookieJar: @unchecked Sendable {
         fileprivate let authorizationScope: UUID?
     }
 
-    /// Bind once, before constructing pages or sign-in drafts. Scope changes synchronously revoke writer epochs,
-    /// including HTTP generations, before the scope-change publisher returns to its caller.
+    /// Production binds at settings bootstrap, and a runtime rebuild (retry, restore) binds the same long-lived jar to
+    /// the new runtime's contexts: the old contexts' observation ends and every old writer epoch dies with it.
+    /// Scope changes synchronously revoke writer epochs, including HTTP generations, before the publisher returns.
     func bindAuthorization(to contexts: PluginNetworkContexts) {
         lock.lock()
-        if let authorizationContexts {
-            precondition(authorizationContexts === contexts)
+        if authorizationContexts === contexts {
             lock.unlock()
             return
         }
+        let previous = authorizationObservation
         authorizationContexts = contexts
         writeGeneration &+= 1
         writerGeneration &+= 1
-        authorizationObservation = contexts.scopeChanges.sink { [weak self] in self?.authorizationDidChange() }
+        authorizationObservation = contexts.scopeChanges.sink { [weak self, weak contexts] in
+            guard let self, let contexts else { return }
+            self.authorizationDidChange(from: contexts)
+        }
         lock.unlock()
+        previous?.cancel()
         writerChanges.send(())
     }
 
-    private func authorizationDidChange() {
-        lock.withLock { writeGeneration &+= 1 }
-        writerChanges.send(())
+    private func authorizationDidChange(from contexts: PluginNetworkContexts) {
+        let isCurrent = lock.withLock { () -> Bool in
+            guard authorizationContexts === contexts else { return false }
+            writeGeneration &+= 1
+            return true
+        }
+        if isCurrent { writerChanges.send(()) }
     }
 
     func captureWriterEpoch(pluginID: String) -> WriterEpoch {

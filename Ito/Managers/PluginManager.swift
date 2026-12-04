@@ -861,7 +861,11 @@ public class PluginManager: ObservableObject {
         for pluginID in retiringPluginIDs {
             derivedMaterialCache.retirePlugin(pluginID)
             verificationCoordinator.retirePlugin(pluginID)
-            websiteContexts.retire(pluginID: pluginID)
+            if newCache[pluginID] == nil {
+                websiteContexts.retire(pluginID: pluginID)
+            } else {
+                websiteContexts.recycle(pluginID: pluginID)
+            }
         }
         installedPlugins = newCache
 
