@@ -68,6 +68,9 @@ actor AppNetModule: NetModule {
     private let contexts: PluginNetworkContexts?
     private let admitContext: @Sendable (NetworkOperationContext) throws -> Void
     private let sleep: @Sendable (TimeInterval) async throws -> Void
+    /// Origins (`https://host[:port]`) of this source's declared site partitions, from the installed plugin's own
+    /// manifest, never from a request or a guest header. Empty means no redirect stays "within site".
+    private let declaredSites: Set<String>
 
     /// A rate-limited safe request is sent again at most this many times.
     static let maxRateLimitRetries = 2
@@ -77,7 +80,7 @@ actor AppNetModule: NetModule {
     /// meanwhile gets the challenge response as is: concurrent requests never stack challenge pages for the user.
     private var hostsSolvingChallenge: Set<String> = []
 
-    init(pluginID: String, cookieJar: PluginCookieJar, trust: PluginTrustStore, contexts: PluginNetworkContexts? = nil, cloudflare: CloudflareManager?) {
+    init(pluginID: String, cookieJar: PluginCookieJar, trust: PluginTrustStore, contexts: PluginNetworkContexts? = nil, declaredSites: Set<String> = [], cloudflare: CloudflareManager?) {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 60
@@ -91,6 +94,7 @@ actor AppNetModule: NetModule {
         self.contexts = contexts
         self.admitContext = { _ in }
         self.sleep = Self.taskSleep
+        self.declaredSites = declaredSites
     }
 
     init(
@@ -102,7 +106,8 @@ actor AppNetModule: NetModule {
         trust: PluginTrustStore? = nil,
         contexts: PluginNetworkContexts? = nil,
         admitContext: @escaping @Sendable (NetworkOperationContext) throws -> Void = { _ in },
-        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = AppNetModule.taskSleep
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = AppNetModule.taskSleep,
+        declaredSites: Set<String> = []
     ) {
         self.sessions = PluginSessionPool(configuration: Self.uncached(configuration), trust: trust)
         self.cloudflare = cloudflare
@@ -113,6 +118,7 @@ actor AppNetModule: NetModule {
         self.contexts = contexts
         self.admitContext = admitContext
         self.sleep = sleep
+        self.declaredSites = declaredSites
     }
 
     @Sendable nonisolated static func taskSleep(_ seconds: TimeInterval) async throws {
@@ -129,15 +135,18 @@ actor AppNetModule: NetModule {
     }
 
     func fetch(request: NetRequest, context: NetworkOperationContext) async throws -> NetResponse {
-        return try await fetchInternal(request: request, context: context, isRetry: false, rateLimitRetries: 0)
+        var usage = CallUsage()
+        return try await fetchInternal(request: request, context: context, isRetry: false, call: nil, usage: &usage).response
     }
 
     private func fetchInternal(
         request: NetRequest,
         context: NetworkOperationContext,
         isRetry: Bool,
-        rateLimitRetries: Int
-    ) async throws -> NetResponse {
+        rateLimitRetry: Bool = false,
+        call: ProfiledCall?,
+        usage: inout CallUsage
+    ) async throws -> FetchOutcome {
         try Task.checkCancellation()
         try admitContext(context)
         let authority = contexts.map { NetworkRequestAuthority(contexts: $0, context: context) }
@@ -191,6 +200,9 @@ actor AppNetModule: NetModule {
             },
             pluginID: pluginID,
             trust: trust,
+            redirectPolicy: call.map {
+                AppNetRedirectPolicy(mode: $0.redirect, maximumHops: Int($0.maxRedirects), sites: declaredSites)
+            },
             admission: {
                 try admitContext(context)
                 try authority?.check()
@@ -202,6 +214,8 @@ actor AppNetModule: NetModule {
         let wireRequest = urlRequest
         let method = request.method.uppercased()
         let refusesLateResult = ["GET", "HEAD", "OPTIONS"].contains(method)
+        usage.transmissions += 1
+        if rateLimitRetry { usage.rateLimitRetries += 1 }
         do {
             let transfer: @Sendable () async throws -> (Data, URLResponse) = {
                 try await sessions.withSession(for: pluginID) { session in
@@ -215,13 +229,18 @@ actor AppNetModule: NetModule {
                 (data, response) = try await transfer()
             }
         } catch {
+            usage.redirects = redirects.hops
             if Task.isCancelled { throw CancellationError() }
             if refusesLateResult, let refusal = redirects.policyError { throw refusal }
             if let trustError = redirects.trustError { throw trustError }
+            if redirects.wasRefused { throw AppNetRedirectRefused() }
             NetworkFailureDiagnostics.record(error, host: url.host, transport: "plugin")
             if (error as? URLError)?.code == .timedOut { throw ItoError.hostCallTimedOut(.net) }
             throw error
         }
+        usage.redirects = redirects.hops
+        // A redirect the policy refused ends the request even if the 3xx itself reached us.
+        if redirects.wasRefused { throw AppNetRedirectRefused() }
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
@@ -233,6 +252,11 @@ actor AppNetModule: NetModule {
         // ("Sorry, you have been blocked") also comes from Cloudflare with 403 and CF-Ray but
         // has no such header: no web view can solve it, so it goes back to the plugin as is.
         let statusCode = httpResponse.statusCode
+        // Recovery is bounded by the call's allowance; a v3 call never replays an unsafe request's body.
+        let challengeRecoveryAllowed = call.map {
+            refusesLateResult && usage.challengeRecoveries < Int($0.allowance.challengeRecoveries)
+                && usage.transmissions < Int($0.allowance.transmissions)
+        } ?? true
         if !isRetry {
             let isChallenge = httpResponse.allHeaderFields.contains { key, value in
                 String(describing: key).lowercased() == "cf-mitigated"
@@ -240,7 +264,7 @@ actor AppNetModule: NetModule {
             }
 
             let challengeHost = url.host ?? ""
-            if isChallenge, !hostsSolvingChallenge.contains(challengeHost) {
+            if isChallenge, challengeRecoveryAllowed, !hostsSolvingChallenge.contains(challengeHost) {
                 retryLogger.log(.challengeDetected)
                 try authority?.checkInteractive()
                 hostsSolvingChallenge.insert(challengeHost)
@@ -273,11 +297,13 @@ actor AppNetModule: NetModule {
                 retriedRequest.headers = retriedHeaders
 
                 retryLogger.log(.retryStarted)
-                let retriedResponse = try await fetchInternal(
-                    request: retriedRequest, context: context, isRetry: true, rateLimitRetries: rateLimitRetries
+                usage.challengeRecoveries += 1
+                let retried = try await fetchInternal(
+                    request: retriedRequest, context: context, isRetry: true, call: call, usage: &usage
                 )
+                let retriedResponse = retried.response
                 retryLogger.log(.retryCompleted(status: retriedResponse.status))
-                return retriedResponse
+                return retried
             }
         }
         // --------------------------------------
@@ -285,12 +311,14 @@ actor AppNetModule: NetModule {
         // A site that is rate limiting says how long to wait. A safe request is sent again after a short wait, so
         // a plugin reading many pages gets them all instead of a 429 it may take for the end of the list. The
         // retry is admitted again like any request.
-        if statusCode == 429, refusesLateResult, rateLimitRetries < Self.maxRateLimitRetries,
+        let rateLimitBudget = call.map { Int($0.allowance.rateLimitRetries) } ?? Self.maxRateLimitRetries
+        let transmissionsLeft = call.map { usage.transmissions < Int($0.allowance.transmissions) } ?? true
+        if statusCode == 429, refusesLateResult, usage.rateLimitRetries < rateLimitBudget, transmissionsLeft,
            let delay = Self.rateLimitDelay(httpResponse, now: Date()) {
             try await sleep(delay)
             try Task.checkCancellation()
             return try await fetchInternal(
-                request: request, context: context, isRetry: isRetry, rateLimitRetries: rateLimitRetries + 1
+                request: request, context: context, isRetry: isRetry, rateLimitRetry: true, call: call, usage: &usage
             )
         }
 
@@ -304,10 +332,10 @@ actor AppNetModule: NetModule {
             resHeaders["X-Used-User-Agent"] = sentUA
         }
 
-        return NetResponse(
-            status: Int32(statusCode),
-            headers: resHeaders,
-            body: [UInt8](data)
+        // The URL the transport reports for the response that arrived; never the requested URL.
+        return FetchOutcome(
+            response: NetResponse(status: Int32(statusCode), headers: resHeaders, body: [UInt8](data)),
+            finalURL: httpResponse.url?.absoluteString
         )
     }
 
@@ -384,6 +412,124 @@ actor AppNetModule: NetModule {
     }
 }
 
+/// One v3 call's constraints. Absent for the original `fetch`, which keeps its own behaviour.
+nonisolated private struct ProfiledCall: Sendable {
+    let redirect: RedirectModeV3
+    let maxRedirects: UInt8
+    let allowance: AllowanceV3
+}
+
+/// What one call has actually spent, across every attempt it made.
+nonisolated private struct CallUsage {
+    var transmissions = 0
+    var rateLimitRetries = 0
+    var challengeRecoveries = 0
+    /// Hops followed by the last attempt.
+    var redirects = 0
+
+    var meta: MetaV3 {
+        MetaV3(
+            transmissions: UInt8(clamping: transmissions),
+            rateLimitRetriesUsed: UInt8(clamping: rateLimitRetries),
+            challengeRecoveriesUsed: UInt8(clamping: challengeRecoveries),
+            redirects: UInt8(clamping: redirects),
+            queueWaitMs: 0
+        )
+    }
+}
+
+nonisolated private struct FetchOutcome {
+    let response: NetResponse
+    /// The URL of the response that arrived, as the transport reports it. Nil only if it reported none.
+    let finalURL: String?
+}
+
+/// How a v3 call's redirects are decided. `sites` are normalized origins, see `AppNetModule.siteOrigin(of:)`.
+nonisolated struct AppNetRedirectPolicy: Sendable {
+    let mode: RedirectModeV3
+    let maximumHops: Int
+    let sites: Set<String>
+}
+
+/// Thrown inside the transport when a redirect was refused by the call's redirect policy.
+nonisolated struct AppNetRedirectRefused: Error {}
+
+extension AppNetModule: ProfiledNetModule {
+    /// Origins the source's own manifest declares, in the form `declaredSites` takes. Nil, non-https or
+    /// credential-carrying URLs declare nothing.
+    nonisolated static func siteOrigins(declaredBy website: String?) -> Set<String> {
+        website.flatMap { URL(string: $0) }.flatMap { siteOrigin(of: $0) }.map { [$0] } ?? []
+    }
+
+    /// `https://host[:port]` with a lowercase host and the default port omitted; nil unless the URL is https
+    /// without user information.
+    nonisolated static func siteOrigin(of url: URL) -> String? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme?.lowercased() == "https",
+              let host = components.host?.lowercased(), !host.isEmpty,
+              components.user == nil, components.password == nil,
+              components.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+        return "https://\(host)" + (components.port == nil || components.port == 443 ? "" : ":\(components.port!)")
+    }
+
+    /// The failure a v3 request is refused with before anything is sent, if any. Profile fields need
+    /// `request_profile_v1` and pacing needs `pacing_v1`; neither is wired, so a field is never accepted and ignored.
+    nonisolated static func rejection(of request: NetRequestV3) -> NetFailureV3? {
+        let policy = request.policy
+        guard policy.fetchKind == .none, policy.initiator == nil, policy.referrerPolicy == .browserDefault,
+              policy.maxRedirects <= RequestPolicyV3.maximumRedirects,
+              policy.allowance.transmissions <= AllowanceV3.maximumTransmissions,
+              policy.allowance.rateLimitRetries <= AllowanceV3.maximumRateLimitRetries,
+              policy.allowance.challengeRecoveries <= AllowanceV3.maximumChallengeRecoveries,
+              let components = URLComponents(string: request.request.url),
+              let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              components.host?.isEmpty == false,
+              components.user == nil, components.password == nil,
+              URL(string: request.request.url) != nil else { return .invalidRequest }
+        if policy.pacing != nil { return .pacingUnavailable }
+        if policy.allowance.transmissions == 0 { return .budgetExhausted }
+        return nil
+    }
+
+    /// Policy refusals, cancellation and system path refusals stay native terminal errors; the wrapper carries
+    /// actual usage to the bridge without turning that authority into an ignorable guest response.
+    func fetch(request: NetRequestV3, context: NetworkOperationContext) async throws -> NetResponseV3 {
+        if let rejection = Self.rejection(of: request) { return .failed(rejection) }
+        let policy = request.policy
+        let call = ProfiledCall(redirect: policy.redirect, maxRedirects: policy.maxRedirects, allowance: policy.allowance)
+        var usage = CallUsage()
+        do {
+            let outcome = try await fetchInternal(
+                request: request.request, context: context, isRetry: false, call: call, usage: &usage
+            )
+            guard let finalURL = outcome.finalURL, !finalURL.isEmpty else {
+                return .failed(.network, meta: usage.meta)
+            }
+            return NetResponseV3(
+                status: outcome.response.status, headers: outcome.response.headers, body: outcome.response.body,
+                finalURL: finalURL, meta: usage.meta
+            )
+        } catch is AppNetRedirectRefused {
+            return .failed(.redirectRefused, meta: usage.meta)
+        } catch {
+            if error is CancellationError || error is HostNetworkPolicyOutcome {
+                throw ProfiledNetTransportError(underlying: error, meta: usage.meta)
+            }
+            if case ItoError.networkPolicy = error {
+                throw ProfiledNetTransportError(underlying: error, meta: usage.meta)
+            }
+            if let urlError = error as? URLError, urlError.networkUnavailableReason != nil {
+                // DownloadNetModule must see this system refusal to record the attempt's policy outcome.
+                throw ProfiledNetTransportError(underlying: error, meta: usage.meta)
+            }
+            if case ItoError.hostCallTimedOut = error {
+                return .failed(.timedOut, meta: usage.meta)
+            }
+            return .failed((error as? URLError)?.code == .timedOut ? .timedOut : .network, meta: usage.meta)
+        }
+    }
+}
+
 /// Follows a request's redirects with the right cookies: each redirect's Set-Cookie is kept for
 /// the URL that sent it, and the next request carries only the cookies stored for its own URL.
 /// The plugin's own Cookie header goes along only while the host stays the same.
@@ -395,7 +541,14 @@ nonisolated final class AppNetCookieRedirects: PluginTrustDelegate, @unchecked S
     private let admission: @Sendable () throws -> Void
     private let policyLock = NSLock()
     private var refusal: Error?
+    private var redirectsFollowed = 0
+    private var redirectWasRefused = false
+    private let redirectPolicy: AppNetRedirectPolicy?
     var policyError: Error? { policyLock.withLock { refusal } }
+    /// Hops this request followed.
+    var hops: Int { policyLock.withLock { redirectsFollowed } }
+    /// Whether the redirect policy refused a redirect.
+    var wasRefused: Bool { policyLock.withLock { redirectWasRefused } }
 
     init(
         originalHost: String?,
@@ -404,6 +557,7 @@ nonisolated final class AppNetCookieRedirects: PluginTrustDelegate, @unchecked S
         keep: @escaping @Sendable (HTTPURLResponse) -> Void,
         pluginID: String,
         trust: PluginTrustStore?,
+        redirectPolicy: AppNetRedirectPolicy? = nil,
         admission: @escaping @Sendable () throws -> Void = {}
     ) {
         self.originalHost = originalHost?.lowercased()
@@ -411,6 +565,7 @@ nonisolated final class AppNetCookieRedirects: PluginTrustDelegate, @unchecked S
         self.storedCookies = storedCookies
         self.keep = keep
         self.admission = admission
+        self.redirectPolicy = redirectPolicy
         super.init(pluginID: pluginID, trustStore: trust)
     }
 
@@ -428,6 +583,22 @@ nonisolated final class AppNetCookieRedirects: PluginTrustDelegate, @unchecked S
             return
         }
         keep(response)
+        if let policy = redirectPolicy {
+            if policy.mode == .refuse {
+                // The 3xx itself becomes the response; its Set-Cookie is kept with every final response.
+                completionHandler(nil)
+                return
+            }
+            guard let target = request.url, hops < policy.maximumHops,
+                  !(response.url?.scheme?.lowercased() == "https" && target.scheme?.lowercased() == "http"),
+                  Self.permits(target, policy: policy) else {
+                policyLock.withLock { redirectWasRefused = true }
+                completionHandler(nil)
+                task.cancel()
+                return
+            }
+            policyLock.withLock { redirectsFollowed += 1 }
+        }
         guard let url = request.url else {
             completionHandler(request)
             return
@@ -440,5 +611,21 @@ nonisolated final class AppNetCookieRedirects: PluginTrustDelegate, @unchecked S
         )
         redirected.setValue(header, forHTTPHeaderField: "Cookie")
         completionHandler(redirected)
+    }
+
+    /// Whether the policy lets a redirect go to `target`. Both following modes refuse user information and
+    /// anything but http(s); staying within the site also needs https and a declared origin.
+    private static func permits(_ target: URL, policy: AppNetRedirectPolicy) -> Bool {
+        guard let components = URLComponents(url: target, resolvingAgainstBaseURL: false),
+              let scheme = components.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              components.user == nil, components.password == nil else { return false }
+        switch policy.mode {
+        case .followAny:
+            return true
+        case .followWithinSite:
+            return AppNetModule.siteOrigin(of: target).map(policy.sites.contains) ?? false
+        case .refuse:
+            return false
+        }
     }
 }

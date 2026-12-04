@@ -163,7 +163,8 @@ struct PreparedApplicationDependencies {
                 siteDataClearer: SystemSiteDataClearer(
                     pluginCookies: pluginManager.pluginSettingsStore.cookies,
                     pluginTokens: pluginManager.pluginSettingsStore.tokens,
-                    websites: pluginManager.websiteContexts
+                    websites: pluginManager.websiteContexts,
+                    derivedMaterialCache: pluginManager.derivedMaterialCache
                 )
             ),
             tracking: tracking,

@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import GRDB
 import UIKit
+import ito_runner
 
 /// Where offline chapters live: `Application Support/OfflineChapters`, or inside the UI-test fixture root,
 /// as the database does. The directory is excluded from backup when the store prepares it.
@@ -65,7 +66,9 @@ struct DownloadStack {
                     trust: trust,
                     gate: gate,
                     recorder: recorder,
-                    userAgent: userAgent
+                    userAgent: userAgent,
+                    // The installed plugin's own manifest website, never anything the plugin sends at run time.
+                    declaredSites: AppNetModule.siteOrigins(declaredBy: pluginManager.installedPlugins[pluginID]?.info.url)
                 )
             },
             path: path,

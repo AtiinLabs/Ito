@@ -60,7 +60,7 @@ struct PluginCallError: LocalizedError, Equatable {
                 kind: .needsSettings,
                 message: String(localized: "The server or account settings changed, or are incomplete.")
             )
-        case .hostCallTimedOut(.net):
+        case .hostCallTimedOut(.net), .hostCallTimedOut(.protectedSource):
             // A watchdog timeout, not a server error the source reported and not a crash: the runner
             // stays usable, so this never asks for a reload.
             self.init(kind: .host, message: String(

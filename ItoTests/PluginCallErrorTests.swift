@@ -153,8 +153,10 @@ struct PluginCallErrorTests {
     @Test func aHostCallTimeoutIsATypedHostErrorNotACrashOrServerError() {
         let net = PluginCallError(.hostCallTimedOut(.net))
         let webview = PluginCallError(.hostCallTimedOut(.webview))
+        let protectedSource = PluginCallError(.hostCallTimedOut(.protectedSource))
 
         #expect(net == PluginCallError(kind: .host, message: "The source took too long to respond. Try again."))
+        #expect(protectedSource == net)
         #expect(webview == PluginCallError(
             kind: .host, message: "The source's web page took too long to respond. Try again."
         ))
