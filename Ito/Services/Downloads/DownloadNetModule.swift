@@ -140,7 +140,7 @@ nonisolated final class DownloadPolicyRecorder: @unchecked Sendable {
 /// downloads, and it refuses every later request after the first denial, so a plugin that swallows the
 /// error cannot keep fetching. The system's own refusal of a metered or Low Data Mode path is read from
 /// the URL error and recorded the same way.
-nonisolated final class DownloadNetModule: NetModule, ProfiledNetModule, Sendable {
+nonisolated final class DownloadNetModule: NetModule, ProfiledNetModule, ProfiledNetCapabilities, Sendable {
     private let inner: any NetModule
     private let gate: any DownloadAdmissionGate
     private let recorder: DownloadPolicyRecorder
@@ -158,16 +158,45 @@ nonisolated final class DownloadNetModule: NetModule, ProfiledNetModule, Sendabl
     /// The v3 transport goes through the same admission, recording and URL-error mapping as `fetch`, never
     /// straight to the inner transport.
     func fetch(request: NetRequestV3, context: NetworkOperationContext) async throws -> NetResponseV3 {
-        guard let profiled = inner as? any ProfiledNetModule else {
-            throw ItoError.hostModuleError(domain: "net", message: "ProfiledNetModule not provided")
-        }
+        let profiled = try profiledInner()
         return try await admitted(context: context) { try await profiled.fetch(request: request, context: context) }
     }
 
-    private func admitted<Response: Sendable>(
+    /// A batch is admitted once, before any request takes a place in a host queue; each result then goes through
+    /// the same recording and URL-error mapping as a single `fetch`. The inner transport enqueues in index order
+    /// and withdraws what is still waiting when this task is cancelled.
+    func fetchBatch(
+        requests: [NetRequestV3],
         context: NetworkOperationContext,
-        _ transfer: () async throws -> Response
-    ) async throws -> Response {
+        onResult: @escaping @Sendable (Int, Result<NetResponseV3, Error>) -> Void
+    ) async throws -> [Result<NetResponseV3, Error>] {
+        let profiled = try profiledInner()
+        try checkAdmission(context)
+        let results = try await profiled.fetchBatch(requests: requests, context: context) { index, result in
+            onResult(index, self.recorded(result))
+        }
+        return results.map { recorded($0) }
+    }
+
+    func beginInvocation(context: NetworkOperationContext) {
+        (inner as? any ProfiledNetModule)?.beginInvocation(context: context)
+    }
+
+    func finishInvocation(context: NetworkOperationContext) {
+        (inner as? any ProfiledNetModule)?.finishInvocation(context: context)
+    }
+
+    var supportsPacing: Bool { (inner as? any ProfiledNetCapabilities)?.supportsPacing ?? false }
+    var supportsRequestProfiles: Bool { (inner as? any ProfiledNetCapabilities)?.supportsRequestProfiles ?? false }
+
+    private func profiledInner() throws -> any ProfiledNetModule {
+        guard let profiled = inner as? any ProfiledNetModule else {
+            throw ItoError.hostModuleError(domain: "net", message: "ProfiledNetModule not provided")
+        }
+        return profiled
+    }
+
+    private func checkAdmission(_ context: NetworkOperationContext) throws {
         if let denial = recorder.firstDenial { throw denial }
         // A context stamped under an earlier policy revision never decides for the current one: the attempt
         // is queued again and rebuilds its contexts under the revision in force.
@@ -177,25 +206,46 @@ nonisolated final class DownloadNetModule: NetModule, ProfiledNetModule, Sendabl
         if case .wait(let wait) = gate.admission() {
             try recorder.deny(wait.policyOutcome)
         }
+    }
+
+    private func admitted<Response: Sendable>(
+        context: NetworkOperationContext,
+        _ transfer: () async throws -> Response
+    ) async throws -> Response {
+        try checkAdmission(context)
         do {
             return try await transfer()
-        } catch let error as ProfiledNetTransportError {
+        } catch {
+            throw recorded(error)
+        }
+    }
+
+    private func recorded(_ result: Result<NetResponseV3, Error>) -> Result<NetResponseV3, Error> {
+        if case .failure(let error) = result { return .failure(recorded(error)) }
+        return result
+    }
+
+    /// The error to throw for `error`: a policy or system path refusal is recorded (the first one wins) and
+    /// replaces it; anything else is unchanged.
+    private func recorded(_ error: any Error) -> any Error {
+        if let wrapped = error as? ProfiledNetTransportError {
             let outcome: HostNetworkPolicyOutcome?
-            if let urlError = error.underlying as? URLError {
+            if let urlError = wrapped.underlying as? URLError {
                 outcome = Self.denial(for: urlError)
-            } else if let policy = error.underlying as? HostNetworkPolicyOutcome {
+            } else if let policy = wrapped.underlying as? HostNetworkPolicyOutcome {
                 outcome = policy
-            } else if case ItoError.networkPolicy(let policy) = error.underlying {
+            } else if case ItoError.networkPolicy(let policy) = wrapped.underlying {
                 outcome = policy
             } else {
                 outcome = nil
             }
-            guard let outcome else { throw error }
-            throw ProfiledNetTransportError(underlying: recorder.record(outcome), meta: error.meta)
-        } catch let error as URLError {
-            guard let outcome = Self.denial(for: error) else { throw error }
-            try recorder.deny(outcome)
+            guard let outcome else { return error }
+            return ProfiledNetTransportError(underlying: recorder.record(outcome), meta: wrapped.meta)
         }
+        if let urlError = error as? URLError, let outcome = Self.denial(for: urlError) {
+            return recorder.record(outcome)
+        }
+        return error
     }
 
     /// The outcome the system reports for a path that bulk downloads wait out. Other URL errors keep
@@ -253,7 +303,8 @@ extension PluginRunnerHostModules {
         gate: any DownloadAdmissionGate,
         recorder: DownloadPolicyRecorder,
         userAgent: WebKitUserAgent,
-        declaredSites: Set<String> = []
+        declaredSites: Set<String> = [],
+        scheduler: HostRequestScheduler? = nil
     ) -> PluginRunnerHostModules {
         let transport = AppNetModule(
             configuration: .bulkDownload(allowingExpensiveAccess: gate.allowsExpensiveTransport),
@@ -267,7 +318,8 @@ extension PluginRunnerHostModules {
                 guard gate.isCurrent(context) else { try recorder.deny(.deferred(.policyChanged)) }
                 if case .wait(let reason) = gate.admission() { try recorder.deny(reason.policyOutcome) }
             },
-            declaredSites: declaredSites
+            declaredSites: declaredSites,
+            scheduler: scheduler
         )
         return PluginRunnerHostModules(
             net: DownloadNetModule(inner: transport, gate: gate, recorder: recorder),

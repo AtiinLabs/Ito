@@ -1,5 +1,5 @@
 {
-  "originHash" : "514a252612f225e8dd5f3f6973e90085b82b4ac156dfe672a207e42808d6c157",
+  "originHash" : "74bc9adeaf83f0dd78030cf8b59e3a43a5ff99155e5f6944ff2328d212c81ccb",
   "pins" : [
     {
       "identity" : "anilist-sdk",
@@ -22,7 +22,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AtiinLabs/ito-runner.git",
       "state" : {
-        "revision" : "719a25fa985fe7716bad066a5db9c76139fbb0b4"
+        "revision" : "cc0a025d97b8857edd99f020fc53c2921af8ba3c"
       }
     },
     {

@@ -87,25 +87,30 @@ final class SystemSiteDataClearer: SiteDataClearing {
     private let pluginTokens: PluginSecretStore?
     private let websites: SourceWebsiteContexts
     private let derivedMaterialCache: DerivedMaterialCache?
+    private let verification: SourceVerificationCoordinator?
     /// `pluginCookies` and `pluginTokens` hold the sources' sign-in cookies and the tokens they
     /// stored, cleared with the rest: sources need signing in again afterwards.
     init(
         pluginCookies: PluginCookieJar? = nil, pluginTokens: PluginSecretStore? = nil,
-        websites: SourceWebsiteContexts, derivedMaterialCache: DerivedMaterialCache? = nil
+        websites: SourceWebsiteContexts, derivedMaterialCache: DerivedMaterialCache? = nil,
+        verification: SourceVerificationCoordinator? = nil
     ) {
         self.pluginCookies = pluginCookies
         self.pluginTokens = pluginTokens
         self.websites = websites
         self.derivedMaterialCache = derivedMaterialCache
+        self.verification = verification
     }
 
     func clearSiteData() async throws {
         // Revoke in-memory protected leases before starting any asynchronous deletion.
         derivedMaterialCache?.beginClearing()
+        verification?.beginClearing()
         websites.beginClearing()
         defer {
             websites.endClearing()
             derivedMaterialCache?.endClearing()
+            verification?.endClearing()
         }
         await websites.clear()
         if let cookies = HTTPCookieStorage.shared.cookies {

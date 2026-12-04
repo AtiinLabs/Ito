@@ -4677,6 +4677,9 @@
     "Site Data Cleared" : {
 
     },
+    "Site verification" : {
+      "comment" : "VoiceOver label of the web page that completes a website's human-verification check."
+    },
     "Size is known after download." : {
       "comment" : "Download preview: the size of the chapters cannot be known before they are downloaded."
     },

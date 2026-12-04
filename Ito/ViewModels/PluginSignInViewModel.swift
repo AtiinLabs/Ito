@@ -21,21 +21,11 @@ nonisolated struct PluginSignInTarget: Identifiable, Equatable, Sendable {
     }
 
     /// Whether a cookie set while signing in belongs to this source's site: the site's host, a
-    /// subdomain of it, or a parent domain of it with at least two labels (as `www.` sites set).
-    /// A bare top-level domain such as `.com` never belongs to a site.
+    /// subdomain of it, or a parent domain of it that is not a public suffix (as `www.` sites set).
+    /// A bare top-level domain such as `.com`, a registry suffix such as `.co.uk` and a shared-hosting
+    /// suffix such as `github.io` never belong to a site.
     func owns(cookieDomain: String) -> Bool {
-        guard let host = Self.normalized(siteURL.host),
-              let domain = Self.normalized(cookieDomain.hasPrefix(".") ? String(cookieDomain.dropFirst()) : cookieDomain)
-        else { return false }
-        if domain == host || domain.hasSuffix("." + host) { return true }
-        return domain.contains(".") && host.hasSuffix("." + domain)
-    }
-
-    private static func normalized(_ host: String?) -> String? {
-        guard var host = host?.lowercased(), !host.isEmpty else { return nil }
-        if host.hasSuffix(".") { host.removeLast() }
-        if host.hasPrefix("www.") { host.removeFirst(4) }
-        return host.isEmpty ? nil : host
+        SiteCookieDomains.owns(cookieDomain: cookieDomain, siteHost: siteURL.host)
     }
 }
 
@@ -49,29 +39,45 @@ final class PluginSignInViewModel: ObservableObject {
 
     private let cookieJar: PluginCookieJar
     private let evictRunner: @MainActor (String) -> Void
+    private let writerEpoch: PluginCookieJar.WriterEpoch
+    private var isRetired = false
+
+    var isCurrentDraft: Bool { !isRetired && cookieJar.isCurrent(writerEpoch) }
+
+    func retire() { isRetired = true }
 
     init(target: PluginSignInTarget, cookieJar: PluginCookieJar, evictRunner: @escaping @MainActor (String) -> Void) {
         self.target = target
         self.cookieJar = cookieJar
+        self.writerEpoch = cookieJar.captureWriterEpoch(pluginID: target.pluginID)
         self.evictRunner = evictRunner
     }
 
     /// The source's stored cookies, so the sign-in page opens with the current session.
     func existingCookies() -> [HTTPCookie] {
-        cookieJar.cookies(pluginID: target.pluginID, for: target.siteURL)
+        guard isCurrentDraft else { return [] }
+        return cookieJar.cookies(pluginID: target.pluginID, for: target.siteURL)
     }
 
     /// Saves the site's cookies from the sign-in page. Returns false, with `errorMessage` set, when
     /// they couldn't be saved; the sheet then stays open.
     func finish(with cookies: [HTTPCookie]) -> Bool {
+        guard isCurrentDraft else {
+            errorMessage = Self.saveFailureMessage
+            return false
+        }
         let siteCookies = cookies.filter { target.owns(cookieDomain: $0.domain) }
         do {
-            try cookieJar.store(siteCookies, pluginID: target.pluginID)
+            guard try cookieJar.store(siteCookies, ifCurrent: writerEpoch) else {
+                errorMessage = Self.saveFailureMessage
+                return false
+            }
         } catch {
             errorMessage = Self.saveFailureMessage
             return false
         }
         errorMessage = nil
+        isRetired = true
         evictRunner(target.pluginID)
         return true
     }

@@ -77,6 +77,7 @@ extension PluginManager: BrowsePluginManaging {
     /// website cookies from the Keychain. Its plain settings stay, as they always have, so a
     /// reinstall keeps them. Trusted certificates are revoked earlier, by `revokeTrust(for:)`.
     func removeSecrets(for pluginID: String) {
+        websiteContexts.retire(pluginID: pluginID)
         do {
             try pluginSettingsStore.secrets.removeAll(pluginID: pluginID)
         } catch {

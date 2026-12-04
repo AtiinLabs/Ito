@@ -50,20 +50,38 @@ nonisolated struct PluginRunnerHostModules: Sendable {
     let net: any NetModule
     let webview: any WebviewModule
     let protectedSource: (any ProtectedSourceModule)?
+    let cookieQuery: (any CookieQueryModule)?
+    let verification: (any VerificationModule)?
 
     init(
         net: any NetModule,
         webview: any WebviewModule,
-        protectedSource: (any ProtectedSourceModule)? = nil
+        protectedSource: (any ProtectedSourceModule)? = nil,
+        cookieQuery: (any CookieQueryModule)? = nil,
+        verification: (any VerificationModule)? = nil
     ) {
         self.net = net
         self.webview = webview
         self.protectedSource = protectedSource
+        self.cookieQuery = cookieQuery
+        self.verification = verification
     }
 
-    func adding(protectedSource: any ProtectedSourceModule) -> PluginRunnerHostModules {
-        PluginRunnerHostModules(net: net, webview: webview, protectedSource: protectedSource)
+    func adding(_ protected: ProtectedHostModules) -> PluginRunnerHostModules {
+        PluginRunnerHostModules(
+            net: net, webview: webview,
+            protectedSource: protected.protectedSource, cookieQuery: protected.cookieQuery,
+            verification: protected.verification
+        )
     }
+}
+
+/// The protected-source modules of one runner. They share the runner's trust baseline, so a trust or
+/// publication change retires all of them together.
+nonisolated struct ProtectedHostModules: Sendable {
+    let protectedSource: AppProtectedSourceModule
+    let cookieQuery: AppCookieQueryModule
+    let verification: AppVerificationModule?
 }
 
 typealias DownloadRunnerLoader = @MainActor (
@@ -139,6 +157,7 @@ public class PluginManager: ObservableObject {
     private weak var completionCoordinator: PluginCompletionCoordinator?
     private let downloadRunnerLoader: DownloadRunnerLoader
     let derivedMaterialCache: DerivedMaterialCache
+    let verificationCoordinator: SourceVerificationCoordinator
     private let publicationMirror: PluginPublicationRevisionMirror
     /// Serializes plugin-directory changes and the scans that publish the installed plugins. See
     /// `PluginDirectoryGate`.
@@ -176,6 +195,7 @@ public class PluginManager: ObservableObject {
         supportedABI: ClosedRange<Int> = ItoRunner.supportedABIVersions,
         websiteContexts: SourceWebsiteContexts = SourceWebsiteContexts(),
         derivedMaterialCache: DerivedMaterialCache = DerivedMaterialCache(),
+        verificationCoordinator: SourceVerificationCoordinator = SourceVerificationCoordinator(),
         webKitUserAgent: WebKitUserAgent
     ) {
         self.pluginSettingsStore = pluginSettingsStore
@@ -183,6 +203,11 @@ public class PluginManager: ObservableObject {
         self.websiteContexts = websiteContexts
         self.webKitUserAgent = webKitUserAgent
         self.derivedMaterialCache = derivedMaterialCache
+        self.verificationCoordinator = verificationCoordinator
+        let cookieCoordinator: VerificationCookieCoordinatorProvider = { context, site in
+            try websiteContexts.cookieCoordinator(for: context, site: site, cookieJar: pluginSettingsStore.cookies)
+        }
+        let solver = WebKitTurnstileSolver(websites: websiteContexts, cookieCoordinator: cookieCoordinator)
         let publicationMirror = PluginPublicationRevisionMirror()
         self.publicationMirror = publicationMirror
         let cloudflare = CloudflareManager(websites: websiteContexts, userAgent: webKitUserAgent)
@@ -191,6 +216,7 @@ public class PluginManager: ObservableObject {
             try await Self.loadRunner(
                 pluginID: pluginID, pluginURL: pluginURL, settingsStore: settingsStore,
                 websites: websiteContexts, cloudflare: cloudflare, cache: derivedMaterialCache,
+                verification: verificationCoordinator, solver: solver,
                 publicationMirror: publicationMirror, publicationRevision: publicationMirror.current
             )
         }
@@ -199,6 +225,13 @@ public class PluginManager: ObservableObject {
         self.supportedABI = supportedABI
         self.packageReader = packageReader ?? { url in
             try await PluginPackageReading.readInBackground(at: url, supported: supportedABI)
+        }
+        cloudflare.configureCookieCoordinatorProvider { [weak self] context, site in
+            guard let self, let plugin = self.installedPlugins[context.sourceID],
+                  AppNetModule.siteOrigins(declaredBy: plugin.info.url).contains(site) else { return nil }
+            return try self.websiteContexts.cookieCoordinator(
+                for: context, site: site, cookieJar: self.pluginSettingsStore.cookies
+            )
         }
     }
 
@@ -366,12 +399,12 @@ public class PluginManager: ObservableObject {
         let trustGeneration = trust.transportGeneration(for: pluginId)
         let revision = authority.publicationRevision
         let runModules: PluginRunnerHostModules
-        if let protected = await Self.makeProtectedSourceModule(
+        if let protected = await Self.makeProtectedModules(
             pluginID: pluginId, pluginURL: pluginURL, websiteURL: plugin.info.url,
-            settingsStore: settingsStore, cache: derivedMaterialCache,
+            settingsStore: settingsStore, websites: websiteContexts, cache: derivedMaterialCache,
             publicationMirror: publicationMirror, publicationRevision: revision
         ) {
-            runModules = modules.adding(protectedSource: protected)
+            runModules = modules.adding(protected)
         } else {
             runModules = modules
         }
@@ -403,14 +436,17 @@ public class PluginManager: ObservableObject {
         websites: SourceWebsiteContexts,
         cloudflare: CloudflareManager,
         cache: DerivedMaterialCache,
+        verification: SourceVerificationCoordinator,
+        solver: any TurnstileSolving,
         publicationMirror: PluginPublicationRevisionMirror,
         publicationRevision: UInt64
     ) async throws -> ItoRunner {
         let package = try? await PluginPackageReading.readInBackground(at: pluginURL)
-        let protected = await makeProtectedSourceModule(
+        let protected = await makeProtectedModules(
             pluginID: pluginID, pluginURL: pluginURL, websiteURL: package?.manifest.info.url,
-            settingsStore: settingsStore, cache: cache,
-            publicationMirror: publicationMirror, publicationRevision: publicationRevision
+            settingsStore: settingsStore, websites: websites, cache: cache,
+            publicationMirror: publicationMirror, publicationRevision: publicationRevision,
+            verification: verification, solver: solver
         )
         return try await load(
             pluginID: pluginID,
@@ -426,38 +462,77 @@ public class PluginManager: ObservableObject {
                     declaredSites: AppNetModule.siteOrigins(declaredBy: package?.manifest.info.url),
                     cloudflare: cloudflare
                 ),
-                webview: AppWebviewModule(contexts: settingsStore.networkContexts, websites: websites),
-                protectedSource: protected
+                webview: AppWebviewModule(
+                    contexts: settingsStore.networkContexts, websites: websites,
+                    cookieJar: settingsStore.cookies,
+                    declaredSites: AppNetModule.siteOrigins(declaredBy: package?.manifest.info.url)
+                ),
+                protectedSource: protected?.protectedSource,
+                cookieQuery: protected?.cookieQuery,
+                verification: protected?.verification
             )
         }
     }
 
-    private static func makeProtectedSourceModule(
+    private static func makeProtectedModules(
         pluginID: String,
         pluginURL: URL,
         websiteURL: String?,
         settingsStore: PluginSettingsStore,
+        websites: SourceWebsiteContexts,
         cache: DerivedMaterialCache,
         publicationMirror: PluginPublicationRevisionMirror,
-        publicationRevision: UInt64
-    ) async -> AppProtectedSourceModule? {
+        publicationRevision: UInt64,
+        verification: SourceVerificationCoordinator? = nil,
+        solver: (any TurnstileSolving)? = nil
+    ) async -> ProtectedHostModules? {
         guard let websiteURL,
               let artifactIdentity = try? await PluginArtifactFingerprint.read(at: pluginURL) else { return nil }
         let trust = settingsStore.trust
         let trustGeneration = trust.transportGeneration(for: pluginID)
         guard publicationMirror.current == publicationRevision,
               trust.transportGeneration(for: pluginID) == trustGeneration else { return nil }
-        return AppProtectedSourceModule(
-            pluginID: pluginID,
-            artifactIdentity: artifactIdentity,
-            websiteURL: websiteURL,
-            trustGeneration: trustGeneration,
-            contexts: settingsStore.networkContexts,
-            trustIsCurrent: {
-                publicationMirror.current == publicationRevision
-                    && trust.transportGeneration(for: pluginID) == trustGeneration
-            },
-            cache: cache
+        let trustIsCurrent: @Sendable () -> Bool = {
+            publicationMirror.current == publicationRevision
+                && trust.transportGeneration(for: pluginID) == trustGeneration
+        }
+        let cookieCoordinator: VerificationCookieCoordinatorProvider = { context, site in
+            try websites.cookieCoordinator(for: context, site: site, cookieJar: settingsStore.cookies)
+        }
+        let verificationModule: AppVerificationModule?
+        if let verification, let solver {
+            verificationModule = AppVerificationModule(
+                pluginID: pluginID, artifactIdentity: artifactIdentity, websiteURL: websiteURL,
+                trustGeneration: trustGeneration, contexts: settingsStore.networkContexts,
+                trustIsCurrent: trustIsCurrent, coordinator: verification,
+                cookieCoordinator: cookieCoordinator, solver: solver,
+                hasActivePins: { try trust.hasActivePins(pluginID: pluginID) },
+                observeTrustChanges: { changed in
+                    trust.observeTrustChanges(pluginID: pluginID, onChange: changed).observation
+                }
+            )
+        } else {
+            verificationModule = nil
+        }
+        return ProtectedHostModules(
+            protectedSource: AppProtectedSourceModule(
+                pluginID: pluginID,
+                artifactIdentity: artifactIdentity,
+                websiteURL: websiteURL,
+                trustGeneration: trustGeneration,
+                contexts: settingsStore.networkContexts,
+                trustIsCurrent: trustIsCurrent,
+                cache: cache
+            ),
+            cookieQuery: AppCookieQueryModule(
+                pluginID: pluginID,
+                websiteURL: websiteURL,
+                cookieJar: settingsStore.cookies,
+                contexts: settingsStore.networkContexts,
+                trustIsCurrent: trustIsCurrent,
+                synchronize: { context in await websites.synchronizeCookies(for: context) }
+            ),
+            verification: verificationModule
         )
     }
 
@@ -536,6 +611,12 @@ public class PluginManager: ObservableObject {
         await runner.setWebviewModule(modules.webview)
         if let protectedSource = modules.protectedSource {
             await runner.setProtectedSourceModule(protectedSource)
+        }
+        if let cookieQuery = modules.cookieQuery {
+            await runner.setCookieQueryModule(cookieQuery)
+        }
+        if let verification = modules.verification {
+            await runner.setVerificationModule(verification)
         }
 
         AppLogger.plugin.debug("\("🔌 [PluginManager] Loading bundle for \(pluginID)")...")
@@ -779,6 +860,12 @@ public class PluginManager: ObservableObject {
         publicationMirror.store(installedPluginsPublicationRevision)
         for pluginID in retiringPluginIDs {
             derivedMaterialCache.retirePlugin(pluginID)
+            verificationCoordinator.retirePlugin(pluginID)
+            if newCache[pluginID] == nil {
+                websiteContexts.retire(pluginID: pluginID)
+            } else {
+                websiteContexts.recycle(pluginID: pluginID)
+            }
         }
         installedPlugins = newCache
 

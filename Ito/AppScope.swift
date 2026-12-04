@@ -164,7 +164,8 @@ struct PreparedApplicationDependencies {
                     pluginCookies: pluginManager.pluginSettingsStore.cookies,
                     pluginTokens: pluginManager.pluginSettingsStore.tokens,
                     websites: pluginManager.websiteContexts,
-                    derivedMaterialCache: pluginManager.derivedMaterialCache
+                    derivedMaterialCache: pluginManager.derivedMaterialCache,
+                    verification: pluginManager.verificationCoordinator
                 )
             ),
             tracking: tracking,
