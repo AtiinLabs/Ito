@@ -710,7 +710,7 @@
 			repositoryURL = "https://github.com/AtiinLabs/ito-runner.git";
 			requirement = {
 				kind = revision;
-				revision = c16653988e2c162edf4cd18939345b553fe33890;
+				revision = f366cd6eb2cb88de459c7610748a27c9a08b9bf4;
 			};
 		};
 		3D0A11E02FF2000000000003 /* XCRemoteSwiftPackageReference "anilist-sdk" */ = {
