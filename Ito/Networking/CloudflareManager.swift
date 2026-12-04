@@ -6,42 +6,107 @@ import ito_runner
 
 @MainActor
 final class CloudflareManager: NSObject, ObservableObject {
+    /// Builds the challenge that solves one site for its first waiter. Tests substitute a page that does not load.
+    typealias ChallengeFactory = @MainActor (
+        _ url: URL, _ authority: NetworkRequestAuthority,
+        _ completion: @escaping (Result<AppNetCloudflareResolution, Error>) -> Void
+    ) -> CloudflareChallenge
+
     /// The host's WebKit user agent. A clearance is bound to it, so every request that uses one sends it too.
     nonisolated let userAgent: WebKitUserAgent
-    private var challenges: [UUID: CloudflareChallenge] = [:]
-    private let websites: SourceWebsiteContexts
 
-    init(websites: SourceWebsiteContexts, userAgent: WebKitUserAgent) {
+    /// One site of one source and account being solved. Every request of that source that meets the same wall while
+    /// it is solved joins it instead of loading a second page.
+    private struct SolveKey: Hashable {
+        let scope: SourceWebsiteContexts.Scope
+        let host: String
+    }
+
+    private final class Solve {
+        var waiters: [UUID: CheckedContinuation<AppNetCloudflareResolution, Error>] = [:]
+        var challenge: CloudflareChallenge?
+    }
+
+    private var solves: [SolveKey: Solve] = [:] {
+        didSet { notifyWaiterCount() }
+    }
+    private let websites: SourceWebsiteContexts
+    private let makeChallenge: ChallengeFactory
+
+    init(websites: SourceWebsiteContexts, userAgent: WebKitUserAgent, makeChallenge: ChallengeFactory? = nil) {
         self.websites = websites
         self.userAgent = userAgent
+        self.makeChallenge = makeChallenge ?? { url, authority, completion in
+            CloudflareChallenge(url: url, authority: authority, websites: websites, userAgent: userAgent, completion: completion)
+        }
         super.init()
     }
 
+    /// Solves the site's challenge, or joins the solve already running for that site of this source and account. A
+    /// joined waiter gets the same resolution; cancelling it leaves the others and the page alone, and the page
+    /// ends when its last waiter is gone.
     func resolveChallenge(for url: URL, authority: NetworkRequestAuthority) async throws -> AppNetCloudflareResolution {
         try Task.checkCancellation()
         try authority.checkInteractive()
         guard !websites.isClearing else { throw CancellationError() }
+        let key = SolveKey(scope: .init(authority.context), host: (url.host ?? "").lowercased())
         let id = UUID()
         return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<AppNetCloudflareResolution, Error>) in
                 guard !Task.isCancelled else {
                     continuation.resume(throwing: CancellationError())
                     return
                 }
-                let challenge = CloudflareChallenge(url: url, authority: authority, websites: websites, userAgent: userAgent) { [weak self] result in
-                    self?.challenges[id] = nil
-                    continuation.resume(with: result)
+                if let running = solves[key] {
+                    running.waiters[id] = continuation
+                    notifyWaiterCount()
+                    return
                 }
-                challenges[id] = challenge
+                let solve = Solve()
+                solve.waiters[id] = continuation
+                solves[key] = solve
+                let challenge = makeChallenge(url, authority) { [weak self] result in
+                    self?.finish(solve, for: key, with: result)
+                }
+                solve.challenge = challenge
                 challenge.start()
             }
         } onCancel: {
-            Task { @MainActor [weak self] in self?.challenges[id]?.finish(.failure(CancellationError())) }
+            Task { @MainActor [weak self] in self?.leave(key, waiter: id) }
         }
+    }
+
+#if DEBUG
+    /// Test hook: called with the number of waiters across all running solves whenever it may have changed.
+    var onWaiterCountChange: ((Int) -> Void)?
+#endif
+
+    private func notifyWaiterCount() {
+#if DEBUG
+        onWaiterCountChange?(solves.values.reduce(0) { $0 + $1.waiters.count })
+#endif
+    }
+
+    private func finish(_ solve: Solve, for key: SolveKey, with result: Result<AppNetCloudflareResolution, Error>) {
+        if solves[key] === solve { solves[key] = nil }
+        let waiters = solve.waiters
+        solve.waiters.removeAll()
+        solve.challenge = nil
+        waiters.values.forEach { $0.resume(with: result) }
+        notifyWaiterCount()
+    }
+
+    private func leave(_ key: SolveKey, waiter id: UUID) {
+        guard let solve = solves[key], let continuation = solve.waiters.removeValue(forKey: id) else { return }
+        continuation.resume(throwing: CancellationError())
+        notifyWaiterCount()
+        guard solve.waiters.isEmpty else { return }
+        solves[key] = nil
+        solve.challenge?.finish(.failure(CancellationError()))
     }
 }
 
-/// Each waiter owns its own page, deadline and continuation. No late callback can settle a newer challenge.
+/// One page, deadline and completion per solve. No late callback can settle a newer challenge.
 @MainActor
 final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieStoreObserver {
     private let url: URL
@@ -58,8 +123,14 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
     private var retirement: UUID?
     private let presentsPage: Bool
     private let loadPage: @MainActor (WKWebView, URL) -> Void
+    /// The clearances the store held before the challenge began, by identity: nil until they are read. A clearance
+    /// from an earlier challenge passes a later one only for the site's old state, so only a clearance that is new
+    /// or changed since then satisfies this challenge.
+    private var priorClearances: [String: String]?
 #if DEBUG
     var onPolicyEvaluation: (() -> Void)?
+    /// Test hook: called after each look at the store's cookies, whether or not it resolved the challenge.
+    var onCookieInspection: (() -> Void)?
 #endif
 
     init(
@@ -117,7 +188,12 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
             do { try await Task.sleep(nanoseconds: 30_000_000_000) } catch { return }
             self?.finish(.failure(ItoError.hostCallTimedOut(.webview)))
         }
-        loadPage(page, url)
+        // The page loads only once the store's present clearances are known: whatever it earns after that is newer.
+        configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self, weak page] cookies in
+            guard let self, let page, self.webView === page, self.completion != nil else { return }
+            self.priorClearances = Self.clearanceValues(in: cookies)
+            self.loadPage(page, self.url)
+        }
     }
 
     nonisolated func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
@@ -126,17 +202,39 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { inspectCookies() }
 
     private func inspectCookies() {
-        guard completion != nil, let page = webView, let host = url.host?.lowercased() else { return }
+        guard completion != nil, let page = webView, let host = url.host?.lowercased(), let prior = priorClearances else { return }
         page.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self, weak page] cookies in
             guard let self, let page, self.webView === page, self.completion != nil else { return }
             let matching = cookies.filter { cookie in
                 let domain = cookie.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
                 return host == domain || host.hasSuffix("." + domain)
             }
-            guard matching.contains(where: { $0.name == "cf_clearance" }) else { return }
+#if DEBUG
+            defer { self.onCookieInspection?() }
+#endif
+            guard !Self.newClearances(in: matching, since: prior).isEmpty else { return }
             do { try self.authority.checkLiveSurface() } catch { self.finish(.failure(error)); return }
             self.resolve(cookies: matching, in: page)
         }
+    }
+
+    /// The value of every `cf_clearance` by its domain and path.
+    nonisolated static func clearanceValues(in cookies: [HTTPCookie]) -> [String: String] {
+        var values: [String: String] = [:]
+        for cookie in cookies where cookie.name == "cf_clearance" {
+            values[clearanceIdentity(cookie)] = cookie.value
+        }
+        return values
+    }
+
+    /// The clearances that were written after `prior` was read: absent from it, or with another value. An unchanged
+    /// clearance is the one an earlier challenge earned, and does not show that this challenge was passed.
+    nonisolated static func newClearances(in cookies: [HTTPCookie], since prior: [String: String]) -> [HTTPCookie] {
+        cookies.filter { $0.name == "cf_clearance" && prior[clearanceIdentity($0)] != $0.value }
+    }
+
+    private nonisolated static func clearanceIdentity(_ cookie: HTTPCookie) -> String {
+        "\(cookie.domain.lowercased())\u{1F}\(cookie.path)"
     }
 
     /// The clearance is bound to the user agent the challenge page sent: the host's WebKit user agent, which every
