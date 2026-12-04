@@ -22,7 +22,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AtiinLabs/ito-runner.git",
       "state" : {
-        "revision" : "f366cd6eb2cb88de459c7610748a27c9a08b9bf4"
+        "revision" : "719a25fa985fe7716bad066a5db9c76139fbb0b4"
       }
     },
     {
@@ -154,7 +154,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AtiinLabs/WasmKit.git",
       "state" : {
-        "revision" : "56edb8abd1fbb65dbc7f3a56893a1165fcbdc3b4"
+        "revision" : "708583e7cabc4650a92847911a8cf77081b79bf3"
       }
     },
     {
