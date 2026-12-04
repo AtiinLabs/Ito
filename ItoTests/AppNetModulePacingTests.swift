@@ -114,6 +114,7 @@ struct AppNetModulePacingTests {
         let context = makeTestNetworkContext()
 
         let batch = Task { try await module.fetchBatch(requests: requests, context: context, onResult: { _, _ in }) }
+        await fixture.waitUntilSent(1)
         await fixture.clock.advanceToNextSleeper()
         let results = try await batch.value.map { try $0.get() }
 
@@ -262,7 +263,7 @@ struct AppNetModulePacingTests {
         #expect(first["referer"] == fixture.url(.a, "/page"))
         #expect(first["sec-fetch-site"] == "same-origin")
         #expect(second["referer"] == fixture.url(.a, "/"))
-        #expect(second["sec-fetch-site"] == "same-site")
+        #expect(second["sec-fetch-site"] == "cross-site")
     }
 
     @Test func anInitiatorOutsideTheDeclaredSiteIsInvalid() async throws {

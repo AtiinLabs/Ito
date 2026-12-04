@@ -63,9 +63,27 @@ struct RequestProfileTests {
         let profile = Self.profile(.script, initiator: Self.page)
 
         #expect(Self.headers(profile, target: "https://site.example/a")["Sec-Fetch-Site"] == "same-origin")
-        #expect(Self.headers(profile, target: "https://cdn.site.example/a")["Sec-Fetch-Site"] == "same-site")
+        #expect(Self.headers(profile, target: "https://cdn.site.example/a")["Sec-Fetch-Site"] == "cross-site")
         #expect(Self.headers(profile, target: "https://other.example/a")["Sec-Fetch-Site"] == "cross-site")
         #expect(Self.headers(profile, target: "https://site.example:8443/a")["Sec-Fetch-Site"] == "same-site")
+        #expect(Self.headers(profile, target: "http://site.example/a")["Sec-Fetch-Site"] == "cross-site")
+    }
+
+    @Test(arguments: [FetchKindV3.script, .xhr, .image])
+    func anUnknownSubresourceInitiatorCannotEstablishASameOriginRelationship(_ kind: FetchKindV3) {
+        let result = Self.headers(Self.profile(kind), target: "https://site.example/asset")
+        #expect(result["Sec-Fetch-Site"] == "cross-site")
+    }
+
+    @Test(arguments: [
+        ("https://alice.github.io/page", "https://bob.github.io/asset"),
+        ("https://alice.pages.dev/page", "https://bob.pages.dev/asset"),
+        ("https://alice.k12.ak.us/page", "https://bob.k12.ak.us/asset"),
+        ("https://alice.example.co.uk/page", "https://bob.example.co.uk/asset")
+    ])
+    func distinctHostsNeverAcquireSameSiteTrustFromASharedSuffix(_ source: String, _ target: String) {
+        let profile = Self.profile(.script, initiator: URL(string: source)!)
+        #expect(Self.headers(profile, target: target)["Sec-Fetch-Site"] == "cross-site")
     }
 
     @Test func aPluginHeaderWinsUnderAnyCase() {

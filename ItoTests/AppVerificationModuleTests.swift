@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 import ito_runner
 @testable import Ito
@@ -18,7 +19,11 @@ final class FakeTurnstileSolver: TurnstileSolving {
     private var held: [CheckedContinuation<String, Error>] = []
     private var startWaiters: [CheckedContinuation<Void, Never>] = []
 
-    func solve(_ request: TurnstileSolveRequest, context: NetworkOperationContext) async throws -> String {
+    func solve(
+        _ request: TurnstileSolveRequest, context: NetworkOperationContext,
+        admission: @escaping @Sendable () throws -> Void
+    ) async throws -> String {
+        try admission()
         requests.append(request)
         let waiters = startWaiters
         startWaiters.removeAll()
@@ -66,11 +71,14 @@ struct AppVerificationModuleTests {
         let cookies: SourceCookieCoordinator
         let coordinator: SourceVerificationCoordinator
         let solver = FakeTurnstileSolver()
+        let websites = SourceWebsiteContexts()
         let trust = VerificationTrustFlag()
         let pins = VerificationTrustFlag(false)
+        let tlsKeychain: InMemoryPluginSecretKeychain
+        let tls: PluginTrustStore
         let module: AppVerificationModule
 
-        init() throws {
+        init(usesWebKitSolver: Bool = false, initialPinnedHost: String? = nil) throws {
             let now = AppVerificationModuleTests.now
             let jar = PluginCookieJar(keychain: keychain, now: { now })
             self.jar = jar
@@ -85,11 +93,27 @@ struct AppVerificationModuleTests {
                 now: { clock.now }, makeIdentifier: { String(format: "%032x", counter.next()) }
             )
             let trust = trust, pins = pins
+            let tlsKeychain = InMemoryPluginSecretKeychain()
+            self.tlsKeychain = tlsKeychain
+            let tls = PluginTrustStore(keychain: tlsKeychain)
+            self.tls = tls
+            if let initialPinnedHost {
+                try tls.trust(fingerprint: "AA11", host: initialPinnedHost, pluginID: "plugin.test")
+            }
+            let trustGeneration = tls.transportGeneration(for: "plugin.test")
+            let selectedSolver: any TurnstileSolving
+            if usesWebKitSolver {
+                selectedSolver = WebKitTurnstileSolver(websites: websites, cookieCoordinator: { _, _ in cookies })
+            } else {
+                selectedSolver = solver
+            }
             module = AppVerificationModule(
                 pluginID: "plugin.test", artifactIdentity: "artifact", websiteURL: AppVerificationModuleTests.site + "/home",
-                trustGeneration: UUID(), contexts: contexts.contexts, trustIsCurrent: { trust.value },
-                coordinator: coordinator, cookieCoordinator: { _, _ in cookies }, solver: solver,
-                hasActivePins: { pins.value }
+                trustGeneration: trustGeneration, contexts: contexts.contexts,
+                trustIsCurrent: { trust.value && tls.transportGeneration(for: "plugin.test") == trustGeneration },
+                coordinator: coordinator, cookieCoordinator: { _, _ in cookies }, solver: selectedSolver,
+                hasActivePins: { if pins.value { return true }; return try tls.hasActivePins(pluginID: "plugin.test") },
+                observeTrustChanges: { changed in tls.observeTrustChanges(pluginID: "plugin.test", onChange: changed).observation }
             )
         }
 
@@ -443,6 +467,128 @@ struct AppVerificationModuleTests {
         // The lease was not kept: another invocation may lead once the store reads again.
         fixture.store.readsFail = false
         _ = try await fixture.acquireLease(fixture.begin())
+    }
+
+    @Test func unreadablePinsNeverReachTheSolver() async throws {
+        let fixture = try Fixture()
+        let context = fixture.begin()
+        let lease = try await fixture.acquireLease(context)
+        fixture.tlsKeychain.failingStatus = errSecInteractionNotAllowed
+        await #expect(throws: ProtectedSourceError(code: .verificationUnavailablePinned)) { try await fixture.solve(lease, context) }
+        #expect(fixture.solver.requests.isEmpty)
+    }
+
+    @Test func aPinOnAnotherHostStillRefusesVerification() async throws {
+        let fixture = try Fixture(initialPinnedHost: "unrelated.example")
+        let context = fixture.begin()
+        let lease = try await fixture.acquireLease(context)
+        await #expect(throws: ProtectedSourceError(code: .verificationUnavailablePinned)) { try await fixture.solve(lease, context) }
+        #expect(fixture.solver.requests.isEmpty)
+    }
+
+    @Test func corruptPinStorageRefusesVerification() async throws {
+        let fixture = try Fixture()
+        let context = fixture.begin()
+        let lease = try await fixture.acquireLease(context)
+        #expect(fixture.tlsKeychain.setData(Data("corrupt".utf8), account: "plugin.test") == errSecSuccess)
+        await #expect(throws: ProtectedSourceError(code: .verificationUnavailablePinned)) { try await fixture.solve(lease, context) }
+        #expect(fixture.solver.requests.isEmpty)
+    }
+
+    @Test func trustRotationCancelsASolverAndRevokesItsLeaseImmediately() async throws {
+        let fixture = try Fixture()
+        let context = fixture.begin()
+        let lease = try await fixture.acquireLease(context)
+        fixture.solver.outcome = .held
+        let solving = Task { try await fixture.solve(lease, context) }
+        await fixture.solver.waitUntilSolving()
+        // Even a pin for a completely different host invalidates the captured trust generation.
+        try fixture.tls.trust(fingerprint: "AA11", host: "unrelated.example", pluginID: "plugin.test")
+        #expect(throws: ProtectedSourceError(code: .leaseStale)) {
+            try fixture.coordinator.lease(token: lease, context: context)
+        }
+        await #expect(throws: ProtectedSourceError(code: .staleContext)) { try await solving.value }
+        #expect(fixture.solver.cancelledSolves == 1)
+    }
+
+    @Test func scopeRotationCancelsAnActiveSolverButTransientBackgroundingDoesNot() async throws {
+        let fixture = try Fixture()
+        let context = fixture.begin()
+        let lease = try await fixture.acquireLease(context)
+        fixture.solver.outcome = .held
+        let solving = Task { try await fixture.solve(lease, context) }
+        await fixture.solver.waitUntilSolving()
+        fixture.contexts.contexts.policy.enterBackground()
+        fixture.contexts.path.set(.init(status: .unsatisfied))
+        #expect(try fixture.coordinator.lease(token: lease, context: context).token == lease)
+        fixture.contexts.contexts.replaceEpochs(["plugin.test": String(repeating: "b", count: 32)])
+        #expect(throws: ProtectedSourceError(code: .leaseStale)) {
+            try fixture.coordinator.lease(token: lease, context: context)
+        }
+        await #expect(throws: ProtectedSourceError(code: .staleContext)) { try await solving.value }
+        #expect(fixture.solver.cancelledSolves == 1)
+    }
+
+    @Test func authorityChangesDuringAcquireHydrationCannotLeaveALease() async throws {
+        for rotatesTrust in [false, true] {
+            let fixture = try Fixture()
+            let context = fixture.begin()
+            fixture.store.holdsReads = true
+            let acquiring = Task { try await fixture.acquireLease(context) }
+            await fixture.store.waitForHeldRead()
+            if rotatesTrust {
+                try fixture.tls.trust(fingerprint: "AA11", host: "other.example", pluginID: "plugin.test")
+            } else {
+                fixture.contexts.contexts.replaceEpochs(["plugin.test": String(repeating: "c", count: 32)])
+            }
+            #expect(!fixture.coordinator.isActive(context))
+            fixture.store.holdsReads = false
+            fixture.store.releaseReads()
+            await #expect(throws: ProtectedSourceError(code: .staleContext)) { try await acquiring.value }
+            #expect(fixture.solver.requests.isEmpty)
+        }
+    }
+
+    @Test func revocationDuringRealSolverHydrationStopsBeforeAnyPageLoads() async throws {
+        for rotatesTrust in [false, true] {
+            let fixture = try Fixture(usesWebKitSolver: true)
+            let context = fixture.begin()
+            let lease = try await fixture.acquireLease(context)
+            fixture.store.holdsReads = true
+            let solving = Task { try await fixture.solve(lease, context) }
+            await fixture.store.waitForHeldRead()
+            if rotatesTrust {
+                try fixture.tls.trust(fingerprint: "AA11", host: "other.example", pluginID: "plugin.test")
+            } else {
+                fixture.contexts.contexts.replaceEpochs(["plugin.test": String(repeating: "d", count: 32)])
+            }
+            #expect(throws: ProtectedSourceError(code: .leaseStale)) {
+                try fixture.coordinator.lease(token: lease, context: context)
+            }
+            fixture.store.holdsReads = false
+            fixture.store.releaseReads()
+            await #expect(throws: ProtectedSourceError(code: .staleContext)) { try await solving.value }
+        }
+    }
+
+    @Test func publicationRetirementCancelsAHeldRealSolverWithoutWaitingForCookies() async throws {
+        let fixture = try Fixture(usesWebKitSolver: true)
+        let context = fixture.begin()
+        let lease = try await fixture.acquireLease(context)
+        fixture.store.holdsReads = true
+        let solving = Task { try await fixture.solve(lease, context) }
+        await fixture.store.waitForHeldRead()
+
+        // Publication changes the mirror first, then revokes leases and retires the exact page store.
+        fixture.trust.value = false
+        fixture.coordinator.retirePlugin("plugin.test")
+        fixture.websites.retire(pluginID: "plugin.test")
+        await #expect(throws: CancellationError.self) { try await solving.value }
+        #expect(throws: ProtectedSourceError(code: .leaseStale)) {
+            try fixture.coordinator.lease(token: lease, context: context)
+        }
+        fixture.store.holdsReads = false
+        fixture.store.releaseReads()
     }
 }
 

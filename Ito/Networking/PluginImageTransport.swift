@@ -51,6 +51,7 @@ nonisolated final class PluginImageTransport: Sendable {
     private let sessions: PluginSessionPool
     private let trust: PluginTrustStore?
     private let userAgent: WebKitUserAgent
+    private let schedulers: HostRequestSchedulerRegistry
 
     private static let prohibitedHeaders: Set<String> = [
         "host",
@@ -70,7 +71,12 @@ nonisolated final class PluginImageTransport: Sendable {
         charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-.^_`|~"
     )
 
-    init(configuration: URLSessionConfiguration = .ephemeral, trust: PluginTrustStore? = nil, userAgent: WebKitUserAgent) {
+    init(
+        configuration: URLSessionConfiguration = .ephemeral,
+        trust: PluginTrustStore? = nil,
+        userAgent: WebKitUserAgent,
+        schedulers: HostRequestSchedulerRegistry = .shared
+    ) {
         let config: URLSessionConfiguration
         if let copied = configuration.copy() as? URLSessionConfiguration {
             config = copied
@@ -86,6 +92,7 @@ nonisolated final class PluginImageTransport: Sendable {
         self.sessions = PluginSessionPool(configuration: config, trust: trust)
         self.trust = trust
         self.userAgent = userAgent
+        self.schedulers = schedulers
     }
 
     struct NormalizedOrigin: Equatable, Hashable, CustomStringConvertible, Sendable {
@@ -196,6 +203,19 @@ nonisolated final class PluginImageTransport: Sendable {
         }
 
         let validatedHeaders = try Self.validateHeaders(headers)
+        // Direct image transfers share the plugin's host history with its runners and downloads. No
+        // image-specific rate is imposed: the scheduler's hard ceiling applies, with the contract's maximum
+        // queue-wait budget across the transfer and all its hops. Requests without a plugin stay unchanged.
+        let pacer = pluginID.map {
+            HostCallPacer(scheduler: schedulers.scheduler(for: $0), pacing: nil, maxQueueWaitMs: 60_000)
+        }
+        if let pacer, let ticket = pacer.enqueue(for: url) {
+            do { try await pacer.wait(for: ticket) } catch is HostQueueDeadline {
+                throw PluginImageTransportError.downloadFailed
+            }
+            try Task.checkCancellation()
+            try authority?.check()
+        }
 
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
@@ -209,14 +229,20 @@ nonisolated final class PluginImageTransport: Sendable {
             explicitHeaders: validatedHeaders,
             pluginID: pluginID,
             trust: trust,
-            authority: authority
+            authority: authority,
+            pacer: pacer,
+            userAgent: userAgent
         )
 
         do {
             let sessions = self.sessions
             let transfer: @Sendable () async throws -> (Data, URLResponse) = {
-                try await sessions.withSession(for: pluginID) { session in
-                    try await session.data(for: wireRequest, delegate: delegate)
+                try await withTaskCancellationHandler {
+                    try await sessions.withSession(for: pluginID) { session in
+                        try await session.data(for: wireRequest, delegate: delegate)
+                    }
+                } onCancel: {
+                    pacer?.cancelHop()
                 }
             }
             let data: Data
@@ -269,17 +295,23 @@ private final class RedirectDelegate: PluginTrustDelegate, @unchecked Sendable {
     private var _redirectError: Error?
     private var _policyRefusal: Error?
     private let authority: NetworkRequestAuthority?
+    private let pacer: HostCallPacer?
+    private let userAgent: WebKitUserAgent
 
     init(
         originalOrigin: PluginImageTransport.NormalizedOrigin,
         explicitHeaders: [String: String],
         pluginID: String?,
         trust: PluginTrustStore?,
-        authority: NetworkRequestAuthority? = nil
+        authority: NetworkRequestAuthority? = nil,
+        pacer: HostCallPacer?,
+        userAgent: WebKitUserAgent
     ) {
         self.originalOrigin = originalOrigin
         self.explicitHeaders = explicitHeaders
         self.authority = authority
+        self.pacer = pacer
+        self.userAgent = userAgent
         super.init(pluginID: pluginID, trustStore: trust)
     }
 
@@ -306,7 +338,7 @@ private final class RedirectDelegate: PluginTrustDelegate, @unchecked Sendable {
         task: URLSessionTask,
         willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest,
-        completionHandler: @escaping (URLRequest?) -> Void
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
         do {
             try authority?.check()
@@ -349,13 +381,40 @@ private final class RedirectDelegate: PluginTrustDelegate, @unchecked Sendable {
             return
         }
 
+        guard let pacer, let ticket = pacer.enqueueHop(for: newURL) else {
+            completionHandler(restoringExplicitHeaders(to: request))
+            return
+        }
+        Task { [self] in
+            do {
+                try await pacer.wait(for: ticket)
+                try authority?.check()
+                let redirected = try await userAgent.withUserAgent(restoringExplicitHeaders(to: request))
+                try authority?.check()
+                completionHandler(redirected)
+            } catch is HostQueueDeadline {
+                setRedirectError(PluginImageTransportError.downloadFailed)
+                completionHandler(nil)
+                task.cancel()
+            } catch {
+                recordPolicyRefusal(error)
+                completionHandler(nil)
+                task.cancel()
+            }
+        }
+    }
+
+    private func recordPolicyRefusal(_ error: any Error) {
+        lock.withLock { _policyRefusal = error }
+    }
+
+    private func restoringExplicitHeaders(to request: URLRequest) -> URLRequest {
         var redirectedRequest = request
         for (name, val) in explicitHeaders {
             if redirectedRequest.value(forHTTPHeaderField: name) == nil {
                 redirectedRequest.setValue(val, forHTTPHeaderField: name)
             }
         }
-
-        completionHandler(redirectedRequest)
+        return redirectedRequest
     }
 }

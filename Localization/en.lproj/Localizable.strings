@@ -2382,6 +2382,9 @@ Downloads queue: retry a failed or paused job */
 
 "Site Data Cleared" = "Site Data Cleared";
 
+/* VoiceOver label of the web page that completes a website's human-verification check. */
+"Site verification" = "Site verification";
+
 /* Download preview: the size of the chapters cannot be known before they are downloaded. */
 "Size is known after download." = "Size is known after download.";
 

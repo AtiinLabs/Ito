@@ -73,6 +73,32 @@ final class VerificationFixtureContexts: @unchecked Sendable {
     }
 }
 
+actor VerificationWaitRegistrationGate {
+    private var held: CheckedContinuation<Void, Never>?
+    private var arrival: CheckedContinuation<Void, Never>?
+    private var opened = false
+
+    func pause() async {
+        guard !opened else { return }
+        await withCheckedContinuation {
+            held = $0
+            arrival?.resume()
+            arrival = nil
+        }
+    }
+
+    func waitUntilHeld() async {
+        if held != nil { return }
+        await withCheckedContinuation { arrival = $0 }
+    }
+
+    func open() {
+        opened = true
+        held?.resume()
+        held = nil
+    }
+}
+
 struct SourceVerificationCoordinatorTests {
     private static let site = "https://source.example"
 
@@ -92,12 +118,12 @@ struct SourceVerificationCoordinatorTests {
             func next() -> Int { lock.withLock { value += 1; return value } }
         }
 
-        init() {
+        init(beforeWaitRegistration: (@Sendable () async -> Void)? = nil) {
             let clock = clock, sleeps = sleeps, counter = counter
             coordinator = SourceVerificationCoordinator(
                 now: { clock.now },
                 makeIdentifier: { String(format: "%032x", counter.next()) },
-                waitForDuration: { await sleeps.sleep($0) }
+                waitForDuration: { await sleeps.sleep($0) }, beforeWaitRegistration: beforeWaitRegistration
             )
         }
 
@@ -301,12 +327,13 @@ struct SourceVerificationCoordinatorTests {
         let waiting = fixture.follow(fixture.key(), follower)
         await fixture.sleeps.waitForRequests(1)
 
-        fixture.clock.advance(299)
+        fixture.clock.advance(300)
         await fixture.sleeps.release(0)
 
         await #expect(throws: ProtectedSourceError(code: .deadlineExceeded)) { try await waiting.value }
-        // The leader is untouched by its follower's timeout.
-        #expect(try fixture.coordinator.lease(token: String(format: "%032x", 1), context: leader).invocation == SourceVerificationCoordinator.invocation(leader))
+        #expect(throws: ProtectedSourceError(code: .leaseStale)) {
+            try fixture.coordinator.lease(token: String(format: "%032x", 1), context: leader)
+        }
     }
 
     @Test func scopesAreBoundedAtEightPerPlugin() async throws {
@@ -367,5 +394,52 @@ struct SourceVerificationCoordinatorTests {
             try await fixture.coordinator.acquire(fixture.key(), observed: nil, context: stranger, admission: { nil })
         }
         #expect(throws: ProtectedSourceError(code: .staleContext)) { try fixture.coordinator.status(fixture.key(), context: stranger) }
+    }
+
+    @Test func publicationAndReplacementBeforeWaitRegistrationCannotHideANewerGeneration() async throws {
+        let gate = VerificationWaitRegistrationGate()
+        let fixture = Fixture(beforeWaitRegistration: { await gate.pause() })
+        let leader = fixture.begin(), follower = fixture.begin(), replacement = fixture.begin()
+        let lease = try await fixture.lease(fixture.key(), leader)
+        let waiting = fixture.follow(fixture.key(), follower)
+        await gate.waitUntilHeld()
+        let generation = try fixture.coordinator.publish(lease, context: leader)
+        guard case .lease(let next) = try await fixture.coordinator.acquire(
+            fixture.key(), observed: generation, context: replacement, admission: { nil }
+        ) else { Issue.record("Expected a replacement lease"); return }
+        await gate.open()
+        #expect(try await waiting.value == .verified(generation: generation))
+        #expect(try fixture.coordinator.lease(token: next.token, context: replacement) == next)
+    }
+
+    @Test func releaseAndReplacementBeforeRegistrationJoinTheNewLeadersExactLease() async throws {
+        let gate = VerificationWaitRegistrationGate()
+        let fixture = Fixture(beforeWaitRegistration: { await gate.pause() })
+        let leader = fixture.begin(), follower = fixture.begin(), replacement = fixture.begin()
+        let lease = try await fixture.lease(fixture.key(), leader)
+        let waiting = fixture.follow(fixture.key(), follower)
+        await gate.waitUntilHeld()
+        try fixture.coordinator.release(lease, context: leader)
+        let next = try await fixture.lease(fixture.key(), replacement)
+        await gate.open()
+        await fixture.sleeps.waitForRequests(1)
+        let generation = try fixture.coordinator.publish(next, context: replacement)
+        #expect(try await waiting.value == .verified(generation: generation))
+        await fixture.sleeps.releaseAll()
+    }
+
+    @Test func aFollowerJoiningNearExpiryWakesAtTheLeadersExpiryNotItsOwnDeadline() async throws {
+        let fixture = Fixture()
+        let leader = fixture.begin(), follower = fixture.begin()
+        let lease = try await fixture.lease(fixture.key(), leader)
+        fixture.clock.advance(299)
+        let waiting = fixture.follow(fixture.key(), follower)
+        await fixture.sleeps.waitForRequests(1)
+        #expect(await fixture.sleeps.requested == [1])
+        fixture.clock.advance(1)
+        await fixture.sleeps.release(0)
+        guard case .lease(let next) = try await waiting.value else { Issue.record("Expired leader must hand over"); return }
+        #expect(next.token != lease.token)
+        #expect(next.invocation == SourceVerificationCoordinator.invocation(follower))
     }
 }

@@ -265,4 +265,71 @@ struct TurnstileVerificationPageTests {
             try await solve(html: "<script>window.location.href = 'https://elsewhere.invalid/'</script>")
         }
     }
+
+    @Test func theRealSolverRechecksAdmissionAfterHydrationBeforeStartingWebKit() async throws {
+        let contexts = VerificationFixtureContexts()
+        let context = contexts.context()
+        let store = ScriptedCookieStore()
+        store.holdsReads = true
+        let jar = PluginCookieJar(keychain: InMemoryPluginSecretKeychain())
+        let cookies = try #require(SourceCookieCoordinator(
+            pluginID: "plugin.test", site: "https://source.example", cookieJar: jar, store: store
+        ))
+        let solver = WebKitTurnstileSolver(websites: SourceWebsiteContexts(), cookieCoordinator: { _, _ in cookies })
+        let permitted = VerificationTrustFlag()
+        let request = TurnstileSolveRequest(
+            site: "https://source.example", challengeURL: Self.challengeURL, siteKey: "test-key", action: nil, cdata: nil
+        )
+        let solving = Task {
+            try await solver.solve(request, context: context, admission: {
+                if !permitted.value { throw ProtectedSourceError(code: .verificationUnavailablePinned) }
+            })
+        }
+        await store.waitForHeldRead()
+        permitted.value = false
+        store.holdsReads = false
+        store.releaseReads()
+        await #expect(throws: ProtectedSourceError(code: .verificationUnavailablePinned)) { try await solving.value }
+    }
+
+    @Test func everyWebKitNavigationRechecksItsLiveAuthority() async throws {
+        let counter = SourceVerificationCoordinatorCounter()
+        let request = TurnstileSolveRequest(
+            site: "https://source.example", challengeURL: Self.challengeURL, siteKey: "test-key", action: nil, cdata: nil
+        )
+        // Authority is valid when the page is created, but gone when WebKit asks to navigate its first document.
+        let driver = WebKitTurnstileDriver(
+            store: .nonPersistent(), request: request,
+            html: "<script>window.webkit.messageHandlers.itoTurnstile.postMessage({kind:'token',value:'must-not-arrive'})</script>",
+            admission: { if counter.next() > 1 { throw HostNetworkPolicyOutcome.hardUserBlocked } }
+        )
+        let session = TurnstileSolveSession(driver: driver)
+        driver.onAdmissionRefused = { [weak session] error in session?.abort(with: error) }
+        await #expect(throws: HostNetworkPolicyOutcome.hardUserBlocked) { try await session.solve() }
+        #expect(session.isFinished)
+    }
+
+    @Test func retiringTheStoreCancelsTheSolverWhileHydrationIsStillPending() async throws {
+        let contexts = VerificationFixtureContexts()
+        let context = contexts.context()
+        let websites = SourceWebsiteContexts()
+        let store = ScriptedCookieStore()
+        store.holdsReads = true
+        let jar = PluginCookieJar(keychain: InMemoryPluginSecretKeychain())
+        let cookies = try #require(SourceCookieCoordinator(
+            pluginID: context.sourceID, site: "https://source.example", cookieJar: jar, store: store
+        ))
+        let solver = WebKitTurnstileSolver(websites: websites, cookieCoordinator: { _, _ in cookies })
+        let request = TurnstileSolveRequest(
+            site: "https://source.example", challengeURL: Self.challengeURL, siteKey: "test-key", action: nil, cdata: nil
+        )
+        let solving = Task { try await solver.solve(request, context: context) }
+
+        await store.waitForHeldRead()
+        websites.retire(pluginID: context.sourceID)
+        await #expect(throws: CancellationError.self) { try await solving.value }
+        #expect(throws: ProtectedSourceError(code: .staleContext)) { try websites.store(for: context) }
+        store.holdsReads = false
+        store.releaseReads()
+    }
 }

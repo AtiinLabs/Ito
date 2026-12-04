@@ -62,6 +62,16 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
         }
     }
 
+    /// Whether any host of this plugin has a pin. Only a successfully read empty map proves absence; WebKit
+    /// callers must refuse both a pin and an unreadable or revoked trust state.
+    public func hasActivePins(pluginID: String) throws -> Bool {
+        guard !pluginID.isEmpty else { throw PluginTrustConfirmationError.invalidIdentity }
+        return try lock.withLock {
+            guard !allTrustBlocked, !blockedPlugins.contains(pluginID) else { throw PluginTrustConfirmationError.revoked }
+            return try !load(pluginID).isEmpty
+        }
+    }
+
     /// Trusts a fingerprint for this source and host, replacing any earlier certificate.
     public func trust(fingerprint: String, host: String, pluginID: String) throws {
         let changed = try lock.withLock {

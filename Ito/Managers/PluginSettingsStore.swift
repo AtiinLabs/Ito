@@ -133,6 +133,7 @@ nonisolated public final class PluginSettingsStore: ObservableObject, @unchecked
         let scopeObservation = PluginNetworkScopeObservation(contexts: contexts)
         networkContexts = contexts
         networkScopeObservation = scopeObservation
+        cookies.bindAuthorization(to: contexts)
         do {
             // Added and read in one writer section, so no rotation falls between the read and the observer.
             try dbPool.writeWithoutTransaction { db in

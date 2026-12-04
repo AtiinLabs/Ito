@@ -3,6 +3,38 @@ import UIKit
 import WebKit
 import ito_runner
 
+@MainActor
+private final class TurnstileHydrationWait {
+    private var continuation: CheckedContinuation<Bool, Error>?
+    private var task: Task<Void, Never>?
+    private var finished = false
+
+    func wait(for coordinator: SourceCookieCoordinator) async throws -> Bool {
+        guard !finished else { throw CancellationError() }
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            task = Task { [weak self] in
+                let hydrated = await coordinator.hydrate()
+                self?.finish(.success(hydrated))
+            }
+        }
+    }
+
+    func cancel() {
+        task?.cancel()
+        finish(.failure(CancellationError()))
+    }
+
+    private func finish(_ result: Result<Bool, Error>) {
+        guard !finished else { return }
+        finished = true
+        task = nil
+        let continuation = self.continuation
+        self.continuation = nil
+        continuation?.resume(with: result)
+    }
+}
+
 /// What a source asked the host to solve. Never logged: the site key and challenge URL identify the source's
 /// protection.
 nonisolated struct TurnstileSolveRequest: Sendable, Equatable, CustomDebugStringConvertible {
@@ -20,7 +52,10 @@ nonisolated struct TurnstileSolveRequest: Sendable, Equatable, CustomDebugString
 /// Solves one Turnstile widget and returns its token. The live implementation drives WebKit; tests inject their own.
 protocol TurnstileSolving: Sendable {
     @MainActor
-    func solve(_ request: TurnstileSolveRequest, context: NetworkOperationContext) async throws -> String
+    func solve(
+        _ request: TurnstileSolveRequest, context: NetworkOperationContext,
+        admission: @escaping @Sendable () throws -> Void
+    ) async throws -> String
 }
 
 // MARK: - Wrapper page
@@ -268,6 +303,7 @@ final class TurnstileSolveSession {
 @MainActor
 final class WebKitTurnstileDriver: NSObject, TurnstilePageDriver, WKNavigationDelegate {
     var onEvent: (@MainActor (TurnstilePageEvent) -> Void)?
+    var onAdmissionRefused: (@MainActor (Error) -> Void)?
 
     private let store: WKWebsiteDataStore
     private let challengeURL: URL
@@ -276,16 +312,22 @@ final class WebKitTurnstileDriver: NSObject, TurnstilePageDriver, WKNavigationDe
     private var presentation: PagePresentation?
     private var wrapperStarted = false
     private var isStopped = false
+    private let admission: @Sendable () throws -> Void
 
-    init(store: WKWebsiteDataStore, request: TurnstileSolveRequest, html: String? = nil) {
+    init(
+        store: WKWebsiteDataStore, request: TurnstileSolveRequest, html: String? = nil,
+        admission: @escaping @Sendable () throws -> Void = {}
+    ) {
         self.store = store
         challengeURL = request.challengeURL
         self.html = html ?? TurnstileWrapperPage.html(siteKey: request.siteKey, action: request.action, cdata: request.cdata)
+        self.admission = admission
         super.init()
     }
 
     func start() {
         guard webView == nil, !isStopped else { return }
+        guard checkAdmission() else { return }
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = store
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
@@ -312,6 +354,7 @@ final class WebKitTurnstileDriver: NSObject, TurnstilePageDriver, WKNavigationDe
 
     func present() -> Bool {
         guard let webView, !isStopped, presentation == nil, let host = challengeURL.host else { return false }
+        guard checkAdmission() else { return false }
         presentation = PagePresentation(
             webView: webView, origin: "\(challengeURL.scheme ?? "https")://\(host)", host: host,
             onClose: { [weak self] in self?.onEvent?(.dismissed) }
@@ -333,6 +376,18 @@ final class WebKitTurnstileDriver: NSObject, TurnstilePageDriver, WKNavigationDe
 
     // MARK: Page messages
 
+    private func checkAdmission(defersWhileBackgrounded: Bool = false) -> Bool {
+        do { try admission(); return true } catch {
+            if defersWhileBackgrounded, error as? HostNetworkPolicyOutcome == .foregroundPermissionRequired {
+                // A live surface survives backgrounding, but does not admit new navigations until foregrounded.
+                return false
+            }
+            onAdmissionRefused?(error)
+            stop()
+            return false
+        }
+    }
+
     fileprivate func receive(_ message: WKScriptMessage) {
         guard !isStopped, message.webView === webView, message.frameInfo.isMainFrame,
               let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
@@ -353,6 +408,7 @@ final class WebKitTurnstileDriver: NSObject, TurnstilePageDriver, WKNavigationDe
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
         guard self.webView === webView, !isStopped else { decisionHandler(.cancel); return }
+        guard checkAdmission(defersWhileBackgrounded: true) else { decisionHandler(.cancel); return }
         let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
         let decision = TurnstileNavigationPolicy.decide(
             target: navigationAction.request.url, isMainFrame: isMainFrame,
@@ -408,29 +464,56 @@ final class WebKitTurnstileDriver: NSObject, TurnstilePageDriver, WKNavigationDe
 /// coordinator.
 @MainActor
 final class WebKitTurnstileSolver: TurnstileSolving {
+    typealias DriverFactory = @MainActor (
+        WKWebsiteDataStore, TurnstileSolveRequest, @escaping @Sendable () throws -> Void
+    ) -> WebKitTurnstileDriver
     private let websites: SourceWebsiteContexts
     private let cookieCoordinator: VerificationCookieCoordinatorProvider
+    private let makeDriver: DriverFactory
 
     /// - Parameter cookieCoordinator: the cookie coordinator of one site partition of a source, as
     ///   `SourceWebsiteContexts.cookieCoordinator(for:site:cookieJar:)` returns it.
-    init(websites: SourceWebsiteContexts, cookieCoordinator: @escaping VerificationCookieCoordinatorProvider) {
+    init(
+        websites: SourceWebsiteContexts, cookieCoordinator: @escaping VerificationCookieCoordinatorProvider,
+        makeDriver: @escaping DriverFactory = { store, request, admission in
+            WebKitTurnstileDriver(store: store, request: request, admission: admission)
+        }
+    ) {
         self.websites = websites
         self.cookieCoordinator = cookieCoordinator
+        self.makeDriver = makeDriver
     }
 
-    func solve(_ request: TurnstileSolveRequest, context: NetworkOperationContext) async throws -> String {
+    func solve(
+        _ request: TurnstileSolveRequest, context: NetworkOperationContext,
+        admission: @escaping @Sendable () throws -> Void = {}
+    ) async throws -> String {
         try Task.checkCancellation()
+        try admission()
+        let dataStore = try websites.store(for: context)
         let coordinator = try cookieCoordinator(context, request.site)
-        guard await coordinator.hydrate() else {
-            try Task.checkCancellation()
-            throw ProtectedSourceError(code: .cookieStoreUnavailable)
+        let driver = makeDriver(dataStore, request, admission)
+        let session = TurnstileSolveSession(driver: driver)
+        driver.onAdmissionRefused = { [weak session] error in session?.abort(with: error) }
+        // Bind the exact store before hydration suspends. A retired/replaced store can never be reauthorized
+        // by looking up a fresh coordinator while the page still owns its predecessor.
+        let hydration = TurnstileHydrationWait()
+        let retirement = websites.observeRetirement(for: context, store: dataStore) {
+            session.abort(with: CancellationError())
+            hydration.cancel()
+        }
+        defer { if let retirement { websites.removeObserver(retirement) } }
+        guard retirement != nil else { throw CancellationError() }
+        let hydrated = try await withTaskCancellationHandler {
+            try await hydration.wait(for: coordinator)
+        } onCancel: {
+            Task { @MainActor in hydration.cancel() }
         }
         try Task.checkCancellation()
-        let driver = WebKitTurnstileDriver(store: try websites.store(for: context), request: request)
-        let session = TurnstileSolveSession(driver: driver)
-        // Clearing the source's data ends the page: it would otherwise keep a store that is being emptied.
-        let retirement = websites.observeRetirement { session.abort(with: CancellationError()) }
-        defer { if let retirement { websites.removeObserver(retirement) } }
+        guard !session.isFinished else { throw CancellationError() }
+        guard hydrated else { throw ProtectedSourceError(code: .cookieStoreUnavailable) }
+        // Cookie hydration suspends: source/account/trust may have changed while WebKit was answering.
+        try admission()
         return try await session.solve()
     }
 }

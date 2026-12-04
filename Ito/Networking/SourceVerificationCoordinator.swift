@@ -84,17 +84,20 @@ nonisolated final class SourceVerificationCoordinator: @unchecked Sendable {
     private let now: @Sendable () -> TimeInterval
     private let makeIdentifier: @Sendable () -> String
     private let waitForDuration: @Sendable (TimeInterval) async -> Void
+    private let beforeWaitRegistration: (@Sendable () async -> Void)?
 
     init(
         now: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
         makeIdentifier: @escaping @Sendable () -> String = SourceVerificationCoordinator.randomIdentifier,
         waitForDuration: @escaping @Sendable (TimeInterval) async -> Void = { duration in
             try? await Task.sleep(nanoseconds: UInt64(max(0, duration) * 1_000_000_000))
-        }
+        },
+        beforeWaitRegistration: (@Sendable () async -> Void)? = nil
     ) {
         self.now = now
         self.makeIdentifier = makeIdentifier
         self.waitForDuration = waitForDuration
+        self.beforeWaitRegistration = beforeWaitRegistration
     }
 
     var currentTime: TimeInterval { now() }
@@ -177,7 +180,9 @@ nonisolated final class SourceVerificationCoordinator: @unchecked Sendable {
             switch acquireStep(key, observed: observed, invocation: invocation, deadline: deadline, refusal: refusal) {
             case .access(let access): return access
             case .fail(let error): throw error
-            case .wait: try await awaitChange(of: key, invocation: invocation, deadline: deadline)
+            case .wait(let lease, let generation):
+                await beforeWaitRegistration?()
+                try await awaitChange(of: key, lease: lease, generation: generation, invocation: invocation, deadline: deadline)
             }
         }
     }
@@ -296,7 +301,7 @@ nonisolated final class SourceVerificationCoordinator: @unchecked Sendable {
     private enum Step {
         case access(Access)
         case fail(Error)
-        case wait
+        case wait(Lease, String?)
     }
 
     private func acquireStep(
@@ -321,7 +326,7 @@ nonisolated final class SourceVerificationCoordinator: @unchecked Sendable {
                 store(slot, for: key)
                 if lease.invocation == invocation { return .fail(ProtectedSourceError(code: .leaseReentrant)) }
                 guard time < deadline else { return .fail(ProtectedSourceError(code: .deadlineExceeded)) }
-                return .wait
+                return .wait(lease, slot.generation)
             }
             if let until = slot.cooldownUntil, until > time {
                 store(slot, for: key)
@@ -330,6 +335,7 @@ nonisolated final class SourceVerificationCoordinator: @unchecked Sendable {
                     retryAfterMilliseconds: UInt64(max(1, ((until - time) * 1_000).rounded(.up)))
                 ))
             }
+            guard time < deadline else { return .fail(ProtectedSourceError(code: .deadlineExceeded)) }
             guard makeRoom(for: key, now: time) else { return .fail(ProtectedSourceError(code: .capacityExceeded)) }
             slot.epoch &+= 1
             slot.cooldownUntil = nil
@@ -346,29 +352,34 @@ nonisolated final class SourceVerificationCoordinator: @unchecked Sendable {
         return step
     }
 
-    private func awaitChange(of key: Key, invocation: Invocation, deadline: TimeInterval) async throws {
+    private func awaitChange(of key: Key, lease: Lease, generation: String?, invocation: Invocation, deadline: TimeInterval) async throws {
         let waiterID = UUID()
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 lock.lock()
-                guard !Task.isCancelled, !clearing, now() < deadline, isActive(invocation),
-                      var slot = slots[key] else {
+                guard !Task.isCancelled, !clearing, isActive(invocation) else {
                     lock.unlock()
-                    continuation.resume(throwing: ProtectedSourceError(
-                        code: Task.isCancelled ? .cancelled : .staleContext
-                    ))
+                    continuation.resume(throwing: ProtectedSourceError(code: Task.isCancelled ? .cancelled : .staleContext))
                     return
                 }
-                guard slot.lease != nil else {
+                guard now() < deadline else {
+                    lock.unlock()
+                    continuation.resume(throwing: ProtectedSourceError(code: .deadlineExceeded))
+                    return
+                }
+                // Publication, release or replacement between inspection and registration means this waiter must
+                // inspect again, never join the replacement leader with an outdated observed generation.
+                guard var slot = slots[key], slot.lease == lease, slot.epoch == lease.epoch,
+                      slot.generation == generation, lease.expiresAt > now() else {
                     lock.unlock()
                     continuation.resume()
                     return
                 }
-                let duration = max(0, deadline - now())
+                let duration = max(0, min(deadline, lease.expiresAt) - now())
                 let timer = Task { [waitForDuration, weak self] in
                     await waitForDuration(duration)
                     guard !Task.isCancelled else { return }
-                    self?.cancelWaiter(key: key, waiterID: waiterID, cancelled: false)
+                    self?.wakeWaiter(key: key, waiterID: waiterID, deadline: deadline)
                 }
                 slot.waiters[waiterID] = Waiting(invocation: invocation, continuation: continuation, timer: timer)
                 slots[key] = slot
@@ -390,6 +401,21 @@ nonisolated final class SourceVerificationCoordinator: @unchecked Sendable {
         lock.unlock()
         waiter.timer?.cancel()
         waiter.continuation.resume(throwing: ProtectedSourceError(code: cancelled ? .cancelled : .deadlineExceeded))
+    }
+
+    private func wakeWaiter(key: Key, waiterID: UUID, deadline: TimeInterval) {
+        let waiter = lock.withLock { () -> Waiting? in
+            guard var slot = slots[key], let waiter = slot.waiters.removeValue(forKey: waiterID) else { return nil }
+            slots[key] = slot
+            return waiter
+        }
+        guard let waiter else { return }
+        if now() >= deadline {
+            waiter.continuation.resume(throwing: ProtectedSourceError(code: .deadlineExceeded))
+        } else {
+            // The leader's lease expired first: re-evaluate and elect its successor.
+            waiter.continuation.resume()
+        }
     }
 
     // MARK: Helpers (callers hold `lock`)

@@ -203,21 +203,76 @@ struct HostRequestSchedulerTests {
         #expect(try await tickets[10].granted().waitedMs == 1_000)
     }
 
-    @Test func aLooserRequestNeverLoosensAStricterOne() async throws {
+    @Test func anUnpacedRequestCannotLoosenAPreviouslyDispatchedPolicy() async throws {
         let (scheduler, clock, _) = makeScheduler()
         let strict = pacing(permits: 1, window: 1_000)
         _ = try await scheduler.enqueue(key: key, pacing: strict, maxWaitMs: nil).granted()
-        // The unpaced request goes at once, and its dispatch counts against the strict one behind it.
-        _ = try await scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil).granted()
-
-        let stricterAgain = scheduler.enqueue(key: key, pacing: strict, maxWaitMs: nil)
-        let looserBehind = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
-        // Strict FIFO: the looser request does not pass the stricter one ahead of it.
-        #expect(scheduler.waitingCount(for: key) == 2)
+        let unpaced = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        #expect(scheduler.waitingCount(for: key) == 1)
 
         #expect(await clock.advanceToNextSleeper() == 1_000)
-        #expect(try await stricterAgain.granted().waitedMs == 1_000)
-        #expect(try await looserBehind.granted().waitedMs == 1_000)
+        #expect(try await unpaced.granted().waitedMs == 1_000)
+        // The old policy has now aged out. Unpaced traffic does not renew it indefinitely.
+        let afterExpiry = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        #expect(try await afterExpiry.granted().waitedMs == 0)
+    }
+
+    @Test func overlappingPermitWindowPairsAreIntersectedWithoutCombiningTheirComponents() async throws {
+        let (scheduler, clock, _) = makeScheduler()
+        let short = pacing(permits: 1, window: 100)
+        let long = pacing(permits: 5, window: 1_000)
+        _ = try await scheduler.enqueue(key: key, pacing: short, maxWaitMs: nil).granted()
+        clock.advance(to: 100)
+        _ = try await scheduler.enqueue(key: key, pacing: long, maxWaitMs: nil).granted()
+        clock.advance(to: 200)
+        _ = try await scheduler.enqueue(key: key, pacing: short, maxWaitMs: nil).granted()
+
+        // Both 1/100 and 5/1000 apply, not 1/1000 (too strict) or 5/100 (too loose).
+        let fourth = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        #expect(await clock.advanceToNextSleeper() == 300)
+        #expect(try await fourth.granted().waitedMs == 100)
+        _ = try await scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil).granted()
+        let sixth = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        #expect(await clock.advanceToNextSleeper() == 1_000)
+        #expect(try await sixth.granted().waitedMs == 700)
+    }
+
+    @Test func cancellationDoesNotEraseAPreviouslyDispatchedPolicy() async throws {
+        let (scheduler, clock, _) = makeScheduler()
+        _ = try await scheduler.enqueue(key: key, pacing: pacing(permits: 1), maxWaitMs: nil).granted()
+        let cancelled = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        let next = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        cancelled.cancel()
+        await #expect(throws: CancellationError.self) { try await cancelled.granted() }
+
+        #expect(scheduler.waitingCount(for: key) == 1)
+        #expect(await clock.advanceToNextSleeper() == 1_000)
+        #expect(try await next.granted().waitedMs == 1_000)
+    }
+
+    @Test func anOutgoingGapAndItsSampledJitterAlsoBindAnUnpacedRequest() async throws {
+        let (scheduler, clock, jitter) = makeScheduler(jitter: [50])
+        _ = try await scheduler.enqueue(
+            key: key, pacing: pacing(window: 100, gap: 200, jitter: 50), maxWaitMs: nil).granted()
+        let unpaced = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        #expect(await clock.advanceToNextSleeper() == 250)
+        #expect(try await unpaced.granted().waitedMs == 250)
+        #expect(jitter.bounds == [50])
+    }
+
+    @Test func lateTimerDeliveryCannotGrantARequestPastItsActualQueueDeadline() async throws {
+        let (scheduler, clock, _) = makeScheduler()
+        _ = try await scheduler.enqueue(key: key, pacing: pacing(window: 100, gap: 100), maxWaitMs: nil).granted()
+        let late = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: 500)
+        await clock.waitForSleeper()
+        // Eligible at 100, but the timer is not serviced until 600, past the actual deadline of 500.
+        clock.advance(to: 600)
+        await #expect(throws: HostQueueDeadline(waitedMs: 600)) { try await late.granted() }
+        #expect(scheduler.waitingCount(for: key) == 0)
+
+        // The expired waiter spent no dispatch and therefore left no outgoing gap.
+        let following = scheduler.enqueue(key: key, pacing: pacing(window: 100, gap: 100), maxWaitMs: 0)
+        #expect(try await following.granted().waitedMs == 0)
     }
 
     @Test func requestsAreGrantedInTheOrderTheyJoined() async throws {
@@ -245,9 +300,11 @@ struct HostRequestSchedulerTests {
     }
 
     @Test func noJitterIsSampledWhenThereIsNone() async throws {
-        let (scheduler, _, jitter) = makeScheduler()
+        let (scheduler, clock, jitter) = makeScheduler()
         _ = try await scheduler.enqueue(key: key, pacing: pacing(gap: 10), maxWaitMs: nil).granted()
-        _ = try await scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil).granted()
+        let unpaced = scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil)
+        await clock.advanceToNextSleeper()
+        _ = try await unpaced.granted()
         #expect(jitter.bounds.isEmpty)
     }
 

@@ -177,11 +177,14 @@ final class SourceCookieCoordinator {
     private var tail: Task<Void, Never> = Task {}
     private var queuedSync: Task<BarrierResult, Never>?
     private var isObserving = false
+    private let writerEpoch: PluginCookieJar.WriterEpoch
+    private let authorizationScope: UUID?
 
     /// Nil unless `site` is an https origin without credentials.
     init?(
         pluginID: String, site: String, cookieJar: PluginCookieJar, store: any SourceCookieStore,
         now: @escaping @Sendable () -> Date = Date.init,
+        authorizationScope: UUID? = nil,
         onRetire: @escaping @MainActor (SourceCookieCoordinator) -> Void = { _ in }
     ) {
         guard let url = URL(string: site), let origin = AppNetModule.siteOrigin(of: url),
@@ -190,12 +193,23 @@ final class SourceCookieCoordinator {
         self.site = origin
         self.host = host
         self.jar = cookieJar
+        self.writerEpoch = cookieJar.captureWriterEpoch(pluginID: pluginID)
+        self.authorizationScope = authorizationScope
         self.store = store
         self.now = now
         self.onRetire = onRetire
     }
 
     // MARK: Lifecycle
+    var hasCurrentAuthority: Bool {
+        !isRetired && jar.isCurrent(writerEpoch)
+            && (authorizationScope.map { jar.authorizes(pluginID: pluginID, scope: $0) } ?? true)
+    }
+
+    private func validateWriter() -> Bool {
+        guard hasCurrentAuthority else { retire(); return false }
+        return true
+    }
 
     /// Ends every write of this coordinator, including those of a snapshot already being read. Idempotent.
     func retire() {
@@ -214,7 +228,7 @@ final class SourceCookieCoordinator {
     /// then mirrored or synchronized.
     @discardableResult
     func hydrate() async -> Bool {
-        guard !isRetired else { return false }
+        guard validateWriter() else { return false }
         return await enqueue { [self] in await performHydrate() }.value
     }
 
@@ -293,14 +307,14 @@ final class SourceCookieCoordinator {
     }
 
     private func storeDidChange() {
-        guard isHydrated, !isRetired else { return }
+        guard isHydrated, validateWriter() else { return }
         _ = scheduleSync()
     }
 
     // MARK: Hydration
 
     private func performHydrate() async -> Bool {
-        guard !isRetired else { return false }
+        guard validateWriter() else { return false }
         if !isObserving {
             isObserving = true
             store.observe { [weak self] in self?.storeDidChange() }
@@ -309,7 +323,6 @@ final class SourceCookieCoordinator {
             let result = await performSync()
             guard result.applied, result.persisted else { return false }
         }
-        let generation = jar.captureWriteGeneration()
         guard case let .available(records) = jar.records(pluginID: pluginID) else { return false }
         let date = now()
         var desired: [CookieIdentity: PluginCookieRecord] = [:]
@@ -320,7 +333,7 @@ final class SourceCookieCoordinator {
             guard let mirror = Self.restrictiveMirror(of: record, now: date) else { continue }
             if let known = baseline[identity], known.sameContent(as: Stamp(mirror)) { continue }
             await store.set(mirror)
-            guard !isRetired else { return false }
+            guard validateWriter() else { return false }
         }
         if isHydrated {
             for identity in baseline.keys
@@ -329,14 +342,11 @@ final class SourceCookieCoordinator {
                     .name: identity.name, .value: "", .domain: identity.domain, .path: identity.path
                 ]) else { continue }
                 await store.delete(gone)
-                guard !isRetired else { return false }
+                guard validateWriter() else { return false }
             }
         }
         guard let snapshot = await store.readAll() else { return false }
-        guard !isRetired, jar.captureWriteGeneration() == generation else {
-            retire()
-            return false
-        }
+        guard validateWriter() else { return false }
         var next: [CookieIdentity: Stamp] = [:]
         var unreconciled = false
         for cookie in snapshot {
@@ -375,12 +385,11 @@ final class SourceCookieCoordinator {
     // MARK: Reconciliation
 
     private func performSync() async -> BarrierResult {
-        guard isHydrated, !isRetired else { return BarrierResult(applied: false, persisted: false) }
-        let generation = jar.captureWriteGeneration()
+        guard isHydrated, validateWriter() else { return BarrierResult(applied: false, persisted: false) }
         guard let snapshot = await store.readAll() else {
             return BarrierResult(applied: false, persisted: false)
         }
-        guard !isRetired, isHydrated else { return BarrierResult(applied: false, persisted: false) }
+        guard validateWriter(), isHydrated else { return BarrierResult(applied: false, persisted: false) }
         let date = now()
         var current: [CookieIdentity: (cookie: HTTPCookie, stamp: Stamp)] = [:]
         for cookie in snapshot where !(cookie.expiresDate.map { $0 <= date } ?? false) {
@@ -405,7 +414,7 @@ final class SourceCookieCoordinator {
         var next = current.mapValues(\.stamp)
         if !toStore.isEmpty {
             do {
-                guard try jar.store(toStore, pluginID: pluginID, ifCurrent: generation) else {
+                guard try jar.store(toStore, ifCurrent: writerEpoch) else {
                     retire()
                     return BarrierResult(applied: false, persisted: false)
                 }
@@ -416,7 +425,7 @@ final class SourceCookieCoordinator {
         }
         if !toRemove.isEmpty {
             do {
-                guard try jar.remove(toRemove, pluginID: pluginID, ifCurrent: generation) else {
+                guard try jar.remove(toRemove, ifCurrent: writerEpoch) else {
                     retire()
                     return BarrierResult(applied: false, persisted: false)
                 }

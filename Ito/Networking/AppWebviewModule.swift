@@ -11,18 +11,26 @@ import ito_runner
 @MainActor final class AppWebviewModule: WebviewModule {
     private let contexts: PluginNetworkContexts?
     private let websites: SourceWebsiteContexts
+    private let cookieJar: PluginCookieJar?
+    private let declaredSites: Set<String>
     private var pages: [(operationID: UUID, page: WebviewManager)] = []
     private var unboundPage: WebviewManager?
 #if DEBUG
     var retainedPageCount: Int { pages.count }
 #endif
 
-    init(contexts: PluginNetworkContexts? = nil, websites: SourceWebsiteContexts) {
+    init(
+        contexts: PluginNetworkContexts? = nil, websites: SourceWebsiteContexts,
+        cookieJar: PluginCookieJar? = nil, declaredSites: Set<String> = []
+    ) {
         self.contexts = contexts
         self.websites = websites
+        self.cookieJar = cookieJar
+        self.declaredSites = declaredSites
     }
 
     private func page(for context: NetworkOperationContext) throws -> WebviewManager {
+        websites.retireStaleWriters()
         guard let contexts else {
             if let unboundPage { return unboundPage }
             let created = WebviewManager(websites: websites)
@@ -44,7 +52,9 @@ import ito_runner
             try entry.page.validate(authority)
             return entry.page
         }
-        let created = WebviewManager(authority: authority, websites: websites)
+        let created = WebviewManager(
+            authority: authority, websites: websites, cookieJar: cookieJar, declaredSites: declaredSites
+        )
         pages.append((context.operationID, created))
         return created
     }
@@ -92,7 +102,13 @@ class WebviewManager: NSObject, WKNavigationDelegate {
     private let authority: NetworkRequestAuthority?
     private let websites: SourceWebsiteContexts
     private var policyObservation: AnyCancellable?
-    var isIdle: Bool { pendingLoad == nil && pendingScripts.isEmpty }
+    private let cookieJar: PluginCookieJar?
+    private let declaredSites: Set<String>
+    private var cookieCoordinator: SourceCookieCoordinator?
+    /// Includes preparation: a superseded hydration must never start a later navigation.
+    private var loadPreparation: UUID?
+    private var activeCalls = 0
+    var isIdle: Bool { activeCalls == 0 && pendingLoad == nil && pendingScripts.isEmpty }
     private var retirement: UUID?
     private(set) var isRetired = false
 
@@ -108,6 +124,7 @@ class WebviewManager: NSObject, WKNavigationDelegate {
     }
 
     private func checkAdmission() throws {
+        websites.retireStaleWriters()
         guard !isRetired else { throw HostNetworkPolicyOutcome.sourceAuthorizationFailure }
         guard !websites.isClearing else { throw CancellationError() }
         try authority?.checkInteractive()
@@ -122,6 +139,8 @@ class WebviewManager: NSObject, WKNavigationDelegate {
     func retire(with error: Error) {
         guard !isRetired else { return }
         isRetired = true
+        loadPreparation = nil
+        flushCookiesOnDisposal()
         policyObservation?.cancel()
         policyObservation = nil
         if let retirement { websites.removeObserver(retirement) }
@@ -222,10 +241,14 @@ class WebviewManager: NSObject, WKNavigationDelegate {
         authority: NetworkRequestAuthority? = nil,
         websites: SourceWebsiteContexts,
         scriptEvaluator: ScriptEvaluator? = nil,
-        plainScriptDeadline: TimeInterval? = nil
+        plainScriptDeadline: TimeInterval? = nil,
+        cookieJar: PluginCookieJar? = nil,
+        declaredSites: Set<String> = []
     ) {
         self.authority = authority
         self.websites = websites
+        self.cookieJar = cookieJar
+        self.declaredSites = declaredSites
         self.pageLoadDeadline = pageLoadDeadline
         self.plainScriptDeadline = plainScriptDeadline ?? pageLoadDeadline
         self.isInteractive = isInteractive
@@ -257,14 +280,15 @@ class WebviewManager: NSObject, WKNavigationDelegate {
 
     isolated deinit {
         NotificationCenter.default.removeObserver(self)
+        if let retirement { websites.removeObserver(retirement) }
+        flushCookiesOnDisposal()
     }
 
     private func setupWebView() throws {
         if webView == nil {
             let config = WKWebViewConfiguration()
-            // A page owned by an operation uses its source's website data for the current scope; the unbound page
-            // keeps the app's default store.
-            config.websiteDataStore = try authority.map { try websites.store(for: $0.context) } ?? .default()
+            // Pages without an operation authority also use an isolated store, never native global cookies.
+            config.websiteDataStore = try authority.map { try websites.store(for: $0.context) } ?? .nonPersistent()
             let prefs = WKWebpagePreferences.hostWebView()
             prefs.allowsContentJavaScript = true
             config.defaultWebpagePreferences = prefs
@@ -282,6 +306,13 @@ class WebviewManager: NSObject, WKNavigationDelegate {
                 window.insertSubview(wv, at: 0)
             }
             self.webView = wv
+            if let authority {
+                if let retirement { websites.removeObserver(retirement) }
+                retirement = websites.observeRetirement(for: authority.context, store: config.websiteDataStore) { [weak self] in
+                    self?.retire(with: CancellationError())
+                }
+                guard !isRetired else { throw CancellationError() }
+            }
         }
     }
 
@@ -289,6 +320,8 @@ class WebviewManager: NSObject, WKNavigationDelegate {
     /// A newer load replaces this one (it fails with `URLError(.cancelled)`); cancelling the
     /// caller or passing the deadline stops the page and fails the load.
     func loadUrl(request: WebviewRequest) async throws -> WebviewResponse {
+        activeCalls += 1
+        defer { activeCalls -= 1 }
         try Task.checkCancellation()
         try checkAdmission()
         finishLoad(with: .failure(URLError(.cancelled)))
@@ -296,12 +329,19 @@ class WebviewManager: NSObject, WKNavigationDelegate {
         guard let url = URL(string: request.url) else {
             throw URLError(.badURL)
         }
+        let preparation = UUID()
+        loadPreparation = preparation
+        // Bind the surface to its exact store before hydration suspends.
         try setupWebView()
+        try await prepareCookies(for: url)
+        try Task.checkCancellation()
+        try checkAdmission()
+        guard loadPreparation == preparation else { throw URLError(.cancelled) }
         pageURL = url
 
         let id = UUID()
         let deadlineNanoseconds = UInt64(pageLoadDeadline * 1_000_000_000)
-        return try await withTaskCancellationHandler {
+        let response: WebviewResponse = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 let deadline = Task { [weak self] in
                     guard (try? await Task.sleep(nanoseconds: deadlineNanoseconds)) != nil else { return }
@@ -315,6 +355,8 @@ class WebviewManager: NSObject, WKNavigationDelegate {
                 self?.finishLoad(id, with: .failure(CancellationError()))
             }
         }
+        try await synchronizeCookies()
+        return response
     }
 
     /// Resolves the pending load, if it is `id` (or any load when `id` is nil). A failed load
@@ -337,6 +379,8 @@ class WebviewManager: NSObject, WKNavigationDelegate {
     /// lifecycle change that ends one always finds it; whichever arrives first removes it, and every later
     /// callback for it is ignored. Only an async script can authorize a page presentation (see `showPage`).
     func executeJs(script: String) async throws -> String {
+        activeCalls += 1
+        defer { activeCalls -= 1 }
         try Task.checkCancellation()
         try checkAdmission()
         let kind: ScriptKind = script.hasPrefix(WebviewManager.asyncScriptMarker) ? .waitingAsync : .plain
@@ -344,7 +388,7 @@ class WebviewManager: NSObject, WKNavigationDelegate {
             throw URLError(.badURL)
         }
         let id = UUID()
-        return try await withTaskCancellationHandler {
+        let value: String = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
                 guard !Task.isCancelled else { continuation.resume(throwing: CancellationError()); return }
                 pendingScripts[id] = PendingScript(
@@ -358,6 +402,43 @@ class WebviewManager: NSObject, WKNavigationDelegate {
             }
         } onCancel: {
             Task { @MainActor [weak self] in self?.finishScript(id, with: .failure(CancellationError())) }
+        }
+        try await synchronizeCookies()
+        return value
+    }
+
+    /// Only the host-declared partition can import jar cookies. A plugin-selected URL cannot mint a partition.
+    func prepareCookies(for url: URL) async throws {
+        guard let authority, let cookieJar,
+              let site = AppNetModule.siteOrigin(of: url), declaredSites.contains(site) else { return }
+        try checkAdmission()
+        let coordinator = try websites.cookieCoordinator(for: authority.context, site: site, cookieJar: cookieJar)
+        guard await coordinator.hydrate() else { throw ProtectedSourceError(code: .cookieStoreUnavailable) }
+        try Task.checkCancellation()
+        try checkAdmission()
+        cookieCoordinator = coordinator
+    }
+
+    /// Results do not outrun WebKit's cookie writes. Admission is rechecked after the asynchronous barrier.
+    private func synchronizeCookies() async throws {
+        guard let cookieCoordinator else { return }
+        let result = await cookieCoordinator.barrier()
+        try Task.checkCancellation()
+        try checkAdmission()
+        guard result.applied, result.persisted else {
+            throw ProtectedSourceError(code: .cookieStoreUnavailable)
+        }
+    }
+
+    /// Disposal cannot suspend or delay cancellation. The source-owned coordinator outlives this page; a final
+    /// best-effort snapshot catches writes after its last script result without retiring other pages' writers.
+    private func flushCookiesOnDisposal() {
+        guard let coordinator = cookieCoordinator else { return }
+        cookieCoordinator = nil
+        let authority = authority
+        Task { @MainActor in
+            do { try authority?.checkLiveSurface() } catch { return }
+            _ = await coordinator.barrier()
         }
     }
 

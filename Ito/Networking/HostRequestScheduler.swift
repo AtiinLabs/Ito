@@ -111,7 +111,7 @@ nonisolated final class HostTicket: @unchecked Sendable {
 /// - Strict FIFO per `HostKey`. A request is never dispatched before the one ahead of it, so a request with
 ///   looser limits cannot loosen the limits of another, and a stricter one holds everything behind it.
 /// - One dispatch history per host. Every request is checked against all of it, under the host's hard ceiling
-///   of ten dispatches per second and the request's own pacing.
+///   of ten dispatches per second and every still-applicable policy previously dispatched on that host.
 /// - One timer per host queue, armed for the next moment anything can change and rearmed whenever the queue
 ///   changes. There is no polling.
 /// - A request that would wait past its queue-wait budget fails with `HostQueueDeadline`.
@@ -133,11 +133,22 @@ nonisolated final class HostRequestScheduler: @unchecked Sendable {
         let gapMs: Int64
     }
 
+    /// Keep permit/window pairs intact: e.g. 1/100ms and 5/1000ms are two independent constraints.
+    private struct WindowLimit: Hashable {
+        let permits: Int
+        let milliseconds: Int64
+    }
+
     private struct Queue {
         var waiters: [Waiter] = []
         /// Dispatch times, ascending, no older than the retention.
         var dispatches: [Int64] = []
         var lastDispatchMs: Int64?
+        /// Each dispatched policy remains applicable until its last dispatch leaves its window. Only a
+        /// dispatch carrying that policy renews it; unpaced traffic cannot replace or prolong it.
+        var windowExpiries: [WindowLimit: Int64] = [:]
+        /// The sampled outgoing minimum-gap fence survives even when the next request has no policy.
+        var gapNotBeforeMs: Int64 = 0
         var timer: Task<Void, Never>?
         var timerWakeMs: Int64?
         var timerGeneration: UInt64 = 0
@@ -243,18 +254,24 @@ nonisolated final class HostRequestScheduler: @unchecked Sendable {
         } else {
             queue.dispatches.removeAll()
         }
+        queue.windowExpiries = queue.windowExpiries.filter { $0.value > now }
 
         var wake: Int64?
         while let head = queue.waiters.first {
-            let earliest = Self.earliestDispatch(of: head, history: queue.dispatches, last: queue.lastDispatchMs)
-            if earliest > head.deadlineMs {
-                // Known exactly: only this queue's own dispatches move the history, and the head is next.
+            let earliest = Self.earliestDispatch(of: head, queue: queue)
+            if now > head.deadlineMs || earliest > head.deadlineMs {
+                // Actual elapsed time decides the deadline, including when the timer was delivered late.
                 queue.waiters.removeFirst()
                 outcomes.append(.failed(head.ticket, HostQueueDeadline(waitedMs: max(0, now - head.enqueuedMs))))
             } else if earliest <= now {
                 queue.waiters.removeFirst()
                 queue.dispatches.append(now)
                 queue.lastDispatchMs = now
+                if let pacing = head.pacing {
+                    let limit = WindowLimit(permits: pacing.permits, milliseconds: pacing.windowMs)
+                    queue.windowExpiries[limit] = now + pacing.windowMs
+                }
+                queue.gapNotBeforeMs = max(queue.gapNotBeforeMs, now + head.gapMs)
                 outcomes.append(.granted(head.ticket, HostGrant(waitedMs: max(0, now - head.enqueuedMs))))
             } else {
                 wake = earliest
@@ -294,15 +311,22 @@ nonisolated final class HostRequestScheduler: @unchecked Sendable {
     }
 
     /// The first moment `waiter` may go: after every limit it is bound by, against the host's whole history.
-    private static func earliestDispatch(of waiter: Waiter, history: [Int64], last: Int64?) -> Int64 {
-        var earliest = waiter.enqueuedMs
+    private static func earliestDispatch(of waiter: Waiter, queue: Queue) -> Int64 {
+        let history = queue.dispatches
+        var earliest = max(waiter.enqueuedMs, queue.gapNotBeforeMs)
         if history.count >= hardCeilingPermits {
             earliest = max(earliest, history[history.count - hardCeilingPermits] + hardCeilingWindowMs)
+        }
+        // Intersect every active pair against the same history. A constraint ceases to matter when its
+        // issuing dispatch ages out, even if unrelated traffic has continued in the meantime.
+        for (limit, expiry) in queue.windowExpiries where history.count >= limit.permits {
+            let allowed = history[history.count - limit.permits] + limit.milliseconds
+            earliest = max(earliest, min(expiry, allowed))
         }
         if let pacing = waiter.pacing, history.count >= pacing.permits {
             earliest = max(earliest, history[history.count - pacing.permits] + pacing.windowMs)
         }
-        if waiter.gapMs > 0, let last {
+        if waiter.gapMs > 0, let last = queue.lastDispatchMs {
             earliest = max(earliest, last + waiter.gapMs)
         }
         return earliest

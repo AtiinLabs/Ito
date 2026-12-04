@@ -71,10 +71,10 @@ nonisolated struct RequestProfile: Equatable, Sendable {
 
     // MARK: Derived values
 
-    /// `none` for a navigation without a page, otherwise how the target relates to the initiator. A request
-    /// without an initiator that is not a navigation is the source's own.
+    /// Only a navigation without a page is `none`. An unknown subresource initiator cannot establish
+    /// a same-origin or same-site relationship.
     private func fetchSite(of target: URL) -> String {
-        guard let initiator else { return kind == .document ? "none" : "same-origin" }
+        guard let initiator else { return kind == .document ? "none" : "cross-site" }
         if Self.origin(of: initiator) == Self.origin(of: target) { return "same-origin" }
         return Self.sameSite(initiator, target) ? "same-site" : "cross-site"
     }
@@ -111,21 +111,11 @@ nonisolated struct RequestProfile: Equatable, Sendable {
         return "\(scheme)://\(host):\(port)"
     }
 
-    /// Whether two URLs share a scheme and a registrable domain. Without a public-suffix list the registrable
-    /// domain is the last two labels, or the last three under a country code's generic second level
-    /// (`example.co.uk`).
+    /// Without a public-suffix list, only an exact hostname and scheme match establishes same-site.
+    /// Ports may differ; different hosts are conservatively cross-site, including sibling subdomains.
     private static func sameSite(_ lhs: URL, _ rhs: URL) -> Bool {
         guard lhs.scheme?.lowercased() == rhs.scheme?.lowercased(),
               let left = lhs.host?.lowercased(), let right = rhs.host?.lowercased() else { return false }
-        return registrableDomain(left) == registrableDomain(right)
-    }
-
-    private static let genericSecondLevels: Set<String> = ["co", "com", "org", "net", "gov", "edu", "ac"]
-
-    private static func registrableDomain(_ host: String) -> String {
-        let labels = host.split(separator: ".")
-        guard labels.count > 2 else { return host }
-        let keep = (labels[labels.count - 1].count == 2 && genericSecondLevels.contains(String(labels[labels.count - 2]))) ? 3 : 2
-        return labels.suffix(keep).joined(separator: ".")
+        return left == right
     }
 }

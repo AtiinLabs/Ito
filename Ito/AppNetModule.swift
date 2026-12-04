@@ -35,6 +35,10 @@ struct OSLogAppNetRetryLogger: AppNetRetryLogging {
 struct AppNetCloudflareResolution: @unchecked Sendable {
     let userAgent: String
     let cookies: [HTTPCookie]
+    /// True only when the source's cookie coordinator reconciled the challenge page's cookie store with the jar
+    /// before this result was produced. The jar then already holds every ordinary cookie with its own attributes,
+    /// so only the isolated clearance still needs storing.
+    var jarReconciled = false
 }
 
 nonisolated protocol AppNetCloudflareHandling: Sendable {
@@ -311,7 +315,10 @@ actor AppNetModule: NetModule {
 
                 try Task.checkCancellation()
                 try authority?.check()
-                guard try cookieJar.store(bypassResult.cookies, pluginID: pluginID, ifCurrent: cookieGeneration) else {
+                let storedCookies = bypassResult.jarReconciled
+                    ? bypassResult.cookies.filter { $0.name == "cf_clearance" }
+                    : bypassResult.cookies
+                guard try cookieJar.store(storedCookies, pluginID: pluginID, ifCurrent: cookieGeneration) else {
                     throw CancellationError()
                 }
                 var retriedRequest = request

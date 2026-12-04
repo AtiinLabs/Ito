@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import ito_runner
 
@@ -17,6 +18,18 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
         let task: Task<String, Error>
     }
 
+    private final class LiveInvocation: @unchecked Sendable {
+        private let lock = NSLock()
+        private var refusal: Error?
+        var firstRefusal: Error? { lock.withLock { refusal } }
+        func record(_ error: Error) { lock.withLock { if refusal == nil { refusal = error } } }
+    }
+
+    private struct Observations {
+        let authority: AnyCancellable
+        let trust: PluginTrustObservation?
+    }
+
     private let pluginID: String
     private let declaredSites: Set<String>
     private let contexts: PluginNetworkContexts
@@ -26,9 +39,11 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
     private let trustGeneration: UUID
     private let cookieCoordinator: VerificationCookieCoordinatorProvider
     private let solver: any TurnstileSolving
-    private let hasActivePins: @Sendable () -> Bool
+    private let hasActivePins: @Sendable () throws -> Bool
+    private let observeTrustChanges: (@Sendable (@escaping @Sendable () -> Void) -> PluginTrustObservation)?
     private let lock = NSLock()
-    private var invocations: Set<SourceVerificationCoordinator.Invocation> = []
+    private var invocations: [SourceVerificationCoordinator.Invocation: LiveInvocation] = [:]
+    private var observations: [SourceVerificationCoordinator.Invocation: Observations] = [:]
     private var solves: [UUID: ActiveSolve] = [:]
 
     /// - Parameters:
@@ -48,7 +63,8 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
         coordinator: SourceVerificationCoordinator,
         cookieCoordinator: @escaping VerificationCookieCoordinatorProvider,
         solver: any TurnstileSolving,
-        hasActivePins: @escaping @Sendable () -> Bool
+        hasActivePins: @escaping @Sendable () throws -> Bool,
+        observeTrustChanges: (@Sendable (@escaping @Sendable () -> Void) -> PluginTrustObservation)? = nil
     ) {
         self.pluginID = pluginID
         declaredSites = AppNetModule.siteOrigins(declaredBy: websiteURL)
@@ -60,6 +76,7 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
         self.cookieCoordinator = cookieCoordinator
         self.solver = solver
         self.hasActivePins = hasActivePins
+        self.observeTrustChanges = observeTrustChanges
     }
 
     // MARK: Lifecycle
@@ -71,10 +88,33 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
         let contexts = self.contexts
         let pluginID = self.pluginID
         let trustIsCurrent = self.trustIsCurrent
-        lock.withLock { _ = invocations.insert(SourceVerificationCoordinator.invocation(context)) }
+        let invocation = SourceVerificationCoordinator.invocation(context)
+        let live = LiveInvocation()
+        lock.withLock { invocations[invocation] = live }
         coordinator.beginInvocation(context: context) {
             contexts.liveScope(pluginID: pluginID) == context.authorizationScope && trustIsCurrent()
         }
+        let authority = NetworkRequestAuthority(contexts: contexts, context: context)
+        let changed: @Sendable () -> Void = { [weak self, weak live] in
+            guard let self, let live else { return }
+            do {
+                try self.checkCurrent(context)
+                try authority.checkLiveSurface()
+            } catch {
+                live.record(error)
+                self.finishInvocation(context: context)
+            }
+        }
+        // Install before any cookie hydration and recheck after registration, closing both observation gaps.
+        let authorityObservation = authority.changes.sink { _ in changed() }
+        let trustObservation = observeTrustChanges?(changed)
+        let retained = lock.withLock {
+            guard invocations[invocation] === live else { return false }
+            observations[invocation] = Observations(authority: authorityObservation, trust: trustObservation)
+            return true
+        }
+        if !retained { authorityObservation.cancel(); trustObservation?.cancel() }
+        changed()
     }
 
     /// Also the cancellation path: the runner calls it as soon as the call is cancelled. It revokes the invocation's
@@ -83,13 +123,16 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
     func finishInvocation(context: NetworkOperationContext) {
         let invocation = SourceVerificationCoordinator.invocation(context)
         coordinator.finishInvocation(context: context)
-        let ending: [Task<String, Error>] = lock.withLock {
-            invocations.remove(invocation)
+        let ending = lock.withLock { () -> ([Task<String, Error>], Observations?) in
+            invocations[invocation] = nil
+            let observation = observations.removeValue(forKey: invocation)
             let ending = solves.filter { $0.value.invocation == invocation }
             for id in ending.keys { solves[id] = nil }
-            return ending.values.map(\.task)
+            return (ending.values.map(\.task), observation)
         }
-        ending.forEach { $0.cancel() }
+        ending.0.forEach { $0.cancel() }
+        ending.1?.authority.cancel()
+        ending.1?.trust?.cancel()
     }
 
     // MARK: Calls
@@ -152,7 +195,7 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
     ) async throws -> String {
         let lease = try coordinator.lease(token: leaseToken, context: context)
         // WebKit cannot enforce this source's certificate pins, so its page is not loaded at all.
-        guard !hasActivePins() else { throw ProtectedSourceError(code: .verificationUnavailablePinned) }
+        try checkPins()
         guard let url = URL(string: challengeURL), AppNetModule.siteOrigin(of: url) == lease.key.site,
               Self.isToken(siteKey, maximum: 128), siteKey.utf8.count >= 1,
               action.map({ Self.isToken($0, maximum: 32) }) ?? true,
@@ -165,9 +208,18 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
         let solver = self.solver
         let invocation = SourceVerificationCoordinator.invocation(context)
         let id = UUID()
-        let task = Task { try await solver.solve(request, context: context) }
+        guard let live = lock.withLock({ invocations[invocation] }) else { throw ProtectedSourceError(code: .staleContext) }
+        let task = Task {
+            try self.check(context)
+            return try await solver.solve(request, context: context, admission: {
+                try self.check(context)
+                try self.checkPins()
+                try NetworkRequestAuthority(contexts: self.contexts, context: context).checkInteractive()
+                _ = try self.coordinator.lease(token: leaseToken, context: context)
+            })
+        }
         let registered = lock.withLock {
-            guard invocations.contains(invocation) else { return false }
+            guard invocations[invocation] === live else { return false }
             solves[id] = ActiveSolve(invocation: invocation, task: task)
             return true
         }
@@ -176,10 +228,16 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
             throw ProtectedSourceError(code: .staleContext)
         }
         defer { lock.withLock { solves[id] = nil } }
-        let token = try await withTaskCancellationHandler {
-            try await task.value
-        } onCancel: {
-            task.cancel()
+        let token: String
+        do {
+            token = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        } catch {
+            if let refusal = live.firstRefusal { throw refusal }
+            throw error
         }
         // A token that arrives after the lease was revoked or the invocation was cancelled is dropped, not returned.
         try check(context)
@@ -229,13 +287,26 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
     // MARK: Validation
 
     private func check(_ context: NetworkOperationContext) throws {
+        try Task.checkCancellation()
+        try checkCurrent(context)
+    }
+
+    private func checkCurrent(_ context: NetworkOperationContext) throws {
         guard context.sourceID == pluginID else { throw ProtectedSourceError(code: .missingContext) }
         guard contexts.liveScope(pluginID: pluginID) == context.authorizationScope, trustIsCurrent() else {
             throw ProtectedSourceError(code: .staleContext)
         }
-        let active = lock.withLock { invocations.contains(SourceVerificationCoordinator.invocation(context)) }
+        let active = lock.withLock { invocations[SourceVerificationCoordinator.invocation(context)] != nil }
         guard active, coordinator.isActive(context) else { throw ProtectedSourceError(code: .staleContext) }
-        try Task.checkCancellation()
+    }
+
+    private func checkPins() throws {
+        do {
+            guard try !hasActivePins() else { throw ProtectedSourceError(code: .verificationUnavailablePinned) }
+        } catch {
+            // Unknown pin state is never permission to load an unpinned WebKit page.
+            throw ProtectedSourceError(code: .verificationUnavailablePinned)
+        }
     }
 
     private func makeKey(site: String, scope: String, context: NetworkOperationContext) throws -> SourceVerificationCoordinator.Key {

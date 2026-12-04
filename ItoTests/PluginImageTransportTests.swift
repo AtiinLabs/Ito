@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import ito_runner
 @testable import Ito
 
 final class PluginImageTransportTests: XCTestCase {
@@ -545,6 +546,223 @@ final class PluginImageTransportTests: XCTestCase {
                 "Expected cancellation error, got \(error)"
             )
         }
+    }
+
+    // MARK: - Shared host pacing
+
+    private func fillHostHistory(
+        _ registry: HostRequestSchedulerRegistry, pluginID: String, url: URL, permits: Int = 10
+    ) async throws {
+        let scheduler = registry.scheduler(for: pluginID)
+        let key = try XCTUnwrap(HostKey(url: url))
+        for _ in 0..<permits {
+            _ = try await scheduler.enqueue(key: key, pacing: nil, maxWaitMs: nil).granted()
+        }
+    }
+
+    private func pacedTransport(_ registry: HostRequestSchedulerRegistry) -> PluginImageTransport {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PluginImageTransportTestURLProtocol.self]
+        return PluginImageTransport(
+            configuration: configuration, userAgent: WebKitUserAgent(probe: { "Host/1" }), schedulers: registry)
+    }
+
+    func testImagesWaitBehindTheSharedPluginHistoryRatherThanRefusingABurst() async throws {
+        let clock = VirtualHostClock()
+        let registry = HostRequestSchedulerRegistry(clock: clock, jitter: ScriptedHostJitter())
+        let pluginID = UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://cdn.example.com/queued.jpg"))
+        // These permits could have been spent by foreground or download v3 requests on this plugin.
+        try await fillHostHistory(registry, pluginID: pluginID, url: url)
+        let received = expectation(description: "Image dispatched after the shared window")
+        PluginImageTransportTestURLProtocol.registerHandler(for: url) { request in
+            XCTAssertEqual(clock.now().milliseconds, 1_000)
+            XCTAssertNil(request.value(forHTTPHeaderField: "Cookie"))
+            XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"), "Host/1")
+            received.fulfill()
+            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data([1]))
+        }
+        let transport = pacedTransport(registry)
+        let call = Task {
+            try await transport.fetch(url: url, headers: nil, allowedOrigins: ["https://cdn.example.com"], pluginID: pluginID)
+        }
+        await clock.waitForSleeper()
+        XCTAssertEqual(registry.scheduler(for: pluginID).waitingCount(for: HostKey(url: url)!), 1)
+        clock.advance(to: 1_000)
+        let result = try await call.value
+        XCTAssertEqual(result.0, Data([1]))
+        await fulfillment(of: [received], timeout: 5)
+    }
+
+    func testCancellationWithdrawsAnImageStillWaitingForItsFirstPermit() async throws {
+        let clock = VirtualHostClock()
+        let registry = HostRequestSchedulerRegistry(clock: clock, jitter: ScriptedHostJitter())
+        let pluginID = UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://cdn.example.com/cancel-queued.jpg"))
+        try await fillHostHistory(registry, pluginID: pluginID, url: url)
+        PluginImageTransportTestURLProtocol.registerHandler(for: url) { _ in
+            XCTFail("Cancelled queued image must not be sent")
+            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let transport = pacedTransport(registry)
+        let call = Task {
+            try await transport.fetch(url: url, headers: nil, allowedOrigins: ["https://cdn.example.com"], pluginID: pluginID)
+        }
+        await clock.waitForSleeper()
+        call.cancel()
+        do {
+            _ = try await call.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {
+            // Expected.
+        }
+        XCTAssertEqual(registry.scheduler(for: pluginID).waitingCount(for: HostKey(url: url)!), 0)
+    }
+
+    func testAnotherPluginDoesNotWaitOnTheFirstPluginsImageHost() async throws {
+        let clock = VirtualHostClock()
+        let registry = HostRequestSchedulerRegistry(clock: clock, jitter: ScriptedHostJitter())
+        let url = try XCTUnwrap(URL(string: "https://cdn.example.com/independent.jpg"))
+        try await fillHostHistory(registry, pluginID: "busy", url: url)
+        PluginImageTransportTestURLProtocol.registerHandler(for: url) { _ in
+            XCTAssertEqual(clock.now().milliseconds, 0)
+            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data([2]))
+        }
+        let result = try await pacedTransport(registry).fetch(
+            url: url, headers: nil, allowedOrigins: ["https://cdn.example.com"], pluginID: "other")
+        XCTAssertEqual(result.0, Data([2]))
+    }
+
+    func testRedirectHopsTakeAnotherPermitBeforeReadingTheUserAgentAndFollowing() async throws {
+        let clock = VirtualHostClock()
+        let registry = HostRequestSchedulerRegistry(clock: clock, jitter: ScriptedHostJitter())
+        let pluginID = UUID().uuidString
+        let start = try XCTUnwrap(URL(string: "https://cdn.example.com/start-paced.jpg"))
+        let end = try XCTUnwrap(URL(string: "https://cdn.example.com/end-paced.jpg"))
+        try await fillHostHistory(registry, pluginID: pluginID, url: start, permits: 9)
+        PluginImageTransportTestURLProtocol.registerHandler(for: start) { _ in
+            XCTAssertEqual(clock.now().milliseconds, 0)
+            return (HTTPURLResponse(
+                url: start, statusCode: 302, httpVersion: nil, headerFields: ["Location": end.absoluteString])!, Data())
+        }
+        PluginImageTransportTestURLProtocol.registerHandler(for: end) { request in
+            XCTAssertEqual(clock.now().milliseconds, 1_000)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"), "Host/1")
+            XCTAssertNil(request.value(forHTTPHeaderField: "Cookie"))
+            return (HTTPURLResponse(url: end, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data([3]))
+        }
+        let transport = pacedTransport(registry)
+        let call = Task {
+            try await transport.fetch(
+                url: start, headers: nil, allowedOrigins: ["https://cdn.example.com"], pluginID: pluginID)
+        }
+        await clock.waitForSleeper()
+        XCTAssertEqual(registry.scheduler(for: pluginID).waitingCount(for: HostKey(url: end)!), 1)
+        clock.advance(to: 1_000)
+        let result = try await call.value
+        XCTAssertEqual(result.0, Data([3]))
+        XCTAssertEqual(result.1.url, end)
+    }
+
+    func testCancellationWithdrawsARedirectHopWaitingForItsPermit() async throws {
+        let clock = VirtualHostClock()
+        let registry = HostRequestSchedulerRegistry(clock: clock, jitter: ScriptedHostJitter())
+        let pluginID = UUID().uuidString
+        let start = try XCTUnwrap(URL(string: "https://cdn.example.com/start-cancel-hop.jpg"))
+        let end = try XCTUnwrap(URL(string: "https://cdn.example.com/end-cancel-hop.jpg"))
+        try await fillHostHistory(registry, pluginID: pluginID, url: start, permits: 9)
+        PluginImageTransportTestURLProtocol.registerHandler(for: start) { _ in
+            (HTTPURLResponse(
+                url: start, statusCode: 302, httpVersion: nil, headerFields: ["Location": end.absoluteString])!, Data())
+        }
+        PluginImageTransportTestURLProtocol.registerHandler(for: end) { _ in
+            XCTFail("Cancelled redirect hop must not be sent")
+            return (HTTPURLResponse(url: end, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let transport = pacedTransport(registry)
+        let call = Task {
+            try await transport.fetch(
+                url: start, headers: nil, allowedOrigins: ["https://cdn.example.com"], pluginID: pluginID)
+        }
+        await clock.waitForSleeper()
+        call.cancel()
+        do {
+            _ = try await call.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {
+            // Expected.
+        }
+        XCTAssertEqual(registry.scheduler(for: pluginID).waitingCount(for: HostKey(url: end)!), 0)
+    }
+
+    func testQueuedImageRechecksRevokedAuthorityBeforeComputingItsUserAgent() async throws {
+        let clock = VirtualHostClock()
+        let registry = HostRequestSchedulerRegistry(clock: clock, jitter: ScriptedHostJitter())
+        let pluginID = UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://cdn.example.com/revoked-queued.jpg"))
+        try await fillHostHistory(registry, pluginID: pluginID, url: url)
+        let contexts = PluginNetworkContexts(policy: NetworkPolicyCenter())
+        let context = contexts.context(pluginID: pluginID, PluginNetworkOperation(purpose: .coverImage, operationID: UUID()))
+        let authority = NetworkRequestAuthority(contexts: contexts, context: context)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PluginImageTransportTestURLProtocol.self]
+        let transport = PluginImageTransport(
+            configuration: configuration,
+            userAgent: WebKitUserAgent(probe: {
+                XCTFail("Revoked queued request must not compute the user agent")
+                return "Host/1"
+            }),
+            schedulers: registry)
+        PluginImageTransportTestURLProtocol.registerHandler(for: url) { _ in
+            XCTFail("Revoked queued image must not be sent")
+            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let call = Task {
+            try await transport.fetch(
+                url: url, headers: nil, allowedOrigins: ["https://cdn.example.com"], pluginID: pluginID, authority: authority)
+        }
+        await clock.waitForSleeper()
+        contexts.replaceEpochs([:])
+        clock.advance(to: 1_000)
+        do {
+            _ = try await call.value
+            XCTFail("Expected revoked authority to refuse the queued image")
+        } catch let outcome as HostNetworkPolicyOutcome {
+            XCTAssertEqual(outcome, .sourceAuthorizationFailure)
+        }
+    }
+
+    func testAnUnpacedImageRedirectObeysAPreviouslyDispatchedStrictWindow() async throws {
+        let clock = VirtualHostClock()
+        let registry = HostRequestSchedulerRegistry(clock: clock, jitter: ScriptedHostJitter())
+        let pluginID = UUID().uuidString
+        let start = try XCTUnwrap(URL(string: "https://cdn.example.com/prior-policy-start.jpg"))
+        let end = try XCTUnwrap(URL(string: "https://cdn.example.com/prior-policy-end.jpg"))
+        // One prior runner dispatch established a 2/1000ms window. The initial image consumes the second
+        // permit, so its unpaced redirect must wait even though the hard 10/1000ms ceiling has room.
+        _ = try await registry.scheduler(for: pluginID).enqueue(
+            key: HostKey(url: start)!,
+            pacing: HostPacingPolicy(permits: 2, windowMs: 1_000, minGapMs: 0, jitterMs: 0),
+            maxWaitMs: nil).granted()
+        PluginImageTransportTestURLProtocol.registerHandler(for: start) { _ in
+            XCTAssertEqual(clock.now().milliseconds, 0)
+            return (HTTPURLResponse(
+                url: start, statusCode: 302, httpVersion: nil, headerFields: ["Location": end.absoluteString])!, Data())
+        }
+        PluginImageTransportTestURLProtocol.registerHandler(for: end) { _ in
+            XCTAssertEqual(clock.now().milliseconds, 1_000)
+            return (HTTPURLResponse(url: end, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data([4]))
+        }
+        let transport = pacedTransport(registry)
+        let call = Task {
+            try await transport.fetch(
+                url: start, headers: nil, allowedOrigins: ["https://cdn.example.com"], pluginID: pluginID)
+        }
+        await clock.waitForSleeper()
+        XCTAssertEqual(registry.scheduler(for: pluginID).waitingCount(for: HostKey(url: start)!), 1)
+        clock.advance(to: 1_000)
+        let result = try await call.value
+        XCTAssertEqual(result.0, Data([4]))
     }
 }
 

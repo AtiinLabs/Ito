@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Security
 
@@ -14,6 +15,82 @@ nonisolated public final class PluginCookieJar: @unchecked Sendable {
     private var cache: [String: [PluginCookieRecord]] = [:]
     /// Retires response writers when site data is cleared, even if their response has already completed.
     private var writeGeneration: UInt64 = 0
+    /// WebKit/draft epochs are source-specific: another source's rotation must not detach a live page's store.
+    private var writerGeneration: UInt64 = 0
+    private var pluginWriterGenerations: [String: UInt64] = [:]
+    private var authorizationContexts: PluginNetworkContexts?
+    private var authorizationObservation: AnyCancellable?
+    private let writerChanges = PassthroughSubject<Void, Never>()
+    var writerRetirements: AnyPublisher<Void, Never> { writerChanges.eraseToAnyPublisher() }
+
+    struct WriterEpoch: Sendable {
+        fileprivate let generation: UInt64
+        fileprivate let pluginID: String
+        fileprivate let pluginGeneration: UInt64
+        fileprivate let authorizationScope: UUID?
+    }
+
+    /// Bind once, before constructing pages or sign-in drafts. Scope changes synchronously revoke writer epochs,
+    /// including HTTP generations, before the scope-change publisher returns to its caller.
+    func bindAuthorization(to contexts: PluginNetworkContexts) {
+        lock.lock()
+        if let authorizationContexts {
+            precondition(authorizationContexts === contexts)
+            lock.unlock()
+            return
+        }
+        authorizationContexts = contexts
+        writeGeneration &+= 1
+        writerGeneration &+= 1
+        authorizationObservation = contexts.scopeChanges.sink { [weak self] in self?.authorizationDidChange() }
+        lock.unlock()
+        writerChanges.send(())
+    }
+
+    private func authorizationDidChange() {
+        lock.withLock { writeGeneration &+= 1 }
+        writerChanges.send(())
+    }
+
+    func captureWriterEpoch(pluginID: String) -> WriterEpoch {
+        lock.withLock {
+            WriterEpoch(generation: writerGeneration, pluginID: pluginID,
+                        pluginGeneration: pluginWriterGenerations[pluginID] ?? 0,
+                        authorizationScope: authorizationContexts?.liveScope(pluginID: pluginID))
+        }
+    }
+
+    func isCurrent(_ epoch: WriterEpoch) -> Bool {
+        lock.withLock { isCurrentLocked(epoch) }
+    }
+
+    private func isCurrentLocked(_ epoch: WriterEpoch) -> Bool {
+        epoch.generation == writerGeneration
+            && epoch.pluginGeneration == (pluginWriterGenerations[epoch.pluginID] ?? 0)
+            && epoch.authorizationScope == authorizationContexts?.liveScope(pluginID: epoch.pluginID)
+    }
+    /// Unbound preview/test jars have no account authority; production jars are bound during settings bootstrap.
+    func authorizes(pluginID: String, scope: UUID) -> Bool {
+        lock.withLock {
+            authorizationContexts.map { $0.liveScope(pluginID: pluginID) == scope } ?? true
+        }
+    }
+
+    func store(_ cookies: [HTTPCookie], ifCurrent epoch: WriterEpoch) throws -> Bool {
+        try lock.withLock {
+            guard isCurrentLocked(epoch) else { return false }
+            try storeLocked(cookies, pluginID: epoch.pluginID)
+            return true
+        }
+    }
+
+    func remove(_ identities: Set<CookieIdentity>, ifCurrent epoch: WriterEpoch) throws -> Bool {
+        try lock.withLock {
+            guard isCurrentLocked(epoch) else { return false }
+            try removeLocked(identities, pluginID: epoch.pluginID)
+            return true
+        }
+    }
     /// Recent cookie writes by plugin: identities only, never values. In memory, bounded.
     private var writeLog: [String: [WriteLogEntry]] = [:]
     private var logRevision: UInt64 = 0
@@ -108,14 +185,18 @@ nonisolated public final class PluginCookieJar: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard generation == writeGeneration else { return false }
-        guard !identities.isEmpty else { return true }
+        try removeLocked(identities, pluginID: pluginID)
+        return true
+    }
+
+    private func removeLocked(_ identities: Set<CookieIdentity>, pluginID: String) throws {
+        guard !identities.isEmpty else { return }
         let previous = try loadLocked(pluginID)
         let stored = previous.filter { !identities.contains($0.identity) }
         try commitLocked(stored, previous: previous, pluginID: pluginID)
         for identity in identities where previous.contains(where: { $0.identity == identity }) {
             log(identity, secure: false, kind: .removed, pluginID: pluginID)
         }
-        return true
     }
 
     /// The position of the write log. A later `wasCookieWritten(…after:)` sees only writes made after it.
@@ -199,8 +280,12 @@ nonisolated public final class PluginCookieJar: @unchecked Sendable {
     /// Removes one plugin's cookies, for example when the user deletes the plugin.
     public func removeAll(pluginID: String) throws {
         lock.lock()
-        defer { lock.unlock() }
+        defer {
+            lock.unlock()
+            writerChanges.send(())
+        }
         writeGeneration &+= 1
+        pluginWriterGenerations[pluginID, default: 0] &+= 1
         resetLog(pluginID)
         let status = keychain.delete(account: pluginID)
         guard status == errSecSuccess || status == errSecItemNotFound else {
@@ -213,8 +298,12 @@ nonisolated public final class PluginCookieJar: @unchecked Sendable {
     /// Removes every plugin's cookies.
     public func removeEveryPlugin() throws {
         lock.lock()
-        defer { lock.unlock() }
+        defer {
+            lock.unlock()
+            writerChanges.send(())
+        }
         writeGeneration &+= 1
+        writerGeneration &+= 1
         for pluginID in Set(writeLog.keys).union(logFloor.keys) { resetLog(pluginID) }
         logRevision &+= 1
         logClearFloor = logRevision
@@ -244,7 +333,9 @@ nonisolated public final class PluginCookieJar: @unchecked Sendable {
         let (status, data) = keychain.data(account: pluginID)
         switch status {
         case errSecSuccess:
-            let stored = data.flatMap { try? JSONDecoder().decode([PluginCookieRecord].self, from: $0) } ?? []
+            guard let data, let stored = try? JSONDecoder().decode([PluginCookieRecord].self, from: data) else {
+                return .failure(PluginSecretStoreError(status: errSecDecode))
+            }
             cache[pluginID] = stored
             return .success(stored)
         case errSecItemNotFound:

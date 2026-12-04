@@ -12,7 +12,7 @@ struct PluginSignInSheet: View {
 
     init(viewModel: PluginSignInViewModel) {
         _viewModel = StateObject(wrappedValue: viewModel)
-        _page = StateObject(wrappedValue: PluginSignInPage())
+        _page = StateObject(wrappedValue: PluginSignInPage(isCurrent: { viewModel.isCurrentDraft }))
     }
 
     var body: some View {
@@ -31,13 +31,15 @@ struct PluginSignInSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { viewModel.retire(); page.retire(); dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         Task {
+                            guard viewModel.isCurrentDraft, !Task.isCancelled else { return }
                             let cookies = await page.cookies()
-                            if viewModel.finish(with: cookies) { dismiss() }
+                            guard !Task.isCancelled else { return }
+                            if viewModel.finish(with: cookies) { page.retire(); dismiss() }
                         }
                     }
                     .disabled(!page.isReady)
@@ -48,6 +50,10 @@ struct PluginSignInSheet: View {
         .task {
             await page.open(viewModel.target.siteURL, seeding: viewModel.existingCookies())
         }
+        .onDisappear {
+            viewModel.retire()
+            page.retire()
+        }
     }
 }
 
@@ -56,8 +62,18 @@ struct PluginSignInSheet: View {
 final class PluginSignInPage: NSObject, ObservableObject, WKNavigationDelegate {
     let webView: WKWebView
     @Published private(set) var isReady = false
+    private let isCurrent: @MainActor () -> Bool
+    private var isRetired = false
 
-    override init() {
+    func retire() {
+        isRetired = true
+        isReady = false
+        webView.stopLoading()
+        webView.navigationDelegate = nil
+    }
+
+    init(isCurrent: @escaping @MainActor () -> Bool = { true }) {
+        self.isCurrent = isCurrent
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences = .hostWebView()
@@ -67,11 +83,13 @@ final class PluginSignInPage: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     func open(_ url: URL, seeding cookies: [HTTPCookie]) async {
-        guard !isReady else { return }
+        guard !isReady, !isRetired, isCurrent(), !Task.isCancelled else { return }
         let store = webView.configuration.websiteDataStore.httpCookieStore
         for cookie in cookies {
             await store.setCookie(cookie)
+            guard !isRetired, isCurrent(), !Task.isCancelled else { retire(); return }
         }
+        guard !isRetired, isCurrent(), !Task.isCancelled else { retire(); return }
         isReady = true
         webView.load(URLRequest(url: url))
     }
@@ -88,7 +106,7 @@ final class PluginSignInPage: NSObject, ObservableObject, WKNavigationDelegate {
     ) {
         let scheme = navigationAction.request.url?.scheme?.lowercased()
         let isWeb = scheme == "http" || scheme == "https" || scheme == "about"
-        decisionHandler(isWeb ? .allow : .cancel)
+        decisionHandler(isWeb && !isRetired && isCurrent() ? .allow : .cancel)
     }
 }
 

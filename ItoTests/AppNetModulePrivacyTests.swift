@@ -212,6 +212,61 @@ final class AppNetModulePrivacyTests: XCTestCase {
         )
     }
 
+    /// A challenge whose page cookies the cookie coordinator already reconciled with the jar must not write the
+    /// page's restrictive mirrors back over the jar's own cookie attributes; only the isolated clearance is stored.
+    func testAReconciledChallengeStoresOnlyTheClearanceAndKeepsTheJarsCookieAttributes() async throws {
+        for reconciled in [true, false] {
+            let host = "reconciled-\(UUID().uuidString.lowercased()).example.invalid"
+            let url = try XCTUnwrap(URL(string: "https://\(host)/chapters"))
+            let challenge = StubHTTPResponse(statusCode: 503, headers: ["cf-mitigated": "challenge"], body: Data())
+            let boundary = ScriptedRequestBoundary(steps: [
+                .success(challenge),
+                .success(StubHTTPResponse(statusCode: 200, headers: [:], body: Data("ok".utf8)))
+            ])
+            ScriptedURLProtocol.register(boundary, forHost: host)
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [ScriptedURLProtocol.self]
+            config.httpCookieStorage = nil
+            config.httpShouldSetCookies = false
+            let jar = PluginCookieJar(keychain: InMemoryPluginSecretKeychain())
+            let original = try XCTUnwrap(HTTPCookie(properties: [
+                .domain: host, .path: "/", .name: "session", .value: "original", .originURL: url
+            ]))
+            try jar.store([original], pluginID: "test.plugin")
+            let mirror = try XCTUnwrap(HTTPCookie(properties: [
+                .domain: host, .path: "/", .name: "session", .value: "original", .secure: "TRUE",
+                HTTPCookiePropertyKey("HttpOnly"): "TRUE", .sameSitePolicy: "lax", .originURL: url
+            ]))
+            let resolution = AppNetCloudflareResolution(
+                userAgent: sentinelUserAgent,
+                cookies: [try cookie(name: "cf_clearance", value: "clearance", url: url), mirror],
+                jarReconciled: reconciled
+            )
+            let module = AppNetModule(
+                configuration: config,
+                cloudflare: StubCloudflareHandler(cachedUserAgent: sentinelUserAgent, resolution: .success(resolution)),
+                retryLogger: RecordingRetryLogger(),
+                pluginID: "test.plugin",
+                cookieJar: jar
+            )
+
+            let response = try await module.fetch(
+                request: NetRequest(url: url.absoluteString, method: "GET", headers: [:], body: nil),
+                context: makeTestNetworkContext()
+            )
+
+            XCTAssertEqual(response.status, 200)
+            let records = try XCTUnwrap(jar.records(pluginID: "test.plugin").value)
+            XCTAssertTrue(records.contains { $0.name == "cf_clearance" })
+            let session = try XCTUnwrap(records.first { $0.name == "session" })
+            XCTAssertEqual(session.secure, !reconciled, "Only an unreconciled result stores the mirror's forced attributes")
+            XCTAssertEqual(session.httpOnly, !reconciled)
+            // The retry still carries every matching cookie from the challenge result.
+            let header = boundary.requests.last?.value(forHTTPHeaderField: "Cookie") ?? ""
+            XCTAssertTrue(header.contains("cf_clearance=clearance") && header.contains("session=original"))
+        }
+    }
+
     /// Requests of one plugin can run at once. While one of them is solving a site's challenge, another that
     /// reaches the same challenge gets the challenge response instead of opening a second page for the user.
     func testAConcurrentRequestDoesNotOpenASecondChallengeForTheSameSite() async throws {

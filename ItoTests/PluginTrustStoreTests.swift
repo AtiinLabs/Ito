@@ -24,6 +24,37 @@ struct PluginTrustStoreTests {
         #expect(keychain.data(account: "plugin-a").1 == corrupt)
     }
 
+    @Test func activePinsInspectEveryHostAndOnlyEmptyMapsProveAbsence() throws {
+        let keychain = InMemoryPluginSecretKeychain()
+        let store = PluginTrustStore(keychain: keychain)
+        #expect(try store.hasActivePins(pluginID: "empty") == false)
+        try store.trust(fingerprint: "AA11", host: "unrelated.example", pluginID: "plugin-a")
+        #expect(try store.hasActivePins(pluginID: "plugin-a"))
+        #expect(try store.hasActivePins(pluginID: "plugin-b") == false)
+        let reopened = PluginTrustStore(keychain: keychain)
+        #expect(try reopened.hasActivePins(pluginID: "plugin-a"))
+    }
+
+    @Test func unknownOrRevokedPinStateCannotProveAbsence() throws {
+        let keychain = InMemoryPluginSecretKeychain()
+        keychain.failingStatus = errSecInteractionNotAllowed
+        let store = PluginTrustStore(keychain: keychain)
+        #expect(throws: PluginSecretStoreError(status: errSecInteractionNotAllowed)) {
+            try store.hasActivePins(pluginID: "locked")
+        }
+        keychain.failingStatus = nil
+        #expect(keychain.setData(Data("corrupt".utf8), account: "corrupt") == errSecSuccess)
+        #expect(throws: PluginSecretStoreError(status: errSecDecode)) { try store.hasActivePins(pluginID: "corrupt") }
+        try store.removeAll(pluginID: "revoked")
+        #expect(throws: PluginTrustConfirmationError.revoked) { try store.hasActivePins(pluginID: "revoked") }
+        keychain.failingStatus = errSecInteractionNotAllowed
+        #expect(throws: PluginSecretStoreError(status: errSecInteractionNotAllowed)) { try store.removeEveryPlugin() }
+        #expect(throws: PluginTrustConfirmationError.revoked) { try store.hasActivePins(pluginID: "empty") }
+        keychain.failingStatus = nil
+        try store.removeEveryPlugin()
+        #expect(try store.hasActivePins(pluginID: "empty") == false)
+    }
+
     @Test func aBackgroundEvaluationDoesNotChangeForegroundConfirmation() throws {
         let store = PluginTrustStore(keychain: InMemoryPluginSecretKeychain())
         let pending = PendingTrust(pluginID: "plugin-a", host: "foreground.local", fingerprint: "foreground")

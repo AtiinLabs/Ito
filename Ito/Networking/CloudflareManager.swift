@@ -4,6 +4,10 @@ import Combine
 import UIKit
 import ito_runner
 
+typealias CloudflareCookieCoordinatorProvider = @MainActor @Sendable (
+    NetworkOperationContext, String
+) throws -> SourceCookieCoordinator?
+
 @MainActor
 final class CloudflareManager: NSObject, ObservableObject {
     /// Builds the challenge that solves one site for its first waiter. Tests substitute a page that does not load.
@@ -31,15 +35,18 @@ final class CloudflareManager: NSObject, ObservableObject {
         didSet { notifyWaiterCount() }
     }
     private let websites: SourceWebsiteContexts
-    private let makeChallenge: ChallengeFactory
+    private var cookieCoordinatorProvider: CloudflareCookieCoordinatorProvider?
+    private let makeChallenge: ChallengeFactory?
 
     init(websites: SourceWebsiteContexts, userAgent: WebKitUserAgent, makeChallenge: ChallengeFactory? = nil) {
         self.websites = websites
         self.userAgent = userAgent
-        self.makeChallenge = makeChallenge ?? { url, authority, completion in
-            CloudflareChallenge(url: url, authority: authority, websites: websites, userAgent: userAgent, completion: completion)
-        }
+        self.makeChallenge = makeChallenge
         super.init()
+    }
+
+    func configureCookieCoordinatorProvider(_ provider: @escaping CloudflareCookieCoordinatorProvider) {
+        cookieCoordinatorProvider = provider
     }
 
     /// Solves the site's challenge, or joins the solve already running for that site of this source and account. A
@@ -65,9 +72,13 @@ final class CloudflareManager: NSObject, ObservableObject {
                 let solve = Solve()
                 solve.waiters[id] = continuation
                 solves[key] = solve
-                let challenge = makeChallenge(url, authority) { [weak self] result in
+                let completion: (Result<AppNetCloudflareResolution, Error>) -> Void = { [weak self] result in
                     self?.finish(solve, for: key, with: result)
                 }
+                let challenge = makeChallenge?(url, authority, completion) ?? CloudflareChallenge(
+                    url: url, authority: authority, websites: websites, userAgent: userAgent,
+                    cookieCoordinatorProvider: cookieCoordinatorProvider, completion: completion
+                )
                 solve.challenge = challenge
                 challenge.start()
             }
@@ -120,6 +131,10 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
     /// The clearance being resolved: its user agent may arrive late, and finishing the challenge cancels it.
     private var resolution: Task<Void, Never>?
     private var observation: AnyCancellable?
+    /// Hydrates the source's jar cookies into the store before the page loads.
+    private var hydration: Task<Void, Never>?
+    private let cookieCoordinatorProvider: CloudflareCookieCoordinatorProvider?
+    private var cookieCoordinator: SourceCookieCoordinator?
     private var retirement: UUID?
     private let presentsPage: Bool
     private let loadPage: @MainActor (WKWebView, URL) -> Void
@@ -127,6 +142,8 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
     /// from an earlier challenge passes a later one only for the site's old state, so only a clearance that is new
     /// or changed since then satisfies this challenge.
     private var priorClearances: [String: String]?
+    private var didReadInitialCookies = false
+    private var didLoadInitialPage = false
 #if DEBUG
     var onPolicyEvaluation: (() -> Void)?
     /// Test hook: called after each look at the store's cookies, whether or not it resolved the challenge.
@@ -135,7 +152,7 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
 
     init(
         url: URL, authority: NetworkRequestAuthority, websites: SourceWebsiteContexts, userAgent: WebKitUserAgent,
-        presentsPage: Bool = true,
+        presentsPage: Bool = true, cookieCoordinatorProvider: CloudflareCookieCoordinatorProvider? = nil,
         loadPage: @escaping @MainActor (WKWebView, URL) -> Void = { page, url in page.load(URLRequest(url: url)) },
         completion: @escaping (Result<AppNetCloudflareResolution, Error>) -> Void
     ) {
@@ -145,6 +162,7 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
         self.userAgent = userAgent
         self.completion = completion
         self.presentsPage = presentsPage
+        self.cookieCoordinatorProvider = cookieCoordinatorProvider
         self.loadPage = loadPage
     }
 
@@ -156,6 +174,15 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
         let configuration = WKWebViewConfiguration()
         do {
             configuration.websiteDataStore = try websites.store(for: authority.context)
+            if let origin = AppNetModule.siteOrigin(of: url), let cookieCoordinatorProvider {
+                let candidate = try cookieCoordinatorProvider(authority.context, origin)
+                if let candidate {
+                    guard candidate.site == origin, candidate.pluginID == authority.context.sourceID else {
+                        throw ProtectedSourceError(code: .siteNotPermitted)
+                    }
+                    cookieCoordinator = candidate
+                }
+            }
         } catch { finish(.failure(error)); return }
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.defaultWebpagePreferences = .hostWebView()
@@ -163,7 +190,10 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
         page.navigationDelegate = self
         webView = page
         configuration.websiteDataStore.httpCookieStore.add(self)
-        retirement = websites.observeRetirement { [weak self] in self?.finish(.failure(CancellationError())) }
+        retirement = websites.observeRetirement(for: authority.context, store: configuration.websiteDataStore) { [weak self] in
+            self?.finish(.failure(CancellationError()))
+        }
+        guard completion != nil else { return }
         let authority = self.authority
         observation = authority.changes.sink { @Sendable [weak self] _ in
             Task { @MainActor [weak self] in
@@ -173,6 +203,7 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
 #endif
                 do {
                     try authority.checkLiveSurface()
+                    self.loadInitialPageIfReady()
                 } catch {
                     self.finish(.failure(error))
                 }
@@ -188,11 +219,29 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
             do { try await Task.sleep(nanoseconds: 30_000_000_000) } catch { return }
             self?.finish(.failure(ItoError.hostCallTimedOut(.webview)))
         }
-        // The page loads only once the store's present clearances are known: whatever it earns after that is newer.
-        configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self, weak page] cookies in
+        if let coordinator = cookieCoordinator {
+            hydration = Task { [weak self, weak page] in
+                guard await coordinator.hydrate() else {
+                    guard let self, self.completion != nil else { return }
+                    self.finish(.failure(ProtectedSourceError(code: .cookieStoreUnavailable)))
+                    return
+                }
+                guard !Task.isCancelled, let self, let page, self.webView === page, self.completion != nil else { return }
+                do { try self.authority.checkLiveSurface() } catch { self.finish(.failure(error)); return }
+                self.readInitialClearances(in: page)
+            }
+        } else {
+            readInitialClearances(in: page)
+        }
+    }
+
+    private func readInitialClearances(in page: WKWebView) {
+        guard completion != nil else { return }
+        page.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self, weak page] cookies in
             guard let self, let page, self.webView === page, self.completion != nil else { return }
             self.priorClearances = Self.clearanceValues(in: cookies)
-            self.loadPage(page, self.url)
+            self.didReadInitialCookies = true
+            self.loadInitialPageIfReady()
         }
     }
 
@@ -200,6 +249,21 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
         Task { @MainActor [weak self] in self?.inspectCookies() }
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { inspectCookies() }
+
+    /// Cookie reads are asynchronous. If the app backgrounds before the snapshot arrives, retain the live challenge
+    /// and wait for the policy observer rather than starting network work or failing the whole solve.
+    private func loadInitialPageIfReady() {
+        guard completion != nil, didReadInitialCookies, !didLoadInitialPage, let page = webView,
+              authority.contexts.policy.isForeground else { return }
+        do {
+            try authority.checkLiveSurface()
+        } catch {
+            finish(.failure(error))
+            return
+        }
+        didLoadInitialPage = true
+        loadPage(page, url)
+    }
 
     private func inspectCookies() {
         guard completion != nil, let page = webView, let host = url.host?.lowercased(), let prior = priorClearances else { return }
@@ -248,7 +312,20 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
             guard !Task.isCancelled, self.webView === page, self.completion != nil else { return }
             do { try self.authority.checkLiveSurface() } catch { self.finish(.failure(error)); return }
             guard let agent else { self.finish(.failure(WebKitUserAgentError.unavailable)); return }
-            self.finish(.success(AppNetCloudflareResolution(userAgent: agent, cookies: cookies)))
+            var reconciled = false
+            if let coordinator = self.cookieCoordinator {
+                // WebKit-set site cookies reach the jar before any waiter retries. Only a complete store read that
+                // also reached the Keychain counts; a clear that retired the coordinator meanwhile ends the solve.
+                let barrier = await coordinator.barrier()
+                guard !Task.isCancelled, self.webView === page, self.completion != nil else { return }
+                do { try self.authority.checkLiveSurface() } catch { self.finish(.failure(error)); return }
+                guard barrier.applied, barrier.persisted, !coordinator.isRetired else {
+                    self.finish(.failure(ProtectedSourceError(code: .cookieStoreUnavailable)))
+                    return
+                }
+                reconciled = true
+            }
+            self.finish(.success(AppNetCloudflareResolution(userAgent: agent, cookies: cookies, jarReconciled: reconciled)))
         }
     }
 
@@ -297,6 +374,7 @@ final class CloudflareChallenge: NSObject, WKNavigationDelegate, WKHTTPCookieSto
         self.completion = nil
         deadline?.cancel()
         resolution?.cancel()
+        hydration?.cancel()
         observation?.cancel()
         if let retirement { websites.removeObserver(retirement) }
         webView?.configuration.websiteDataStore.httpCookieStore.remove(self)

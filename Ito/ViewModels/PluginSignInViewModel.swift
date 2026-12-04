@@ -39,29 +39,45 @@ final class PluginSignInViewModel: ObservableObject {
 
     private let cookieJar: PluginCookieJar
     private let evictRunner: @MainActor (String) -> Void
+    private let writerEpoch: PluginCookieJar.WriterEpoch
+    private var isRetired = false
+
+    var isCurrentDraft: Bool { !isRetired && cookieJar.isCurrent(writerEpoch) }
+
+    func retire() { isRetired = true }
 
     init(target: PluginSignInTarget, cookieJar: PluginCookieJar, evictRunner: @escaping @MainActor (String) -> Void) {
         self.target = target
         self.cookieJar = cookieJar
+        self.writerEpoch = cookieJar.captureWriterEpoch(pluginID: target.pluginID)
         self.evictRunner = evictRunner
     }
 
     /// The source's stored cookies, so the sign-in page opens with the current session.
     func existingCookies() -> [HTTPCookie] {
-        cookieJar.cookies(pluginID: target.pluginID, for: target.siteURL)
+        guard isCurrentDraft else { return [] }
+        return cookieJar.cookies(pluginID: target.pluginID, for: target.siteURL)
     }
 
     /// Saves the site's cookies from the sign-in page. Returns false, with `errorMessage` set, when
     /// they couldn't be saved; the sheet then stays open.
     func finish(with cookies: [HTTPCookie]) -> Bool {
+        guard isCurrentDraft else {
+            errorMessage = Self.saveFailureMessage
+            return false
+        }
         let siteCookies = cookies.filter { target.owns(cookieDomain: $0.domain) }
         do {
-            try cookieJar.store(siteCookies, pluginID: target.pluginID)
+            guard try cookieJar.store(siteCookies, ifCurrent: writerEpoch) else {
+                errorMessage = Self.saveFailureMessage
+                return false
+            }
         } catch {
             errorMessage = Self.saveFailureMessage
             return false
         }
         errorMessage = nil
+        isRetired = true
         evictRunner(target.pluginID)
         return true
     }
