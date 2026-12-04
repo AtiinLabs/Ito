@@ -21,21 +21,11 @@ nonisolated struct PluginSignInTarget: Identifiable, Equatable, Sendable {
     }
 
     /// Whether a cookie set while signing in belongs to this source's site: the site's host, a
-    /// subdomain of it, or a parent domain of it with at least two labels (as `www.` sites set).
-    /// A bare top-level domain such as `.com` never belongs to a site.
+    /// subdomain of it, or a parent domain of it that is not a public suffix (as `www.` sites set).
+    /// A bare top-level domain such as `.com`, a registry suffix such as `.co.uk` and a shared-hosting
+    /// suffix such as `github.io` never belong to a site.
     func owns(cookieDomain: String) -> Bool {
-        guard let host = Self.normalized(siteURL.host),
-              let domain = Self.normalized(cookieDomain.hasPrefix(".") ? String(cookieDomain.dropFirst()) : cookieDomain)
-        else { return false }
-        if domain == host || domain.hasSuffix("." + host) { return true }
-        return domain.contains(".") && host.hasSuffix("." + domain)
-    }
-
-    private static func normalized(_ host: String?) -> String? {
-        guard var host = host?.lowercased(), !host.isEmpty else { return nil }
-        if host.hasSuffix(".") { host.removeLast() }
-        if host.hasPrefix("www.") { host.removeFirst(4) }
-        return host.isEmpty ? nil : host
+        SiteCookieDomains.owns(cookieDomain: cookieDomain, siteHost: siteURL.host)
     }
 }
 
