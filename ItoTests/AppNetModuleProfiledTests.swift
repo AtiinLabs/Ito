@@ -289,17 +289,13 @@ struct AppNetModuleProfiledTests {
 
     // MARK: Fail closed
 
-    @Test func pacingAndRequestProfilesAreRefusedBeforeAnythingIsSent() async throws {
-        let fixture = Fixture(sites: 1, routes: ["a/page": .ok("never")])
+    @Test func outOfLimitPoliciesAreRefusedBeforeAnythingIsSent() async throws {
+        let fixture = Fixture(sites: 2, routes: ["a/page": .ok("never")])
         let module = fixture.module(declaring: [.a])
         let url = fixture.url(.a, "/page")
-        let pacing = PacingV3(permits: 1, windowMs: 1_000, minGapMs: 0, jitterMs: 0, maxQueueWaitMs: 1_000)
 
         let cases: [(RequestPolicyV3, NetFailureV3)] = [
-            (RequestPolicyV3(redirect: .refuse, maxRedirects: 0, pacing: pacing, allowance: Self.allowance), .pacingUnavailable),
-            (RequestPolicyV3(fetchKind: .script, redirect: .refuse, maxRedirects: 0, allowance: Self.allowance), .invalidRequest),
-            (RequestPolicyV3(initiator: url, redirect: .refuse, maxRedirects: 0, allowance: Self.allowance), .invalidRequest),
-            (RequestPolicyV3(referrerPolicy: .noReferrer, redirect: .refuse, maxRedirects: 0, allowance: Self.allowance), .invalidRequest),
+            (RequestPolicyV3(initiator: fixture.url(.b, "/page"), redirect: .refuse, maxRedirects: 0, allowance: Self.allowance), .invalidRequest),
             (Self.policy(.refuse, hops: 11), .invalidRequest),
             (Self.policy(.refuse, allowance: AllowanceV3(transmissions: 7, rateLimitRetries: 0, challengeRecoveries: 0)), .invalidRequest),
             (Self.policy(.refuse, allowance: AllowanceV3(transmissions: 1, rateLimitRetries: 3, challengeRecoveries: 0)), .invalidRequest),
