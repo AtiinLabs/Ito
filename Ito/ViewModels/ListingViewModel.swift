@@ -221,10 +221,15 @@ final class ListingViewModel: ObservableObject {
         }
     }
 
+    /// Adds the page's titles that aren't listed yet and returns how many. A listing that changes while it is paged,
+    /// such as latest updates, repeats titles across pages; the grid is keyed by catalog identity, so each title stays
+    /// once, where it first appeared.
     private func publish(_ result: MediaPageResult, isInitial: Bool) -> Int {
-        entries = isInitial ? result.entries : entries + result.entries
+        var listed = isInitial ? Set<MediaEntryIdentity>() : Set(entries.map(\.catalogIdentity))
+        let added = result.entries.filter { listed.insert($0.catalogIdentity).inserted }
+        entries = isInitial ? added : entries + added
         hasNextPage = result.hasNextPage
-        return result.entries.count
+        return added.count
     }
 
     private func resetForNewSession() {

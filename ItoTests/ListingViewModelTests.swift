@@ -95,6 +95,43 @@ final class ListingViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.paginationState, .exhausted)
     }
 
+    func testTitlesRepeatedOnLaterPagesStayWhereTheyFirstAppeared() async {
+        let context = PR7BSourceRunnerContextSpy()
+        context.listingResults = [
+            1: .success(MediaPageResult(
+                entries: [.manga(Manga(key: "a", title: "A")), .manga(Manga(key: "b", title: "B"))],
+                hasNextPage: true
+            )),
+            2: .success(MediaPageResult(
+                entries: [.manga(Manga(key: "b", title: "B")), .manga(Manga(key: "c", title: "C")),
+                          .manga(Manga(key: "c", title: "C"))],
+                hasNextPage: true
+            ))
+        ]
+        let viewModel = makeViewModel(context: context)
+
+        await viewModel.loadInitial()
+        await viewModel.loadMore()
+
+        XCTAssertEqual(viewModel.entries.map(\.key), ["a", "b", "c"])
+        XCTAssertEqual(viewModel.paginationState, .idle)
+    }
+
+    func testAPageOfOnlyRepeatedTitlesWaitsForTheReaderToContinue() async {
+        let context = PR7BSourceRunnerContextSpy()
+        context.listingResults = [
+            1: .success(MediaPageResult(entries: [.manga(Manga(key: "a", title: "A"))], hasNextPage: true)),
+            2: .success(MediaPageResult(entries: [.manga(Manga(key: "a", title: "A"))], hasNextPage: true))
+        ]
+        let viewModel = makeViewModel(context: context)
+
+        await viewModel.loadInitial()
+        await viewModel.loadMore()
+
+        XCTAssertEqual(viewModel.entries.map(\.key), ["a"])
+        XCTAssertEqual(viewModel.paginationState, .continuationRequired(page: 3))
+    }
+
     func testEmptyNonterminalPaginationFailureRetriesSameSecondPage() async {
         let context = PR7BSourceRunnerContextSpy()
         context.listingResults = [
@@ -318,25 +355,6 @@ final class ListingViewModelTests: XCTestCase {
         XCTAssertEqual(context.listingInvocations.map(\.page), [1, 2, 2])
         XCTAssertEqual(viewModel.entries.map(\.key), ["one", "two"])
         XCTAssertEqual(viewModel.paginationState, .exhausted)
-    }
-
-    func testCharacterizedDuplicateItemsRemainUndeduplicatedAcrossPages() async {
-        let context = PR7BSourceRunnerContextSpy()
-        context.listingResults[1] = .success(MediaPageResult(
-            entries: [.manga(Manga(key: "same", title: "First"))],
-            hasNextPage: true
-        ))
-        context.listingResults[2] = .success(MediaPageResult(
-            entries: [.manga(Manga(key: "same", title: "Second"))],
-            hasNextPage: false
-        ))
-        let viewModel = makeViewModel(context: context)
-
-        await viewModel.loadInitialIfNeeded()
-        await viewModel.loadMore()
-
-        XCTAssertEqual(viewModel.entries.map(\.key), ["same", "same"])
-        XCTAssertEqual(viewModel.entries.map(\.title), ["First", "Second"])
     }
 
     func testTypedMediaRoutePreservesContextPluginAndPayload() async throws {
