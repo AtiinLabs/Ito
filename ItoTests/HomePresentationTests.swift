@@ -374,6 +374,34 @@ final class HomePresentationTests: XCTestCase {
         XCTAssertNil(neither.backdrop)
     }
 
+    func testShelfCoversPreservePluginImageLocatorsForEveryMediaKind() throws {
+        let locator = "ito://com.atiinlabs.suwayomi/api/v1/manga/2/thumbnail?v=123"
+        let entries: [MediaEntry] = [
+            .manga(Manga(key: "m", title: "Manga", cover: locator)),
+            .anime(Anime(key: "a", title: "Anime", cover: locator)),
+            .novel(Novel(key: "n", title: "Novel", cover: locator))
+        ]
+        let presentation = HomePresentation.make(HomeLayout(components: [
+            HomeComponent(title: "Library", value: .shelf(ShelfComponent(
+                style: 0, items: entries.map { ShelfItem(entry: $0) }
+            )))
+        ]))
+        let shelf = try XCTUnwrap(presentation.shelves.first)
+
+        XCTAssertEqual(shelf.items.map { $0.cover?.absoluteString }, Array(repeating: locator, count: 3))
+    }
+
+    func testShelfCoversAcceptWebImagesButRejectOtherSchemesAndRelativePaths() {
+        for cover in ["http://example.com/cover.jpg", "https://example.com/cover.jpg"] {
+            let item = HomeShelfItem(entry: .manga(Manga(key: "m", title: "Manga", cover: cover)))
+            XCTAssertEqual(item.cover?.absoluteString, cover)
+        }
+        for cover in ["file:///tmp/cover.jpg", "data:image/png;base64,abc", "/cover.jpg", "ito:cover", ""] {
+            let item = HomeShelfItem(entry: .manga(Manga(key: "m", title: "Manga", cover: cover)))
+            XCTAssertNil(item.cover, "Unexpected cover accepted: \(cover)")
+        }
+    }
+
     private func manga(_ key: String) -> Manga {
         Manga(key: key, title: key)
     }
