@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1900" viewBox="0 0 880 1900" role="img" aria-labelledby="t d" font-family="-apple-system, system-ui, sans-serif">
+  <title id="t">Source preferences: typed form, multiselect and secret replacement</title>
+  <desc id="d">Grouped native form controls with draft Save/Cancel, exact server choices, a real multi-selection list and secure replacement field. Stored secrets are never loaded or echoed. A secret has no reset/remove action unless the contract explicitly supports one.</desc>
+  <style>:root{--fg:color-mix(in srgb, white 93%, black);--muted:color-mix(in srgb, white 62%, black);--border:color-mix(in srgb, white 24%, black);--surface:black;--accent:mediumaquamarine;--success:limegreen;--warning:orange;--error:tomato}text{font-family:-apple-system,system-ui,sans-serif}.fg{fill:var(--fg)}.mu{fill:var(--muted)}.ac{fill:var(--accent)}.su{fill:var(--success)}.wa{fill:var(--warning)}.er{fill:var(--error)}.sf{fill:var(--surface)}.bdf{fill:var(--border)}.nf{fill:none}.s-fg{stroke:var(--fg)}.s-mu{stroke:var(--muted)}.s-bd{stroke:var(--border)}.s-ac{stroke:var(--accent)}.s-su{stroke:var(--success)}.s-wa{stroke:var(--warning)}.s-er{stroke:var(--error)}.s-sf{stroke:var(--surface)}.card{fill:var(--fg);fill-opacity:.11}.scrim{fill:var(--surface);fill-opacity:.6}.lift{fill:var(--fg);fill-opacity:.07}.tint-ac{fill:var(--accent);fill-opacity:.2}.tint-wa{fill:var(--warning);fill-opacity:.2}.tint-er{fill:var(--error);fill-opacity:.2}.tint-su{fill:var(--success);fill-opacity:.2}.track{fill:var(--fg);fill-opacity:.14}.knob{fill:var(--fg)}</style>
+  <defs>
+    <clipPath id="screen">
+      <rect width="390" height="844" rx="48" />
+    </clipPath>
+    <clipPath id="pad">
+      <rect width="1366" height="1024" rx="36" />
+    </clipPath>
+  </defs>
+  <g transform="translate(20 20)">
+    <rect x="0" y="0" width="390" height="844" rx="48" class="sf" />
+    <g clip-path="url(#screen)">
+      <text x="34" y="34" font-size="16" font-weight="600" class="fg">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" class="nf s-fg" stroke-width="1.5" />
+      <rect x="331" y="26" width="18" height="6" rx="2" class="fg" />
+      <path d="M300 34 l6 -10 l6 10 z" class="fg s-fg" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="0" y="0" width="390" height="844" class="scrim" />
+      <rect x="0" y="54" width="390" height="830" rx="14" class="sf" />
+      <rect x="0" y="54" width="390" height="830" rx="14" class="lift" />
+      <rect x="170" y="60" width="50" height="5" rx="2.5" class="track" />
+      <g transform="translate(16 75)">
+        <rect x="0.8" y="0.8" width="76.8" height="40.5" rx="21" class="sf s-bd" stroke-width="1.5" />
+        <text x="39.2" y="26.2" font-size="15" font-weight="600" text-anchor="middle" class="fg">Cancel</text>
+      </g>
+      <g transform="translate(308.2 75)">
+        <rect x="0" y="0" width="65.8" height="42" rx="21" class="ac" />
+        <text x="32.9" y="26.2" font-size="15" font-weight="600" text-anchor="middle" class="sf">Save</text>
+      </g>
+      <text x="195" y="101" font-size="17" font-weight="600" text-anchor="middle" class="fg">Source Preferences</text>
+      <text x="36" y="152" font-size="13" class="mu">IMAGES AND CONTENT</text>
+      <g transform="translate(20 162)">
+        <rect x="0" y="0" width="350" height="170" rx="16" class="card" />
+        <text x="16" y="31.9" font-size="17" class="fg">Data saver</text>
+        <g>
+          <rect x="283" y="10.5" width="51" height="31" rx="15.5" class="ac" />
+          <circle cx="318.5" cy="26" r="13.5" class="knob s-bd" stroke-width="0.75" />
+        </g>
+        <rect x="16" y="51.5" width="334" height="1" class="bdf" />
+        <text x="16" y="84" font-size="17" class="fg">Cover quality</text>
+        <text x="314" y="84" font-size="17" text-anchor="end" class="mu">256 px</text>
+        <path d="M328.3 71.7 l6.3 6.3 l-6.3 6.3" class="nf s-mu" stroke-width="1.9800000000000002" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="16" y="103.5" width="334" height="1" class="bdf" />
+        <text x="16" y="131.9" font-size="17" class="fg">Original languages</text>
+        <text x="16" y="154.2" font-size="15" class="mu">Japanese, Korean</text>
+        <path d="M328.3 130.7 l6.3 6.3 l-6.3 6.3" class="nf s-mu" stroke-width="1.9800000000000002" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <text x="36" y="364" font-size="13" class="mu">ADVANCED</text>
+      <g transform="translate(20 374)">
+        <rect x="0" y="0" width="350" height="198" rx="16" class="card" />
+        <text x="16" y="27.9" font-size="17" class="fg">Blocked groups</text>
+        <text x="16" y="50.2" font-size="15" class="mu">None</text>
+        <path d="M328.3 26.7 l6.3 6.3 l-6.3 6.3" class="nf s-mu" stroke-width="1.9800000000000002" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="16" y="65.5" width="334" height="1" class="bdf" />
+        <text x="16" y="94" font-size="17" class="fg">API key</text>
+        <text x="16" y="116.2" font-size="15" class="mu">Set · value hidden</text>
+        <g transform="translate(237.1 81)">
+          <rect x="0" y="0" width="96.9" height="36" rx="18" class="tint-ac" />
+          <text x="48.5" y="23.2" font-size="15" font-weight="600" text-anchor="middle" class="ac">Change…</text>
+        </g>
+        <rect x="56" y="131.5" width="294" height="1" class="bdf" />
+        <rect x="24" y="164" width="12" height="9" rx="2" class="mu" />
+        <path d="M26.4 164.0 v-3.0 a3.6 3.6 0 0 1 7.2 0 v3.0" class="nf s-mu" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="56" y="159.9" font-size="17" class="fg">Storage location</text>
+        <text x="56" y="182.2" font-size="15" class="mu">Read-only on this server</text>
+      </g>
+      <g transform="translate(20 572)">
+        <text x="16" y="20" font-size="13" class="mu">Changes stay in this draft until Save. Supported</text>
+        <text x="16" y="38" font-size="13" class="mu">controls are editable. Only unavailable or unsupported</text>
+        <text x="16" y="56" font-size="13" class="mu">capabilities stay read-only.</text>
+      </g>
+    </g>
+    <rect x="0" y="0" width="390" height="844" rx="48" class="nf s-bd" stroke-width="2" />
+  </g>
+  <text x="215" y="896" font-size="14" font-weight="600" text-anchor="middle" class="fg">Typed preferences</text>
+  <text x="215" y="916" font-size="14" text-anchor="middle" class="mu">Native Switch, Choice and Text; explicit Save/Cancel</text>
+  <g transform="translate(470 20)">
+    <rect x="0" y="0" width="390" height="844" rx="48" class="sf" />
+    <g clip-path="url(#screen)">
+      <text x="34" y="34" font-size="16" font-weight="600" class="fg">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" class="nf s-fg" stroke-width="1.5" />
+      <rect x="331" y="26" width="18" height="6" rx="2" class="fg" />
+      <path d="M300 34 l6 -10 l6 10 z" class="fg s-fg" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="0" y="0" width="390" height="844" class="scrim" />
+      <rect x="0" y="54" width="390" height="830" rx="14" class="sf" />
+      <rect x="0" y="54" width="390" height="830" rx="14" class="lift" />
+      <rect x="170" y="60" width="50" height="5" rx="2.5" class="track" />
+      <g transform="translate(16 75)">
+        <rect x="0.8" y="0.8" width="76.8" height="40.5" rx="21" class="sf s-bd" stroke-width="1.5" />
+        <text x="39.2" y="26.2" font-size="15" font-weight="600" text-anchor="middle" class="fg">Cancel</text>
+      </g>
+      <g transform="translate(308.2 75)">
+        <rect x="0" y="0" width="65.8" height="42" rx="21" class="ac" />
+        <text x="32.9" y="26.2" font-size="15" font-weight="600" text-anchor="middle" class="sf">Save</text>
+      </g>
+      <text x="195" y="101" font-size="17" font-weight="600" text-anchor="middle" class="fg">Original Languages</text>
+      <text x="36" y="152" font-size="13" class="mu">SELECT ANY</text>
+      <g transform="translate(20 162)">
+        <rect x="0" y="0" width="350" height="208" rx="16" class="card" />
+        <text x="16" y="31.9" font-size="17" class="fg">Japanese</text>
+        <path d="M317.0 26.0 l5.0 5.0 l10.0 -11.0" class="nf s-ac" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="16" y="51.5" width="334" height="1" class="bdf" />
+        <text x="16" y="84" font-size="17" class="fg">Korean</text>
+        <path d="M317.0 78.0 l5.0 5.0 l10.0 -11.0" class="nf s-ac" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="16" y="103.5" width="334" height="1" class="bdf" />
+        <text x="16" y="135.9" font-size="17" class="fg">Chinese</text>
+        <rect x="16" y="155.5" width="334" height="1" class="bdf" />
+        <text x="16" y="187.9" font-size="17" class="fg">English</text>
+      </g>
+      <g transform="translate(20 370)">
+        <text x="16" y="20" font-size="13" class="mu">2 selected. Labels and submitted values come from</text>
+        <text x="16" y="38" font-size="13" class="mu">this source. Empty selection is a deliberate choice,</text>
+        <text x="16" y="56" font-size="13" class="mu">not a reset to a default.</text>
+      </g>
+      <g transform="translate(20 444)">
+        <rect x="0.8" y="0.8" width="348.5" height="46.5" rx="24" class="sf s-bd" stroke-width="1.5" />
+        <text x="175" y="29.9" font-size="17" font-weight="600" text-anchor="middle" class="fg">Deselect All</text>
+      </g>
+    </g>
+    <rect x="0" y="0" width="390" height="844" rx="48" class="nf s-bd" stroke-width="2" />
+  </g>
+  <text x="665" y="896" font-size="14" font-weight="600" text-anchor="middle" class="fg">Multiselect</text>
+  <text x="665" y="916" font-size="14" text-anchor="middle" class="mu">Checklist with a spoken selected state; not a text placeholder</text>
+  <g transform="translate(20 970)">
+    <rect x="0" y="0" width="390" height="844" rx="48" class="sf" />
+    <g clip-path="url(#screen)">
+      <text x="34" y="34" font-size="16" font-weight="600" class="fg">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" class="nf s-fg" stroke-width="1.5" />
+      <rect x="331" y="26" width="18" height="6" rx="2" class="fg" />
+      <path d="M300 34 l6 -10 l6 10 z" class="fg s-fg" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="0" y="0" width="390" height="844" class="scrim" />
+      <rect x="0" y="54" width="390" height="830" rx="14" class="sf" />
+      <rect x="0" y="54" width="390" height="830" rx="14" class="lift" />
+      <rect x="170" y="60" width="50" height="5" rx="2.5" class="track" />
+      <g transform="translate(16 75)">
+        <rect x="0.8" y="0.8" width="76.8" height="40.5" rx="21" class="sf s-bd" stroke-width="1.5" />
+        <text x="39.2" y="26.2" font-size="15" font-weight="600" text-anchor="middle" class="fg">Cancel</text>
+      </g>
+      <g transform="translate(308.2 75)">
+        <rect x="0" y="0" width="65.8" height="42" rx="21" class="card" />
+        <text x="32.9" y="26.2" font-size="15" font-weight="600" text-anchor="middle" class="mu">Save</text>
+      </g>
+      <text x="195" y="101" font-size="17" font-weight="600" text-anchor="middle" class="fg">Change API Key</text>
+      <g transform="translate(20 138)">
+        <rect x="0" y="0" width="350" height="122" rx="16" class="card" />
+        <rect x="19" y="22" width="18" height="7" rx="2" class="nf s-ac" stroke-width="1.8" />
+        <rect x="19" y="31" width="18" height="7" rx="2" class="nf s-ac" stroke-width="1.8" />
+        <circle cx="23" cy="25.5" r="1.1" class="ac" />
+        <circle cx="23" cy="34.5" r="1.1" class="ac" />
+        <text x="52" y="28" font-size="12" font-weight="600" class="mu">NEW VALUE GOES TO</text>
+        <text x="52" y="50" font-size="15" font-weight="600" class="fg">https://media.home.example:4567/</text>
+        <text x="52" y="70" font-size="15" font-weight="600" class="fg">server-a/</text>
+        <text x="52" y="96" font-size="15" class="fg">Account: reader</text>
+      </g>
+      <text x="36" y="298" font-size="13" class="mu">REPLACEMENT API KEY</text>
+      <g transform="translate(20 310)">
+        <rect x="0" y="0" width="350" height="52" rx="12" class="card" />
+        <text x="16" y="31.9" font-size="17" class="fg">Enter a new key</text>
+        <path d="M316.0 26.0 c4.0 -7.0 14.0 -7.0 18.0 0 c-4.0 7.0 -14.0 7.0 -18.0 0 M317.0 18.0 L333.0 34.0" class="nf s-mu" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <text x="36" y="382" font-size="13" class="mu">A saved value exists, but Ito doesn’t retrieve or show</text>
+      <text x="36" y="400" font-size="13" class="mu">it. Leave this field empty to keep it unchanged.</text>
+      <g transform="translate(20 438)">
+        <text x="16" y="0" font-size="15" class="mu">The new value is submitted only after Save. Ito</text>
+        <text x="16" y="20" font-size="15" class="mu">never logs it or shows it in errors. No Remove</text>
+        <text x="16" y="40" font-size="15" class="mu">or Reset action is offered without a supported</text>
+        <text x="16" y="60" font-size="15" class="mu">clear contract.</text>
+      </g>
+    </g>
+    <rect x="0" y="0" width="390" height="844" rx="48" class="nf s-bd" stroke-width="2" />
+  </g>
+  <text x="215" y="1846" font-size="14" font-weight="600" text-anchor="middle" class="fg">Secret replacement</text>
+  <text x="215" y="1866" font-size="14" text-anchor="middle" class="mu">Secure field, no prefill or stored-value disclosure</text>
+</svg>
