@@ -243,6 +243,7 @@ public final class LibrarySourceRemapper: ObservableObject, @unchecked Sendable 
                     "readProgressKey",
                     "readProgressNumber",
                     "mediaReadProgress",
+                    "chapterBookmark",
                     "trackerLink",
                     "updateBadge"
                 ] {
@@ -325,6 +326,7 @@ public final class LibrarySourceRemapper: ObservableObject, @unchecked Sendable 
         let keyedTables = [
             ("readProgressKey", "chapterKey"),
             ("readProgressNumber", "chapterNumber"),
+            ("chapterBookmark", "chapterKey"),
             ("trackerLink", "providerId")
         ]
         for (table, logicalKey) in keyedTables {
@@ -469,6 +471,7 @@ public final class LibrarySourceRemapper: ObservableObject, @unchecked Sendable 
                 "readProgressKey",
                 "readProgressNumber",
                 "mediaReadProgress",
+                "chapterBookmark",
                 "trackerLink",
                 "updateBadge"
             ] {

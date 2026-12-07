@@ -42,6 +42,8 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
     private var pending: [String: PendingTrust] = [:]
     /// Sources whose pins are revoked: a failed Keychain delete keeps them blocked for this launch.
     private var blockedPlugins: Set<String> = []
+    /// Host revocations remain in force after a failed selective Keychain write, without unblocking removeAll.
+    private var revokedHosts: [String: Set<String>] = [:]
     /// Set while a failed first-run cleanup may have left an earlier installation's pins behind.
     private var allTrustBlocked = false
     /// Changes whenever a source's trust changes, so transports never reuse a connection a
@@ -57,7 +59,7 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
     public func pinnedFingerprint(pluginID: String, host: String) -> String? {
         guard !pluginID.isEmpty, let host = Self.normalizedHost(host) else { return nil }
         return lock.withLock {
-            guard !allTrustBlocked, !blockedPlugins.contains(pluginID) else { return nil }
+            guard !allTrustBlocked, !blockedPlugins.contains(pluginID), revokedHosts[pluginID]?.contains(host) != true else { return nil }
             return (try? load(pluginID))?[host]
         }
     }
@@ -67,7 +69,8 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
     public func hasActivePins(pluginID: String) throws -> Bool {
         guard !pluginID.isEmpty else { throw PluginTrustConfirmationError.invalidIdentity }
         return try lock.withLock {
-            guard !allTrustBlocked, !blockedPlugins.contains(pluginID) else { throw PluginTrustConfirmationError.revoked }
+            guard !allTrustBlocked, !blockedPlugins.contains(pluginID),
+                  revokedHosts[pluginID]?.isEmpty != false else { throw PluginTrustConfirmationError.revoked }
             return try !load(pluginID).isEmpty
         }
     }
@@ -98,7 +101,8 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
         guard !pluginID.isEmpty, let host = Self.normalizedHost(host), !fingerprint.isEmpty else {
             throw PluginTrustConfirmationError.invalidIdentity
         }
-        guard !allTrustBlocked, !blockedPlugins.contains(pluginID) else { throw PluginTrustConfirmationError.revoked }
+        guard !allTrustBlocked, !blockedPlugins.contains(pluginID),
+              revokedHosts[pluginID]?.contains(host) != true else { throw PluginTrustConfirmationError.revoked }
         var pins = try load(pluginID)
         pins[host] = fingerprint.uppercased()
         let status = keychain.setData(try JSONEncoder().encode(pins), account: pluginID)
@@ -108,6 +112,32 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
         }
         cache[pluginID] = pins
         generations[pluginID] = UUID()
+    }
+
+    /// Retires only the old server's host pin. A failed persistence write keeps that host revoked in memory.
+    public func remove(host: String, pluginID: String) throws {
+        guard let host = Self.normalizedHost(host), !pluginID.isEmpty else {
+            throw PluginTrustConfirmationError.invalidIdentity
+        }
+        var changed: [@Sendable () -> Void] = []
+        defer { changed.forEach { $0() } }
+        try lock.withLock {
+            revokedHosts[pluginID, default: []].insert(host)
+            generations[pluginID] = UUID()
+            changed = changeObservers(of: pluginID)
+            if pending[pluginID]?.host == host { pending[pluginID] = nil }
+            do {
+                var pins = try load(pluginID)
+                pins.removeValue(forKey: host)
+                let status = keychain.setData(try JSONEncoder().encode(pins), account: pluginID)
+                guard status == errSecSuccess else { throw PluginSecretStoreError(status: status) }
+                cache[pluginID] = pins
+                revokedHosts[pluginID]?.remove(host)
+            } catch {
+                cache[pluginID] = nil
+                throw error
+            }
+        }
     }
 
     /// Revokes this source's pins in memory first, so they stop authorizing connections even if
@@ -128,6 +158,7 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
                 throw PluginSecretStoreError(status: status)
             }
             cache[pluginID] = [:]
+            revokedHosts[pluginID] = nil
         }
     }
 
@@ -147,13 +178,15 @@ nonisolated public final class PluginTrustStore: @unchecked Sendable {
             }
             cache.removeAll()
             blockedPlugins.removeAll()
+            revokedHosts.removeAll()
             allTrustBlocked = false
         }
     }
 
     public func recordPending(_ request: PendingTrust) {
         lock.withLock {
-            guard !allTrustBlocked, !blockedPlugins.contains(request.pluginID) else { return }
+            guard !allTrustBlocked, !blockedPlugins.contains(request.pluginID),
+                  revokedHosts[request.pluginID]?.contains(request.host) != true else { return }
             pending[request.pluginID] = request
         }
     }

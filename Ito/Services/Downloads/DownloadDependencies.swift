@@ -67,8 +67,7 @@ struct DownloadStack {
                     gate: gate,
                     recorder: recorder,
                     userAgent: userAgent,
-                    // The installed plugin's own manifest website, never anything the plugin sends at run time.
-                    declaredSites: AppNetModule.siteOrigins(declaredBy: pluginManager.installedPlugins[pluginID]?.info.url)
+                    declaredSites: pluginManager.siteScope(for: pluginID)
                 )
             },
             path: path,

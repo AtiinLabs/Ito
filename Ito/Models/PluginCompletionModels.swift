@@ -19,6 +19,14 @@ nonisolated struct PluginCompletionContext: Hashable, Sendable {
     }
     /// Nil is an unverified origin and must never mean "use current configuration".
     let originatingEpoch: String?
+    let serverScopeId: String?
+
+    init(media: MediaIdentity, mediaKey: String, originatingEpoch: String?, serverScopeId: String? = nil) {
+        self.media = media
+        self.mediaKey = mediaKey
+        self.originatingEpoch = originatingEpoch
+        self.serverScopeId = serverScopeId
+    }
 }
 
 nonisolated enum PluginCompletionStatus: String, Codable, Sendable {
@@ -45,6 +53,8 @@ nonisolated struct PluginCompletionIntent: Decodable, FetchableRecord, TableReco
     let unitKey: String
     let kind: PluginCompletionKind
     let originatingEpoch: String?
+    let serverScopeId: String?
+    let intentSequence: Int64?
     let revision: Int64
     let status: PluginCompletionStatus
     let pauseReason: PluginCompletionPauseReason?
@@ -61,6 +71,7 @@ nonisolated struct PluginCompletionAttempt: Hashable, Sendable {
     let revision: Int64
     let pluginID: String
     let originatingEpoch: String
+    let serverScopeId: String?
 
     init?(_ intent: PluginCompletionIntent) {
         guard intent.status == .pending, let epoch = intent.originatingEpoch else { return nil }
@@ -68,6 +79,7 @@ nonisolated struct PluginCompletionAttempt: Hashable, Sendable {
         revision = intent.revision
         pluginID = intent.pluginId
         originatingEpoch = epoch
+        serverScopeId = intent.serverScopeId
     }
 }
 

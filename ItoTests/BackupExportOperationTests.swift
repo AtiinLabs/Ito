@@ -101,6 +101,12 @@ struct BackupExportOperationTests {
             #expect(
                 try rowCount("legacyStateArchive", in: db) == 2
             )
+            #expect(try rowCount("chapterBookmark", in: db) == 1)
+            #expect(try rowCount("pluginSyncConfig", in: db) == 1)
+            // The snapshot keeps the portable mapping by local list name, without local ids or the server scope.
+            let mappings = try Row.fetchAll(db, sql: "SELECT * FROM pluginCategoryMapping")
+            #expect(mappings.map { Set($0.columnNames) } == [["pluginId", "remoteCategoryId", "remoteName", "localCategoryName"]])
+            #expect(mappings.map { $0["localCategoryName"] as String } == ["Category"])
             #expect(
                 try rowCount("appPreference", in: db) == AppPreferenceCatalogEntry.allCases.count
             )
@@ -388,6 +394,18 @@ struct BackupExportOperationTests {
             )
             try db.execute(
                 sql: "INSERT INTO itemCategoryLink (itemId, categoryId, addedAt) VALUES ('plugin_media', 'category', 0)"
+            )
+            try db.execute(
+                sql: "INSERT INTO chapterBookmark (pluginId, canonicalMediaId, mediaKind, chapterKey, createdAt) VALUES ('plugin', 'media', 'manga', 'chapter', 0)"
+            )
+            try db.execute(
+                sql: "INSERT INTO pluginSyncConfig (pluginId, outboundMask, inboundMask, updatedAt) VALUES ('plugin', 3, 1, 0)"
+            )
+            try db.execute(
+                sql: """
+                    INSERT INTO pluginCategoryMapping (pluginId, serverScopeId, remoteCategoryId, remoteName, itoCategoryId)
+                    VALUES ('plugin', 'server', 'remote', 'Remote', 'category')
+                    """
             )
             try db.execute(
                 sql: "INSERT INTO readingHistory (id, mediaKey, title, pluginId, mediaKind, chapterKey, readAt) VALUES ('history', 'plugin_media', 'Media', 'plugin', 'manga', 'chapter', 0)"

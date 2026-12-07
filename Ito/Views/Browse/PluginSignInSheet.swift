@@ -39,7 +39,7 @@ struct PluginSignInSheet: View {
                             guard viewModel.isCurrentDraft, !Task.isCancelled else { return }
                             let cookies = await page.cookies()
                             guard !Task.isCancelled else { return }
-                            if viewModel.finish(with: cookies) { page.retire(); dismiss() }
+                            if await viewModel.finish(with: cookies) { page.retire(); dismiss() }
                         }
                     }
                     .disabled(!page.isReady)

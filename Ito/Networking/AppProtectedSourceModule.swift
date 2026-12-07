@@ -9,7 +9,7 @@ nonisolated final class AppProtectedSourceModule: ProtectedSourceModule, @unchec
     private let trustGeneration: UUID
     private let pluginID: String
     private let artifactIdentity: String
-    private let allowedSites: Set<String>
+    private let allowedSites: PluginSiteScope
     private let contexts: PluginNetworkContexts
     private let trustIsCurrent: @Sendable () -> Bool
     private let cache: DerivedMaterialCache
@@ -20,7 +20,7 @@ nonisolated final class AppProtectedSourceModule: ProtectedSourceModule, @unchec
     init(
         pluginID: String,
         artifactIdentity: String,
-        websiteURL: String?,
+        declaredSites: PluginSiteScope,
         trustGeneration: UUID,
         contexts: PluginNetworkContexts,
         trustIsCurrent: @escaping @Sendable () -> Bool,
@@ -28,7 +28,7 @@ nonisolated final class AppProtectedSourceModule: ProtectedSourceModule, @unchec
     ) {
         self.pluginID = pluginID
         self.artifactIdentity = artifactIdentity
-        self.allowedSites = websiteURL.flatMap(Self.declaredOrigin(from:)).map { [$0] }.map(Set.init) ?? []
+        self.allowedSites = declaredSites
         self.trustGeneration = trustGeneration
         self.contexts = contexts
         self.trustIsCurrent = trustIsCurrent
@@ -175,15 +175,6 @@ nonisolated final class AppProtectedSourceModule: ProtectedSourceModule, @unchec
             sourceID: context.sourceID, scope: context.authorizationScope,
             operationID: context.operationID, generation: context.generation
         )
-    }
-
-    private static func declaredOrigin(from value: String) -> String? {
-        guard let components = URLComponents(string: value),
-              components.scheme?.lowercased() == "https",
-              let host = components.host?.lowercased(), !host.isEmpty,
-              components.user == nil, components.password == nil,
-              components.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
-        return "https://\(host)" + (components.port == nil || components.port == 443 ? "" : ":\(components.port!)")
     }
 
     private static func origin(from value: String) -> String? {

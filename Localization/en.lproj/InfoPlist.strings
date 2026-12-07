@@ -1,6 +1,9 @@
 /* File type name for Ito's backup files. */
 "Ito Backup Database" = "Ito Backup Database";
 
+/* System permission prompt explaining access to a self-hosted server on the user's local network. */
+"NSLocalNetworkUsageDescription" = "Ito connects to servers you choose on your local network.";
+
 /* File type name for a packaged source plugin. */
 "Plugin archive" = "Plugin archive";
 

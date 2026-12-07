@@ -317,6 +317,42 @@ final class MediaDetailProgressFake: MediaDetailProgressServing {
         if let markError { throw markError }
         subject.send()
     }
+    struct ChapterReadRequest: Equatable {
+        let media: MediaIdentity
+        let mediaKey: String
+        let chapterKey: String
+        let read: Bool
+        let knownChapters: [ChapterRef]
+    }
+    private(set) var chapterReadRequests: [ChapterReadRequest] = []
+    var chapterReadError: (any Error)?
+
+    func setChapterRead(
+        _ read: Bool,
+        media: MediaIdentity,
+        mediaKey: String,
+        chapterKey: String,
+        knownChapters: [ChapterRef]
+    ) async throws {
+        chapterReadRequests.append(ChapterReadRequest(
+            media: media, mediaKey: mediaKey, chapterKey: chapterKey, read: read, knownChapters: knownChapters
+        ))
+        if let chapterReadError { throw chapterReadError }
+        subject.send()
+    }
+
+    private(set) var markPreviousRequests: [String] = []
+
+    func markPreviousChaptersRead(
+        media: MediaIdentity,
+        mediaKey: String,
+        beforeChapterKey: String,
+        orderedKnownChapters: [ChapterRef]
+    ) async throws {
+        markPreviousRequests.append(beforeChapterKey)
+        if let chapterReadError { throw chapterReadError }
+        subject.send()
+    }
 
     func refresh() async throws {
         refreshCount += 1
@@ -519,5 +555,138 @@ final class MediaDetailMessageSpy: MediaDetailMessagePresenting {
     func clear() { messages.removeAll() }
     func presentSaved(itemID: String) {
         savedItemIDs.append(itemID)
+    }
+}
+
+@MainActor
+final class MediaDetailBookmarkFake: MediaDetailBookmarkServing {
+    struct WriteRequest: Equatable {
+        let bookmarked: Bool
+        let media: MediaIdentity
+        let mediaKey: String
+        let chapterKey: String
+    }
+
+    private let subject = PassthroughSubject<Void, Never>()
+    var bookmarkedChapterKeys: Set<String> = []
+    var refreshError: (any Error)?
+    var writeError: (any Error)?
+    private(set) var refreshRequests: [MediaIdentity] = []
+    private(set) var writeRequests: [WriteRequest] = []
+    /// What a finished reload leaves in `bookmarkedChapterKeys`, per series. A series without an entry keeps the current keys.
+    var keysByMedia: [MediaIdentity: Set<String>] = [:]
+    private var heldMedia: Set<MediaIdentity> = []
+    private var suspendedRefreshes: [MediaIdentity: [CheckedContinuation<Void, Never>]] = [:]
+    private var arrivalWaiters: [MediaIdentity: [CheckedContinuation<Void, Never>]] = [:]
+
+    /// Makes the next reloads of this series wait until `release(_:)`.
+    func hold(_ media: MediaIdentity) {
+        heldMedia.insert(media)
+    }
+
+    func release(_ media: MediaIdentity) {
+        heldMedia.remove(media)
+        let waiting = suspendedRefreshes.removeValue(forKey: media) ?? []
+        waiting.forEach { $0.resume() }
+    }
+
+    /// Returns once a reload of this series is suspended inside the service.
+    func waitUntilRefreshing(_ media: MediaIdentity) async {
+        if suspendedRefreshes[media]?.isEmpty == false { return }
+        await withCheckedContinuation { arrivalWaiters[media, default: []].append($0) }
+    }
+
+    var bookmarksPublisher: AnyPublisher<Void, Never> {
+        subject.eraseToAnyPublisher()
+    }
+
+    func refresh(for media: MediaIdentity) async throws {
+        refreshRequests.append(media)
+        if heldMedia.contains(media) {
+            await withCheckedContinuation { continuation in
+                suspendedRefreshes[media, default: []].append(continuation)
+                let arrived = arrivalWaiters.removeValue(forKey: media) ?? []
+                arrived.forEach { $0.resume() }
+            }
+        }
+        if let refreshError { throw refreshError }
+        if let keys = keysByMedia[media] { bookmarkedChapterKeys = keys }
+    }
+
+    func setChapterBookmarked(_ bookmarked: Bool, media: MediaIdentity, mediaKey: String, chapterKey: String) async throws {
+        writeRequests.append(WriteRequest(bookmarked: bookmarked, media: media, mediaKey: mediaKey, chapterKey: chapterKey))
+        if let writeError { throw writeError }
+        if bookmarked {
+            bookmarkedChapterKeys.insert(chapterKey)
+        } else {
+            bookmarkedChapterKeys.remove(chapterKey)
+        }
+    }
+}
+
+/// Records what the action service is asked and answers from configured results. It never invents an outcome:
+/// an invocation without a configured result throws.
+@MainActor
+final class PluginActionServiceFake: PluginActionServicing {
+    struct Invocation {
+        let actionID: String
+        let query: ActionsQuery
+        let entry: PluginDeliveryContext?
+    }
+
+    struct Failure: Error {}
+
+    var offers: [ActionDescriptor] = []
+    var offerError: (any Error)?
+    var results: [ActionResult] = []
+    var invokeError: (any Error)?
+    private(set) var offeredQueries: [ActionsQuery] = []
+    private(set) var invocations: [Invocation] = []
+
+    func offeredActions(pluginID: String, query: ActionsQuery) async throws -> [ActionDescriptor] {
+        offeredQueries.append(query)
+        if let offerError { throw offerError }
+        return offers
+    }
+
+    func invoke(pluginID: String, query: ActionsQuery, actionID: String, entry: PluginDeliveryContext?) async throws -> ActionResult {
+        invocations.append(Invocation(actionID: actionID, query: query, entry: entry))
+        if let invokeError { throw invokeError }
+        guard !results.isEmpty else { throw Failure() }
+        return results.removeFirst()
+    }
+
+    func retire(pluginID: String) async {}
+    func cancelAll() async {}
+    func reconcileUnknown(lease: PluginDeliveryLease, terminalEvidence: PluginTransportSettlement) async throws {
+        throw Failure()
+    }
+}
+
+@MainActor
+final class MediaDetailServerStateFake: MediaDetailServerStateReading {
+    var context: PluginDeliveryContext?
+    var contextError: (any Error)?
+    var status: MediaDetailReadSyncStatus?
+
+    func boundContext(media: MediaIdentity, mediaKey: String) async throws -> PluginDeliveryContext? {
+        if let contextError { throw contextError }
+        return context
+    }
+
+    func readSyncStatus(media: MediaIdentity, mediaKey: String) async throws -> MediaDetailReadSyncStatus? {
+        status
+    }
+
+    struct DetailLoad: Equatable {
+        let media: MediaIdentity
+        let mediaKey: String
+        let chapterKeys: [String]
+    }
+
+    private(set) var detailLoads: [DetailLoad] = []
+
+    func detailLoaded(media: MediaIdentity, mediaKey: String, chapterKeys: [String]) async {
+        detailLoads.append(DetailLoad(media: media, mediaKey: mediaKey, chapterKeys: chapterKeys))
     }
 }

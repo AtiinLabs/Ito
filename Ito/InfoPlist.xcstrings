@@ -4,6 +4,18 @@
     "Ito Backup Database": {
       "comment": "File type name for Ito's backup files."
     },
+    "NSLocalNetworkUsageDescription": {
+      "comment": "System permission prompt explaining access to a self-hosted server on the user's local network.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ito connects to servers you choose on your local network."
+          }
+        }
+      }
+    },
     "Plugin archive": {
       "comment": "File type name for a packaged source plugin."
     },

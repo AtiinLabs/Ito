@@ -26,6 +26,9 @@ struct SourceView: View {
     @State private var listingRoute: SourceListingDestination?
     @State private var showsListingUnavailable = false
     @State private var showsFilterUnavailable = false
+    @State private var showsServerAccess = false
+    @State private var showsSyncSettings = false
+    @State private var showsManagement = false
 
     init(viewModel: SourceViewModel, viewFactory: AppViewFactory) {
         self._viewModel = StateObject(wrappedValue: viewModel)
@@ -35,6 +38,7 @@ struct SourceView: View {
     var body: some View {
         sourceScreen
             .background(listingNavigation)
+            .background(managementNavigation)
             .environment(\.imageSourceID, viewModel.plugin.id)
             .navigationTitle(viewModel.plugin.info.name)
             .navigationBarTitleDisplayMode(.inline)
@@ -59,6 +63,40 @@ struct SourceView: View {
                                 viewModel.showSettings = true
                             } label: {
                                 Label("Source settings", systemImage: "gear")
+                            }
+                        }
+                        if let platformViews = viewFactory.platformViews {
+                            let offers = platformViews.offers(pluginID: viewModel.plugin.id)
+                            if offers.any {
+                                Divider()
+                                Button {
+                                    showsServerAccess = true
+                                } label: {
+                                    Label(
+                                        String(localized: "Server Access", comment: "Source menu item that reviews or changes the source's server connection."),
+                                        systemImage: "server.rack"
+                                    )
+                                }
+                            }
+                            if offers.pages {
+                                Button {
+                                    showsManagement = true
+                                } label: {
+                                    Label(
+                                        String(localized: "Manage Server", comment: "Source menu item that opens the source's server management pages."),
+                                        systemImage: "slider.horizontal.3"
+                                    )
+                                }
+                            }
+                            if offers.sync {
+                                Button {
+                                    showsSyncSettings = true
+                                } label: {
+                                    Label(
+                                        String(localized: "Sync Settings", comment: "Source menu item that opens what Ito syncs with the source's server."),
+                                        systemImage: "arrow.triangle.2.circlepath"
+                                    )
+                                }
                             }
                         }
                         if !viewModel.hasActiveSearch {
@@ -111,6 +149,16 @@ struct SourceView: View {
             }
             .sheet(item: $webPage) { page in
                 SourceHomeWebView(page: page)
+            }
+            .sheet(isPresented: $showsServerAccess) {
+                if let platformViews = viewFactory.platformViews {
+                    platformViews.consentSheet(pluginID: viewModel.plugin.id) { showsServerAccess = false }
+                }
+            }
+            .sheet(isPresented: $showsSyncSettings) {
+                if let platformViews = viewFactory.platformViews {
+                    platformViews.syncSettingsSheet(pluginID: viewModel.plugin.id, pluginName: viewModel.plugin.info.name)
+                }
             }
             .sheet(item: $trustAction) { action in
                 PluginCertificateConfirmationSheet(
@@ -362,6 +410,17 @@ struct SourceView: View {
                 set: { if !$0 { listingRoute = nil } }
             )
         ) {
+            EmptyView()
+        }
+        .hidden()
+    }
+
+    private var managementNavigation: some View {
+        NavigationLink(isActive: $showsManagement) {
+            if let platformViews = viewFactory.platformViews {
+                platformViews.managementScreen(pluginID: viewModel.plugin.id, isPresented: $showsManagement)
+            }
+        } label: {
             EmptyView()
         }
         .hidden()

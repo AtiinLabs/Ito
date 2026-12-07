@@ -285,6 +285,13 @@ final class MangaReaderViewModel: ObservableObject {
         imagePrefetcher.stopPrefetching()
         imageSession.deactivate()
         dependencies.presence.clearMangaReaderPresence()
+        let progress = dependencies.progress
+        let identity = mediaIdentity
+        let mediaKey = entry.key
+        Task { @MainActor in
+            // The page the reader is leaving is persisted now, not after its debounce window.
+            try? await progress.flushPageProgress(media: identity, mediaKey: mediaKey)
+        }
     }
 
     /// Puts the chapter a transition was leaving back on screen, where the reader really was: the page it

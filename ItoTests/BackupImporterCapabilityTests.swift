@@ -166,6 +166,7 @@ struct BackupImporterCapabilityTests {
                 reason: "conflict",
                 createdAt: date
             ).insert(db)
+            try PluginSyncBackupFixtures.seedPortableRows(categoryID: category.id, in: db)
             try insertExcludedRows(in: db)
         }
 
@@ -199,6 +200,7 @@ struct BackupImporterCapabilityTests {
         #expect(backup.pluginSettings.count == 1)
         #expect(backup.legacyUnscopedMediaState.count == 1)
         #expect(backup.legacyStateArchives.count == 1)
+        PluginSyncBackupFixtures.expectSeededRows(in: backup, categoryName: category.name)
     }
 
     @Test func oldNativeBackupInfersRowsWithoutClaimingAbsentCatalogState() async throws {

@@ -218,11 +218,11 @@ extension PluginSettingsStore: PluginSettingsPersisting {
     }
 
     func persistValue(pluginID: String, key: String, value: String) -> Bool {
-        set(pluginId: pluginID, key: key, value: value)
+        setByUser(pluginId: pluginID, key: key, value: value)
     }
 
     func removeValue(pluginID: String, key: String) -> Bool {
-        remove(pluginId: pluginID, key: key)
+        removeByUser(pluginId: pluginID, key: key)
     }
 
     func hasSecret(pluginID: String, key: String) -> Bool {
@@ -230,11 +230,11 @@ extension PluginSettingsStore: PluginSettingsPersisting {
     }
 
     func persistSecret(pluginID: String, key: String, value: String) -> Bool {
-        setSecret(pluginId: pluginID, key: key, value: value)
+        setSecretByUser(pluginId: pluginID, key: key, value: value)
     }
 
     func clearSecret(pluginID: String, key: String) -> Bool {
-        removeSecret(pluginId: pluginID, key: key)
+        removeSecretByUser(pluginId: pluginID, key: key)
     }
 
     func reloadPersistedSettings() async throws {

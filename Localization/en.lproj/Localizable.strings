@@ -50,6 +50,21 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 /* Compact page indicator: the selected featured item and total item count. */
 "%lld of %lld" = "%1$lld of %2$lld";
 
+/* Chapter selection bar: how many chapters are selected. The placeholder is a number, which needs plural forms. */
+"%lld selected" = "%lld selected";
+
+/* Banner: counts for a partly finished server action. The first placeholder is the number that succeeded and the second the number that failed; both need plural forms.
+Series details: counts for a partly finished server action. The first placeholder is the number that succeeded and the second the number that failed; both need plural forms. */
+"%lld succeeded, %lld failed. Nothing was undone." = "%1$lld succeeded, %2$lld failed. Nothing was undone.";
+
+/* A count of titles. The number is how many. */
+"%lld titles" = "%lld titles";
+
+/* Mark Previous preview: how many read-state changes are waiting to be sent to the server. The placeholder is a number, which needs plural forms. */
+"%lld waiting" = "%lld waiting";
+
+"%u succeeded and %u failed. Changes that succeeded stay in place." = "%1$u succeeded and %2$u failed. Changes that succeeded stay in place.";
+
 /* Automatic downloads review: a chapter whose position is unclear */
 "A chapter Ito can't place in the reading order." = "A chapter Ito can't place in the reading order.";
 
@@ -84,16 +99,34 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 
 "About" = "About";
 
+/* Label for the account on the server */
+"Account" = "Account";
+
+/* Account line in a transfer header. The placeholder is the account label on the server. */
+"Account: %@" = "Account: %@";
+
 "Acknowledge" = "Acknowledge";
+
+/* Message when an unencrypted connection was not acknowledged */
+"Acknowledge that this connection isn't encrypted to connect." = "Acknowledge that this connection isn't encrypted to connect.";
 
 "Acknowledgment Failed" = "Acknowledgment Failed";
 
 "Action completed successfully." = "Action completed successfully.";
 
+"Action couldn't be completed" = "Action couldn't be completed";
+
+"Action not available" = "Action not available";
+
+"Actions" = "Actions";
+
 /* Automatic downloads: status of a rule that is checking for new chapters */
 "Active" = "Active";
 
 "Add" = "Add";
+
+/* Chapter menu: bookmark this chapter on this device */
+"Add Bookmark" = "Add Bookmark";
 
 /* Download presets settings: add a custom preset. */
 "Add Preset" = "Add Preset";
@@ -105,6 +138,9 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 
 "Add a repository URL to discover and install plugins." = "Add a repository URL to discover and install plugins.";
 
+/* Match Server State change: titles added to Ito's library */
+"Add to Ito library" = "Add to Ito library";
+
 /* Featured carousel button: adds the shown series to the library. */
 "Add to Library" = "Add to Library";
 
@@ -115,7 +151,16 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 
 "Add to List..." = "Add to List...";
 
+/* Preview row: titles that will be added to the server's library */
+"Add to server library" = "Add to server library";
+
 "Added" = "Added";
+
+/* Caption under the bookmarks sync topic: bookmarks are added, never removed */
+"Adds only." = "Adds only.";
+
+/* Caption under the receive library topic: incoming changes add entries and never remove them. */
+"Adds only; never removes." = "Adds only; never removes.";
 
 "Adds this series to the list" = "Adds this series to the list";
 
@@ -124,6 +169,8 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 
 /* Explains effective restriction without changing configured adjacent amount */
 "Adjacent prefetch is off while Image Preload is off." = "Adjacent prefetch is off while Image Preload is off.";
+
+"After you approve, copy the complete return address from the browser and paste it below." = "After you approve, copy the complete return address from the browser and paste it below.";
 
 /* Filter chip: show every list
 History filter: every kind of media */
@@ -156,8 +203,14 @@ History filter: every kind of media */
 
 "Already added" = "Already added";
 
+/* Preview row: titles the server already has */
+"Already on the server" = "Already on the server";
+
 /* Upload row: this upload is already queued for download. */
 "Already queued" = "Already queued";
+
+/* Mark Previous preview: how many earlier chapters are already read and will keep their state */
+"Already read" = "Already read";
 
 /* Upload row: this upload is already saved on this device. */
 "Already saved" = "Already saved";
@@ -182,6 +235,8 @@ History filter: every kind of media */
 History: kind of media */
 "Anime" = "Anime";
 
+"Another action is running" = "Another action is running";
+
 /* Automatic downloads review: a new upload of an existing chapter */
 "Another upload of a chapter you already have." = "Another upload of a chapter you already have.";
 
@@ -194,6 +249,15 @@ History: kind of media */
 "Appearance" = "Appearance";
 
 "Apply" = "Apply";
+
+/* Destructive button that applies the previewed changes */
+"Apply Server State to Ito" = "Apply Server State to Ito";
+
+/* Destructive button that opens the final confirmation */
+"Apply Server State…" = "Apply Server State…";
+
+/* Title of the final confirmation before Ito's state is changed to match the server */
+"Apply server state to Ito?" = "Apply server state to Ito?";
 
 "Archived" = "Archived";
 
@@ -258,6 +322,8 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Automatic reads right to left, since this series does not specify a mode." = "Automatic reads right to left, since this series does not specify a mode.";
 
+"Automatic refresh paused" = "Automatic refresh paused";
+
 "Automatic update checks are skipped on cellular data and personal hotspots. Refreshing the library by hand always checks." = "Automatic update checks are skipped on cellular data and personal hotspots. Refreshing the library by hand always checks.";
 
 "Automatic uses this series' mode: %@." = "Automatic uses this series' mode: %@.";
@@ -285,6 +351,27 @@ Title of the sheet that sets up automatic downloads for a series */
 "Banner %lld of %lld" = "Banner %1$lld of %2$lld";
 
 "Best Match" = "Best Match";
+
+/* Waiting change kind: chapter bookmark */
+"Bookmark" = "Bookmark";
+
+/* Series details: a chapter bookmark could not be saved on this device. */
+"Bookmark not saved" = "Bookmark not saved";
+
+/* Series details: detail saying bookmark states on screen may be stale and how to reload them. */
+"Bookmark states shown may be out of date. Reopen this series to load them again." = "Bookmark states shown may be out of date. Reopen this series to load them again.";
+
+/* VoiceOver label for the bookmark mark on a chapter row that is bookmarked on this device. */
+"Bookmarked" = "Bookmarked";
+
+/* Sync topic: whether chapter bookmarks are sent to the server. */
+"Bookmarks" = "Bookmarks";
+
+/* Series details: the chapter bookmarks for this series could not be reloaded. */
+"Bookmarks not loaded" = "Bookmarks not loaded";
+
+/* Series details: chapter bookmarks cannot be changed in this build. */
+"Bookmarks unavailable" = "Bookmarks unavailable";
 
 "Brightness" = "Brightness";
 
@@ -322,6 +409,12 @@ Title of the sheet that sets up automatic downloads for a series */
 /* Offline storage total is being measured */
 "Calculating…" = "Calculating…";
 
+/* Button that dismisses the Mark Previous as Read preview without marking anything
+Dismisses a confirmation without revoking
+Dismisses the confirmation; nothing is written
+Dismisses the discard confirmation
+Dismisses the transfer without changing anything
+Dismisses the transfer without sending */
 "Cancel" = "Cancel";
 
 "Cancel Action" = "Cancel Action";
@@ -342,10 +435,23 @@ Downloads queue: cancel one job */
 /* Series status */
 "Cancelled" = "Cancelled";
 
+/* Sync topic: whether library categories are sent to the server. */
+"Categories" = "Categories";
+
+/* Row that opens the screen mapping server categories to Ito categories
+Title of the screen mapping server categories to Ito categories */
+"Category Mapping" = "Category Mapping";
+
+/* Waiting change kind: categories */
+"Category change" = "Category change";
+
 "Certificate Fingerprint (SHA-256)" = "Certificate Fingerprint (SHA-256)";
 
 /* Rule sheet: where the limits are changed */
 "Change these limits under Downloads, Automatic Downloads." = "Change these limits under Downloads, Automatic Downloads.";
+
+/* Section header listing what Match Server State would change in Ito */
+"Changes to Ito" = "Changes to Ito";
 
 /* Latest updated chapter number in a source home shelf.
 Review row: the chapter number. The placeholder is the number.
@@ -355,6 +461,12 @@ Subtitle naming the currently read chapter */
 
 /* Novel chapter heading: number, then chapter title */
 "Chapter %@ - %@" = "Chapter %1$@ - %2$@";
+
+/* VoiceOver label for the button that opens actions for one chapter on a series' chapter list. */
+"Chapter actions" = "Chapter actions";
+
+/* Backup component for saved chapter bookmarks */
+"Chapter bookmarks" = "Chapter bookmarks";
 
 "Chapter locked" = "Chapter locked";
 
@@ -372,16 +484,32 @@ Reader chapter list: heading above the list of chapters */
 /* Compatibility key-or-number read markers, not offline coverage. */
 "Chapters marked read are skipped, including other editions with the same chapter number." = "Chapters marked read are skipped, including other editions with the same chapter number.";
 
+/* Mark Previous preview footer: already-read chapters are not changed */
+"Chapters that are already read keep their state." = "Chapters that are already read keep their state.";
+
 /* Rule sheet: header of the section where the person chooses which chapters the rule downloads */
 "Chapters to Download" = "Chapters to Download";
 
+/* Mark Previous preview: heading of the list of chapter number ranges that will be marked read */
+"Chapters to mark" = "Chapters to mark";
+
 "Check AniList Discord Status" = "Check AniList Discord Status";
+
+/* Banner button: reloads the series so the user can see what the server now holds */
+"Check Status" = "Check Status";
 
 "Check for Updates" = "Check for Updates";
 
 "Check in Background" = "Check in Background";
 
 "Check on Wi-Fi Only" = "Check on Wi-Fi Only";
+
+/* Series details: detail asking the user to check read state after Mark Previous as Read stopped partway. */
+"Check the chapter list, then try again." = "Check the chapter list, then try again.";
+
+"Check the connection and refresh to see the server's current state." = "Check the connection and refresh to see the server's current state.";
+
+"Check your entries" = "Check your entries";
 
 "Check your internet connection or try again later." = "Check your internet connection or try again later.";
 
@@ -407,6 +535,8 @@ Reader chapter list: heading above the list of chapters */
 /* Message shown in the Settings detail column when no category is selected */
 "Choose a category." = "Choose a category.";
 
+"Choose a file from Files after you continue." = "Choose a file from Files after you continue.";
+
 "Choose a library status before adding this series to MangaBaka." = "Choose a library status before adding this series to MangaBaka.";
 
 "Choose a list status before adding this entry to MyAnimeList." = "Choose a list status before adding this entry to MyAnimeList.";
@@ -414,17 +544,27 @@ Reader chapter list: heading above the list of chapters */
 /* Choose the translation group normally used for this series. */
 "Choose a preferred group" = "Choose a preferred group";
 
+"Choose a section." = "Choose a section.";
+
 /* Message of the Library detail placeholder shown when no series is selected */
 "Choose a series to see its details." = "Choose a series to see its details.";
+
+"Choose a smaller file or free up storage on this device." = "Choose a smaller file or free up storage on this device.";
 
 /* Message shown in the Browse detail column when no source or repositories page is selected */
 "Choose a source, or manage repositories." = "Choose a source, or manage repositories.";
 
 "Choose a valid score for your scoring format." = "Choose a valid score for your scoring format.";
 
+"Choose one of the offered options." = "Choose one of the offered options.";
+
 "Choose the Ito plugin that matches \"%@\". This mapping will be remembered for future imports." = "Choose the Ito plugin that matches \"%@\". This mapping will be remembered for future imports.";
 
-/* Button: clear all history entries */
+/* Instruction at the top of Category Mapping */
+"Choose where each server category goes in Ito." = "Choose where each server category goes in Ito.";
+
+/* Button that clears the chapter selection
+Button: clear all history entries */
 "Clear" = "Clear";
 
 "Clear All History?" = "Clear All History?";
@@ -466,13 +606,29 @@ Rule sheet: close without changing anything */
 
 "Components" = "Components";
 
+/* Button that confirms a category mapping restored from a backup against this server */
 "Confirm" = "Confirm";
 
 "Confirm Merge" = "Confirm Merge";
 
 "Confirm Source?" = "Confirm Source?";
 
+/* Button that grants the reviewed server connection */
+"Connect" = "Connect";
+
+/* Footer explaining that the connection does not grant the system local network permission */
+"Connect does not grant the system Local Network permission. iOS asks for that separately." = "Connect does not grant the system Local Network permission. iOS asks for that separately.";
+
+/* Shown in sync settings when the source has no approved server connection or does not support sync. */
+"Connect this source to its server before choosing what to sync." = "Connect this source to its server before choosing what to sync.";
+
+/* Title for connecting a plugin to its server */
+"Connect to Server" = "Connect to Server";
+
 "Connected" = "Connected";
+
+/* Caption clarifying that connecting does not enable any previously saved Sync topics */
+"Connecting never turns on saved Sync choices." = "Connecting never turns on saved Sync choices.";
 
 "Connecting..." = "Connecting...";
 
@@ -514,6 +670,9 @@ Source home shelf combining saved reading and watching progress. */
 
 "Copy Logs" = "Copy Logs";
 
+/* Caption above the server address Ito's state will be copied from */
+"Copy from" = "Copy from";
+
 "Could not install \"%@\": %@" = "Could not install \"%1$@\": %2$@";
 
 "Could not read installed plugin metadata for %@: %@" = "Could not read installed plugin metadata for %1$@: %2$@";
@@ -521,6 +680,15 @@ Source home shelf combining saved reading and watching progress. */
 "Couldn't Load Plugin" = "Couldn't Load Plugin";
 
 "Couldn't Load Saved Item" = "Couldn't Load Saved Item";
+
+/* Shown when a sync topic change was rejected or failed. */
+"Couldn't change this setting. Ito reloaded the current server state." = "Couldn't change this setting. Ito reloaded the current server state.";
+
+/* Banner: the server's result for an action could not be confirmed */
+"Couldn't confirm the server action" = "Couldn't confirm the server action";
+
+/* Shown when discarding paused sync changes failed. */
+"Couldn't discard the paused changes." = "Couldn't discard the paused changes.";
 
 /* Download presets settings: the stored presets cannot be read, so none are shown. */
 "Couldn't load download presets." = "Couldn't load download presets.";
@@ -534,6 +702,8 @@ Source home shelf combining saved reading and watching progress. */
 "Couldn't load the previous chapter. Tap to try again." = "Couldn't load the previous chapter. Tap to try again.";
 
 "Couldn't load this chapter" = "Couldn't load this chapter";
+
+"Couldn't load this from the server." = "Couldn't load this from the server.";
 
 "Couldn't load this page" = "Couldn't load this page";
 
@@ -558,8 +728,20 @@ Source home shelf combining saved reading and watching progress. */
 /* Reader: the previous chapter, made for the other reader, could not be opened; the current chapter stays */
 "Couldn't open the previous chapter." = "Couldn't open the previous chapter.";
 
+"Couldn't open this section." = "Couldn't open this section.";
+
+"Couldn't reach the server" = "Couldn't reach the server";
+
 /* Series details: reading the scanlators remembered for this series failed this time. The choice itself may be fine. */
 "Couldn't read the saved scanlator choice" = "Couldn't read the saved scanlator choice";
+
+"Couldn't refresh. Showing what loaded earlier." = "Couldn't refresh. Showing what loaded earlier.";
+
+/* Shown when retrying paused sync changes failed. */
+"Couldn't retry the paused changes." = "Couldn't retry the paused changes.";
+
+/* Shown when a category mapping change failed */
+"Couldn't save that choice. Ito reloaded the current mapping." = "Couldn't save that choice. Ito reloaded the current mapping.";
 
 /* Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept. */
 "Couldn't save the preset. Try again." = "Couldn't save the preset. Try again.";
@@ -580,11 +762,17 @@ Source home shelf combining saved reading and watching progress. */
 
 "Create Backup" = "Create Backup";
 
+/* Choice that creates an Ito category named after the server category. The placeholder is the name. */
+"Create Ito Category “%@”" = "Create Ito Category “%@”";
+
 "Create a Personal Access Token in your %@ settings, then paste it here." = "Create a Personal Access Token in your %@ settings, then paste it here.";
 
 "Create a Token on %@" = "Create a Token on %@";
 
 "Create a list below to organize your library." = "Create a list below to organize your library.";
+
+/* Button that creates an Ito category named after the server category and maps to it */
+"Create in Ito" = "Create in Ito";
 
 "Credentials or user information are not allowed in image URLs." = "Credentials or user information are not allowed in image URLs.";
 
@@ -662,9 +850,25 @@ Confirm permanent deletion of selected downloads */
 
 "Discard" = "Discard";
 
+/* Destructive button that discards the paused changes. The number is how many. */
+"Discard %lld Changes" = "Discard %lld Changes";
+
+/* Confirmation title. The number is how many paused changes will be discarded. */
+"Discard %lld paused changes?" = "Discard %lld paused changes?";
+
+"Discard Changes" = "Discard Changes";
+
 "Discard Paused Progress…" = "Discard Paused Progress…";
 
 "Discard paused progress?" = "Discard paused progress?";
+
+"Discard your changes?" = "Discard your changes?";
+
+/* Footer explaining what discarding a queued change does */
+"Discarding removes a change from Ito's queue only. It doesn't undo anything the server already accepted." = "Discarding removes a change from Ito's queue only. It doesn't undo anything the server already accepted.";
+
+/* Destructive button that opens the confirmation to discard paused changes */
+"Discard…" = "Discard…";
 
 "Disconnected" = "Disconnected";
 
@@ -678,11 +882,21 @@ Confirm permanent deletion of selected downloads */
 "DiscoverView requires a prepared runtime" = "DiscoverView requires a prepared runtime";
 
 /* Accessibility label of the button that closes the notice about downloads that were cancelled when a series was linked to another source.
+Banner button that closes the partly finished server action notice
 Review sheet: decide not to download these chapters */
 "Dismiss" = "Dismiss";
 
-/* Review sheet: close */
+"Doesn't match the allowed steps." = "Doesn't match the allowed steps.";
+
+/* Choice that leaves a server category unmapped */
+"Don't Sync" = "Don't Sync";
+
+/* Button that leaves chapter selection mode
+Review sheet: close */
 "Done" = "Done";
+
+/* Series details: a server action finished and the server reported it done. */
+"Done on the server" = "Done on the server";
 
 /* Backfill sheet: queue the ticked chapters
 Chapter menu: save this chapter for offline reading */
@@ -754,6 +968,9 @@ Library toolbar: open the downloads manager
 Storage settings offline downloads section */
 "Downloads" = "Downloads";
 
+/* Footer under the Match Server State change list */
+"Downloads aren't deleted. Each list opens in full." = "Downloads aren't deleted. Each list opens in full.";
+
 /* Download More prompt footer: what counts toward the number. */
 "Downloads chapters after your last read one that aren't saved or queued yet. Saved and queued chapters don't count." = "Downloads chapters after your last read one that aren't saved or queued yet. Saved and queued chapters don't count.";
 
@@ -815,6 +1032,8 @@ Download preset editor: the count must be a whole number in the range. The place
 /* Validation for a personal tracker rating */
 "Enter a number from 0 to 100." = "Enter a number from 0 to 100.";
 
+"Enter a number." = "Enter a number.";
+
 "Enter a whole number between %@ and %@." = "Enter a whole number between %1$@ and %2$@.";
 
 "Enter a ws:// or wss:// address, such as ws://127.0.0.1:3000." = "Enter a ws:// or wss:// address, such as ws://127.0.0.1:3000.";
@@ -874,6 +1093,10 @@ Subtitle naming the currently watched episode */
 
 "Export Library" = "Export Library";
 
+"Export file ready" = "Export file ready";
+
+"Export from" = "Export from";
+
 "Extension Incompatible" = "Extension Incompatible";
 
 "Extension Not Found" = "Extension Not Found";
@@ -918,6 +1141,10 @@ Subtitle naming the currently watched episode */
 
 "File copy error: The plugin could not be imported." = "File copy error: The plugin could not be imported.";
 
+"File too large or not enough space" = "File too large or not enough space";
+
+"Files opens when you continue." = "Files opens when you continue.";
+
 /* History: filter button */
 "Filter" = "Filter";
 
@@ -947,6 +1174,11 @@ Subtitle naming the currently watched episode */
 
 /* Series status: complete */
 "Finished" = "Finished";
+
+"Finished in your browser? Refresh to check the server's current state." = "Finished in your browser? Refresh to check the server's current state.";
+
+/* Message while cleanup from a previous account is still running */
+"Finishing cleanup for the previous account. Try again shortly." = "Finishing cleanup for the previous account. Try again shortly.";
 
 /* Automatic downloads: the rule takes the chapters the source lists, whichever group made them */
 "Follow the source's chapter list" = "Follow the source's chapter list";
@@ -983,7 +1215,13 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* Rule sheet: section for the scanlation groups the rule follows */
 "Groups" = "Groups";
 
+/* Connection security status for a plain HTTP server */
+"HTTP · not encrypted" = "HTTP · not encrypted";
+
 "HTTPS to HTTP redirect downgrades are prohibited." = "HTTPS to HTTP redirect downgrades are prohibited.";
+
+/* Connection security status for an HTTPS server */
+"HTTPS · encrypted" = "HTTPS · encrypted";
 
 /* Library filter: series with at least one chapter saved on this device. */
 "Has Saved Chapters" = "Has Saved Chapters";
@@ -1014,6 +1252,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 "Host" = "Host";
 
 "How would you like to restore?" = "How would you like to restore?";
+
+/* Acknowledgment toggle that must be on before connecting over plain HTTP */
+"I understand this connection isn't encrypted" = "I understand this connection isn't encrypted";
 
 /* Raw source-provided group ID shown when chooser labels collide. */
 "ID: %@" = "ID: %@";
@@ -1066,6 +1307,12 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 "Invalid URL" = "Invalid URL";
 
+/* Series details: detail saying a started server action is not complete and did not change this device. */
+"It may not be finished yet. Nothing changed on this iPhone." = "It may not be finished yet. Nothing changed on this iPhone.";
+
+/* Banner: an unconfirmed server action blocks further server actions until the status is checked */
+"It may or may not have applied. Server actions stay off until you check the status." = "It may or may not have applied. Server actions stay off until you check the status.";
+
 /* Accessibility value for the featured carousel: which item is shown out of how many. */
 "Item %lld of %lld" = "Item %1$lld of %2$lld";
 
@@ -1073,16 +1320,54 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 "Items you read or watch\nwill appear here." = "Items you read or watch\nwill appear here.";
 
+/* Shown when Match Server State would change nothing */
+"Ito already matches the server." = "Ito already matches the server.";
+
+/* Explains that completion reporting is independent of the sync switches */
+"Ito already reports chapters you finish to this source. It keeps working whatever these switches say." = "Ito already reports chapters you finish to this source. It keeps working whatever these switches say.";
+
+/* Shown when Match Server State is blocked by changes with an unknown delivery outcome */
+"Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet." = "Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet.";
+
 /* Automatic downloads review: why new chapters need a decision */
 "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new." = "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new.";
+
+/* Series details: detail saying the outcome of an unfinished server action is unknown. */
+"Ito can't tell whether the server applied it. Check the server before trying again." = "Ito can't tell whether the server applied it. Check the server before trying again.";
+
+/* Stand-in name for a mapped Ito category whose name isn't loaded yet */
+"Ito category" = "Ito category";
 
 /* Automatic downloads: the alert when the device Settings app could not be opened */
 "Ito could not open the device Settings app. Open it yourself and allow notifications for Ito." = "Ito could not open the device Settings app. Open it yourself and allow notifications for Ito.";
 
 "Ito could not open the device Settings app. Please try again." = "Ito could not open the device Settings app. Please try again.";
 
+/* Generic message when the server connection status can't be read */
+"Ito couldn't check this server connection." = "Ito couldn't check this server connection.";
+
+"Ito couldn't confirm what the server did. It may still be running or may have finished. Check its current state; Ito doesn't roll back or resend anything on its own." = "Ito couldn't confirm what the server did. It may still be running or may have finished. Check its current state; Ito doesn't roll back or resend anything on its own.";
+
+/* Shown when applying the server state failed and its outcome is unknown */
+"Ito couldn't confirm whether the changes were applied. Review your library before trying again." = "Ito couldn't confirm whether the changes were applied. Review your library before trying again.";
+
+/* Shown when Send My Library failed */
+"Ito couldn't confirm your library was queued. The preview shows the current state." = "Ito couldn't confirm your library was queued. The preview shows the current state.";
+
+/* Shown when the library preview can't be read */
+"Ito couldn't prepare the preview." = "Ito couldn't prepare the preview.";
+
 /* Error: the app could not read WebKit's user agent, so a site's verification cannot finish. Shown where the source's screen reports a failed load. */
 "Ito couldn't read the browser identity that site verification needs. Try again in a moment." = "Ito couldn't read the browser identity that site verification needs. Try again in a moment.";
+
+/* Shown when the server's category list can't be read */
+"Ito couldn't read the server's categories." = "Ito couldn't read the server's categories.";
+
+/* Shown when the server state preview can't be read completely */
+"Ito couldn't read the server's full state, so nothing can be matched." = "Ito couldn't read the server's full state, so nothing can be matched.";
+
+/* Shown when the queue of sync changes can't be read */
+"Ito couldn't read the waiting changes." = "Ito couldn't read the waiting changes.";
 
 "Ito is still preparing your library. Try again in a moment." = "Ito is still preparing your library. Try again in a moment.";
 
@@ -1092,12 +1377,29 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 "Ito marks this entry %@ when you start episode 1." = "Ito marks this entry %@ when you start episode 1.";
 
+"Ito needs your permission to reach this server. Open Server Access to continue." = "Ito needs your permission to reach this server. Open Server Access to continue.";
+
+"Ito never reads the clipboard on its own. The pasted address isn't shown or saved." = "Ito never reads the clipboard on its own. The pasted address isn't shown or saved.";
+
 /* Automatic downloads screen: when notifications are posted */
 "Ito posts a notification only while it is closed, and only when a background Library update finds something that needs your decision. Turn on background updates in Settings under Library. It never notifies about finished downloads." = "Ito posts a notification only while it is closed, and only when a background Library update finds something that needs your decision. Turn on background updates in Settings under Library. It never notifies about finished downloads.";
+
+"Ito stopped loading more results." = "Ito stopped loading more results.";
+
+"Ito stopped loading more results. This list may be incomplete." = "Ito stopped loading more results. This list may be incomplete.";
+
+/* Footer explaining mapping is always an explicit choice */
+"Ito suggests matching names but never maps or creates a category until you choose. The server's Default category is never mapped." = "Ito suggests matching names but never maps or creates a category until you choose. The server's Default category is never mapped.";
 
 "Ito syncs progress for series you are watching or reading on MyAnimeList. Automatic sync only moves progress forward and leaves ratings unchanged; you can edit your rating in the tracker sheet. Ito never deletes entries or changes dates, tags or comments." = "Ito syncs progress for series you are watching or reading on MyAnimeList. Automatic sync only moves progress forward and leaves ratings unchanged; you can edit your rating in the tracker sheet. Ito never deletes entries or changes dates, tags or comments.";
 
 "Ito updates chapter progress for manga and novels you are reading on MangaBaka. Automatic sync leaves ratings unchanged; you can edit your rating in the tracker sheet. Dates and notes are left as they are. Series data from MangaBaka is licensed CC BY-NC-SA 4.0." = "Ito updates chapter progress for manga and novels you are reading on MangaBaka. Automatic sync leaves ratings unchanged; you can edit your rating in the tracker sheet. Dates and notes are left as they are. Series data from MangaBaka is licensed CC BY-NC-SA 4.0.";
+
+/* Section header listing the capabilities granted by connecting */
+"Ito will be able to" = "Ito will be able to";
+
+/* Detail of the final confirmation; the listed changes are shown on the screen behind it */
+"Ito will make the changes listed here so it matches the server." = "Ito will make the changes listed here so it matches the server.";
 
 /* Country of origin */
 "Japan" = "Japan";
@@ -1107,6 +1409,8 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 "Keep All Backup" = "Keep All Backup";
 
 "Keep All Local" = "Keep All Local";
+
+"Keep Editing" = "Keep Editing";
 
 /* Rule mode: keep the chapters after the last one read downloaded */
 "Keep next unread chapters" = "Keep next unread chapters";
@@ -1151,10 +1455,17 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 "Less Line Spacing" = "Less Line Spacing";
 
-/* Backup component name for library entries */
+/* Backup component name for library entries
+Sync topic: whether library membership is sent to the server. */
 "Library" = "Library";
 
 "Library Updates" = "Library Updates";
+
+/* Sync topic: whether the server's library membership and categories are applied to Ito. */
+"Library and Categories" = "Library and Categories";
+
+/* Waiting change kind: library membership */
+"Library change" = "Library change";
 
 "Library item \"%@\" belongs to \"%@\", not \"%@\"." = "Library item \"%1$@\" belongs to \"%2$@\", not \"%3$@\".";
 
@@ -1200,7 +1511,12 @@ Rule sheet: section that shows the limits of automatic downloads */
 
 "Lists not reordered" = "Lists not reordered";
 
+"Load More" = "Load More";
+
 "Load Next Page" = "Load Next Page";
+
+/* Capability: load images served by this server */
+"Load images from this server" = "Load images from this server";
 
 "Load more" = "Load more";
 
@@ -1256,12 +1572,18 @@ VoiceOver label for a chapter or episode the source has locked behind payment or
 
 "Low to High" = "Low to High";
 
+/* Match Server State change: reading positions moved back */
+"Lower page position" = "Lower page position";
+
 "MainTabView requires a prepared runtime" = "MainTabView requires a prepared runtime";
 
 /* Storage settings: open the downloads manager */
 "Manage Downloads" = "Manage Downloads";
 
 "Manage Lists" = "Manage Lists";
+
+/* Source menu item that opens the source's server management pages. */
+"Manage Server" = "Manage Server";
 
 "Manage plugin repositories" = "Manage plugin repositories";
 
@@ -1272,6 +1594,9 @@ VoiceOver label for a chapter or episode the source has locked behind payment or
 History: kind of media
 Manga format */
 "Manga" = "Manga";
+
+/* Caption under the page progress sync topic */
+"Manga only. Moves forward only." = "Manga only. Moves forward only.";
 
 "Manga, Anime, and Novels" = "Manga, Anime, and Novels";
 
@@ -1286,6 +1611,43 @@ Manga format */
 "MangaBaka reports the library state %@, which Ito does not support yet." = "MangaBaka reports the library state %@, which Ito does not support yet.";
 
 "MangaBaka returned an incomplete or mismatched library entry. Try again." = "MangaBaka returned an incomplete or mismatched library entry. Try again.";
+
+/* Title of the screen choosing the Ito category for one server category */
+"Map Category" = "Map Category";
+
+/* Category mapping status. The placeholder is the Ito category name. */
+"Maps to Ito: %@" = "Maps to Ito: %@";
+
+/* Button that marks every earlier chapter as read after the preview
+Title of the sheet previewing a Mark Previous as Read action */
+"Mark Previous as Read" = "Mark Previous as Read";
+
+/* Chapter menu: opens a preview of marking every earlier chapter as read */
+"Mark Previous as Read…" = "Mark Previous as Read…";
+
+/* Chapter menu: mark this chapter as read */
+"Mark as Read" = "Mark as Read";
+
+/* Chapter menu: mark this chapter as unread */
+"Mark as Unread" = "Mark as Unread";
+
+/* Match Server State change: chapters marked unread */
+"Mark chapters unread" = "Mark chapters unread";
+
+/* Mark Previous preview footer: read state is not sent to the server because read sync is off */
+"Marked chapters stay on this iPhone. Change this in sync settings." = "Marked chapters stay on this iPhone. Change this in sync settings.";
+
+/* Waiting change kind: chapter marked read */
+"Marked read" = "Marked read";
+
+/* Caption under the receive read-state topic: incoming changes only mark chapters read. */
+"Marks read; never unread." = "Marks read; never unread.";
+
+/* Title of the screen previewing copying server state into Ito */
+"Match Server State" = "Match Server State";
+
+/* Row that opens the destructive preview of copying server state into Ito */
+"Match Server State…" = "Match Server State…";
 
 "Maximum" = "Maximum";
 
@@ -1366,6 +1728,12 @@ Manga format */
 /* Download preset editor: the name contains a line break, which is not allowed. */
 "Names can't contain line breaks." = "Names can't contain line breaks.";
 
+/* Mark Previous preview: sending read state waits until an earlier unconfirmed server delivery is checked */
+"Needs a check" = "Needs a check";
+
+/* Caption under the paused count */
+"Needs your review" = "Needs your review";
+
 "Network" = "Network";
 
 /* A request was stopped because its captured network policy is no longer current. */
@@ -1383,6 +1751,9 @@ Manga format */
 "New Preset" = "New Preset";
 
 "New Update" = "New Update";
+
+/* Label for the server address after the change */
+"New address" = "New address";
 
 /* Automatic downloads review: a new chapter has several uploads and the person chooses */
 "New chapter — choose which uploads to download." = "New chapter — choose which uploads to download.";
@@ -1437,6 +1808,9 @@ Manga format */
 /* Reader boundary: the next chapter is text; tapping opens it in the text reader without leaving the series */
 "Next chapter opens in the text reader. Tap to continue" = "Next chapter opens in the text reader. Tap to continue";
 
+/* When a queued change is next attempted. The placeholder is a relative time such as “in 1 min”. */
+"Next try %@" = "Next try %@";
+
 /* Automatic downloads review: the next unread chapters to keep downloaded */
 "Next unread chapters." = "Next unread chapters.";
 
@@ -1473,6 +1847,8 @@ Manga format */
 
 /* Automatic downloads screen: there are no rules */
 "No automatic downloads yet. Open a series in your Library to set one up." = "No automatic downloads yet. Open a series in your Library to set one up.";
+
+"No changes" = "No changes";
 
 /* Scanlator choice: a remembered scanlator that the source's current list has no chapters from. */
 "No chapters in the current list" = "No chapters in the current list";
@@ -1539,6 +1915,9 @@ Scanlator choice: the chapters whose source names no scanlator. */
 /* Library: shown when the search text and the saved-chapter filter together match no series. */
 "No series match this search and filter." = "No series match this search and filter.";
 
+/* Series details: the server offers no action for the chosen chapters. */
+"No server actions" = "No server actions";
+
 /* Distinguishes an ID-less source group from a same-label group with an ID. */
 "No source ID" = "No source ID";
 
@@ -1552,11 +1931,15 @@ Scanlator choice: the chapters whose source names no scanlator. */
 
 "Not Found" = "Not Found";
 
-/* Automatic downloads alert: leave notifications off */
+/* Automatic downloads alert: leave notifications off
+Dismisses the server connection review without connecting */
 "Not Now" = "Not Now";
 
 /* Automatic downloads: an active rule that has not been checked since it was turned on */
 "Not checked yet" = "Not checked yet";
+
+/* Message after the user dismissed the connection review */
+"Not connected." = "Not connected.";
 
 "Not on list" = "Not on list";
 
@@ -1572,6 +1955,11 @@ Scanlator choice: the chapters whose source names no scanlator. */
 
 "Not tracked" = "Not tracked";
 
+/* Series details: a server action finished and the server reported that nothing needed to change. */
+"Nothing changed on the server" = "Nothing changed on the server";
+
+"Nothing has been sent to the server." = "Nothing has been sent to the server.";
+
 /* Empty source home. The source returned no featured titles or shelves. */
 "Nothing here yet" = "Nothing here yet";
 
@@ -1582,11 +1970,19 @@ Scanlator choice: the chapters whose source names no scanlator. */
 /* Review sheet: no chapters wait for the person */
 "Nothing is waiting for your decision." = "Nothing is waiting for your decision.";
 
+/* Shown when no sync changes are queued */
+"Nothing is waiting to be sent." = "Nothing is waiting to be sent.";
+
 /* Series details: a download preset found every chapter in its range already saved or queued, or none to download. */
 "Nothing new to download" = "Nothing new to download";
 
 /* Download preview: no chapter would be queued. */
 "Nothing to download." = "Nothing to download.";
+
+"Nothing to show." = "Nothing to show.";
+
+/* Series details: detail saying no server action ran because the list of actions did not load. */
+"Nothing was changed. Try again." = "Nothing was changed. Try again.";
 
 /* Automatic downloads: the queue or the space for automatic downloads is full, so approved chapters wait */
 "Nothing was queued yet. The chapters wait for room in the queue or on the disk." = "Nothing was queued yet. The chapters wait for room in the queue or on the disk.";
@@ -1633,6 +2029,9 @@ Manga format: light novel */
 /* Automatic downloads: status of a series whose rule is turned off */
 "Off" = "Off";
 
+/* Mark Previous preview: sending read state to the server is turned off in sync settings */
+"Off in sync settings" = "Off in sync settings";
+
 /* Discord status: chapter from the official release */
 "Official" = "Official";
 
@@ -1644,10 +2043,27 @@ Manga format: light novel */
 
 "Oldest First" = "Oldest First";
 
+/* Mark Previous preview: sending read state to the server is turned on */
+"On" = "On";
+
+/* Title of the list of actions the server offers for chapters; they run on the server, not on this iPhone */
+"On the Server" = "On the Server";
+
+"On this server" = "On this server";
+
 /* Manga format: single chapter */
 "One Shot" = "One Shot";
 
+/* Section header for explicit one-time sync actions */
+"One-Time Transfers" = "One-Time Transfers";
+
 "Ongoing" = "Ongoing";
+
+/* Footer explaining exactly what Send My Library queues */
+"Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent." = "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent.";
+
+/* Footer under sync status explaining that turning a topic on doesn't back-fill history */
+"Only new changes are queued; no history is backfilled. Send My Library sends library membership only, never earlier read history." = "Only new changes are queued; no history is backfilled. Send My Library sends library membership only, never earlier read history.";
 
 /* Scanlator sheet: the source lists only its visible uploads, so other uploads may exist even when this list is complete. */
 "Only the uploads the source shows by default are listed. Others may exist." = "Only the uploads the source shows by default are listed. Others may exist.";
@@ -1659,6 +2075,8 @@ Manga format: light novel */
 "Only these groups: %@" = "Only these groups: %@";
 
 "Open" = "Open";
+
+"Open Authorization Page" = "Open Authorization Page";
 
 /* Button on a library series whose source is unavailable: shows the details saved in the library. */
 "Open Saved Details" = "Open Saved Details";
@@ -1674,6 +2092,13 @@ Manga format: light novel */
 
 /* Reader consent alert button: opens the one upload from another translation group, for this reading only */
 "Open This Upload" = "Open This Upload";
+
+"Open in Browser" = "Open in Browser";
+
+"Open in your browser?" = "Open in your browser?";
+
+/* Capability: open links that point to this server */
+"Open links to this server" = "Open links to this server";
 
 /* Rule sheet: groups can only be changed from the series screen */
 "Open the series to change the groups." = "Open the series to change the groups.";
@@ -1698,6 +2123,10 @@ Manga format: light novel */
 
 /* Downloaded versions sheet: the chosen saved copy is being opened */
 "Opening the saved copy…" = "Opening the saved copy…";
+
+"Opens %@ in your browser over an unencrypted connection. Ito doesn't sign you in or receive anything back." = "Opens %@ in your browser over an unencrypted connection. Ito doesn't sign you in or receive anything back.";
+
+"Opens %@ in your browser. Ito doesn't sign you in or receive anything back." = "Opens %@ in your browser. Ito doesn't sign you in or receive anything back.";
 
 /* Reader chapter list: hint for a chapter that opens in the page reader */
 "Opens in the page reader." = "Opens in the page reader.";
@@ -1732,13 +2161,22 @@ Manga format: light novel */
 /* Download preview section: uploads of chapters in the range that were not chosen for download, such as another group's upload of the same chapter or an extra upload from a selected group. */
 "Other uploads in this range" = "Other uploads in this range";
 
+"Outside the allowed range." = "Outside the allowed range.";
+
 "Packages" = "Packages";
 
 /* Accessibility label of a manga page; number is its position in the chapter
-History: the page a chapter was left on */
+History: the page a chapter was left on
+Waiting change kind: reading position. The number is the page. */
 "Page %lld" = "Page %lld";
 
 "Page %lld of %lld" = "Page %1$lld of %2$lld";
+
+/* Sync topic: whether the current page position is sent to the server. */
+"Page Progress" = "Page Progress";
+
+/* Waiting change kind: reading position */
+"Page progress" = "Page progress";
 
 "Paginating..." = "Paginating...";
 
@@ -1746,10 +2184,18 @@ History: the page a chapter was left on */
 
 "Part of the backup is damaged or from an unsupported version." = "Part of the backup is damaged or from an unsupported version.";
 
+"Partly completed" = "Partly completed";
+
+/* Banner: a server action finished for some chapters and failed for others
+Series details: a server action finished for some chapters and failed for others. */
+"Partly done on the server" = "Partly done on the server";
+
 /* Rule sheet: pause the rule */
 "Pause" = "Pause";
 
-/* Automatic downloads: status of a rule the person paused */
+/* Automatic downloads: status of a rule the person paused
+Mark Previous preview: sending read state to the server is paused
+Sync status row: changes that stopped and need review */
 "Paused" = "Paused";
 
 /* Chapter download status: the queue came from a restored backup. Retry to download again. */
@@ -1764,6 +2210,36 @@ History: the page a chapter was left on */
 "Paused read progress for this source is deleted without being sent. Your local reading history is unchanged." = "Paused read progress for this source is deleted without being sent. Your local reading history is unchanged.";
 
 "Paused read progress was recorded before this source's server or account settings changed. It is sent to the server and account configured now. Nothing is sent until you confirm." = "Paused read progress was recorded before this source's server or account settings changed. It is sent to the server and account configured now. Nothing is sent until you confirm.";
+
+/* Section header: paused changes. The number is how many. */
+"Paused · %lld" = "Paused · %lld";
+
+/* Why a change is paused */
+"Paused: not found on the server" = "Paused: not found on the server";
+
+/* Why a change is paused */
+"Paused: sign in again" = "Paused: sign in again";
+
+/* Why a change is paused. The number is how many tries failed. */
+"Paused: stopped after %lld failed tries" = "Paused: stopped after %lld failed tries";
+
+/* Why a change is paused */
+"Paused: stopped after repeated failures" = "Paused: stopped after repeated failures";
+
+/* Why a change is paused */
+"Paused: the server address isn't confirmed" = "Paused: the server address isn't confirmed";
+
+/* Why a change is paused */
+"Paused: the server settings changed" = "Paused: the server settings changed";
+
+/* Why a change is paused */
+"Paused: the source is unavailable" = "Paused: the source is unavailable";
+
+/* Why a change is paused */
+"Paused: the source needs an update" = "Paused: the source needs an update";
+
+/* Why a change is paused */
+"Paused: the source reported an error" = "Paused: the source reported an error";
 
 "Personal Access Token" = "Personal Access Token";
 
@@ -1830,12 +2306,18 @@ History: the page a chapter was left on */
 
 "Preserved local" = "Preserved local";
 
+/* Section header above the counts of what will be sent */
+"Preview" = "Preview";
+
 /* Featured carousel control: shows the previous item. */
 "Previous" = "Previous";
 
 "Previous Chapter" = "Previous Chapter";
 
 "Previous Page" = "Previous Page";
+
+/* Label for the server address before the change */
+"Previous address" = "Previous address";
 
 /* Reader boundary: the previous chapter belongs to a different translation group; tapping asks to open that one upload */
 "Previous chapter is from another group. Tap to continue" = "Previous chapter is from another group. Tap to continue";
@@ -1902,7 +2384,14 @@ Reader chapter list: accessibility value for a chapter already read */
 
 "Read Progress Sync" = "Read Progress Sync";
 
+/* Sync topic: whether chapter read state is sent to the server.
+Sync topic: whether the server's read state is applied to Ito. */
+"Read State" = "Read State";
+
 "Read progress and resume" = "Read progress and resume";
+
+/* Series details: a chapter could not be marked read or unread on this device. */
+"Read state not saved" = "Read state not saved";
 
 /* History: the chapter was read to the end */
 "Read to the End" = "Read to the End";
@@ -1924,6 +2413,9 @@ Reader chapter list: accessibility value for a chapter already read */
 
 "Reading Mode" = "Reading Mode";
 
+/* Name of the separate feature that reports finished chapters to the source */
+"Reading completion" = "Reading completion";
+
 "Reading fonts" = "Reading fonts";
 
 /* Discord status: scanlation group, then source name */
@@ -1938,6 +2430,12 @@ Reader chapter list: accessibility value for a chapter already read */
 
 "Ready" = "Ready";
 
+/* Section header for the sync topics Ito applies from the server */
+"Receive from Server" = "Receive from Server";
+
+/* VoiceOver hint on a sync switch that applies data from the server to Ito */
+"Receives this from the server" = "Receives this from the server";
+
 "Recent Searches" = "Recent Searches";
 
 "Redeliver Repository Deep Link" = "Redeliver Repository Deep Link";
@@ -1951,6 +2449,8 @@ Reader chapter list: accessibility value for a chapter already read */
 /* Button that refreshes every repository's source list, so a source can be checked against newer builds. Not the same as refreshing chapters. */
 "Refresh Sources" = "Refresh Sources";
 
+"Refresh Status" = "Refresh Status";
+
 /* A listing link was selected while its source runner was unavailable. */
 "Refresh this source's home before opening its catalog." = "Refresh this source's home before opening its catalog.";
 
@@ -1963,6 +2463,8 @@ Reader chapter list: accessibility value for a chapter already read */
 
 /* Series status: still airing or publishing */
 "Releasing" = "Releasing";
+
+"Reload this page, then try the action again." = "Reload this page, then try the action again.";
 
 "Reloading plugin settings…" = "Reloading plugin settings…";
 
@@ -1990,6 +2492,9 @@ Reader chapter list: accessibility value for a chapter already read */
 
 "Remove %@?" = "Remove %@?";
 
+/* Chapter menu: remove this chapter's bookmark on this device */
+"Remove Bookmark" = "Remove Bookmark";
+
 /* Removes the series from the Library and deletes its saved chapters and queued downloads */
 "Remove Library and Downloads" = "Remove Library and Downloads";
 
@@ -1997,7 +2502,13 @@ Reader chapter list: accessibility value for a chapter already read */
 
 "Remove Repository" = "Remove Repository";
 
+/* Match Server State change: bookmarks removed */
+"Remove bookmarks" = "Remove bookmarks";
+
 "Remove from History" = "Remove from History";
+
+/* Match Server State change: titles removed from Ito's library */
+"Remove from Ito library" = "Remove from Ito library";
 
 "Remove from Library" = "Remove from Library";
 
@@ -2055,6 +2566,8 @@ Manual replacement confirmation title */
 
 "Repository added" = "Repository added";
 
+"Required" = "Required";
+
 "Required runtime services are unavailable. Retry to prepare them again." = "Required runtime services are unavailable. Retry to prepare them again.";
 
 "Required runtime services were unavailable." = "Required runtime services were unavailable.";
@@ -2092,11 +2605,19 @@ Manual replacement confirmation title */
 
 "Restore report was already acknowledged." = "Restore report was already acknowledged.";
 
+/* Category mapping status for a mapping restored from a backup. The placeholder is the Ito category name. */
+"Restored from a backup: %@. Not active until you confirm." = "Restored from a backup: %@. Not active until you confirm.";
+
+/* Category mapping status for a restored mapping the server no longer lists. The placeholder is the Ito category name. */
+"Restored from a backup: %@. The server no longer lists this category." = "Restored from a backup: %@. The server no longer lists this category.";
+
 /* Automatic downloads: status of a rule that came back from a backup and stays paused until the person reviews it */
 "Restored — review to turn on" = "Restored — review to turn on";
 
 /* Exact scope of network settings reset */
 "Restores network and prefetch defaults only. Credentials, cookies, site data and reading state are kept." = "Restores network and prefetch defaults only. Credentials, cookies, site data and reading state are kept.";
+
+"Result not confirmed" = "Result not confirmed";
 
 /* Rule sheet: enable a rule the person paused */
 "Resume" = "Resume";
@@ -2110,6 +2631,9 @@ Downloads manager: explicitly approve selected restored jobs */
 Downloads queue: retry a failed or paused job */
 "Retry" = "Retry";
 
+/* Banner button: runs the server action again for the chapters that failed. The placeholder is the number that failed, which needs plural forms. */
+"Retry %lld Failed" = "Retry %lld Failed";
+
 /* Chapter menu */
 "Retry Download" = "Retry Download";
 
@@ -2117,6 +2641,11 @@ Downloads queue: retry a failed or paused job */
 "Retry Failed" = "Retry Failed";
 
 "Retry Install" = "Retry Install";
+
+"Retry Loading Actions" = "Retry Loading Actions";
+
+/* Button that retries the paused changes */
+"Retry Paused" = "Retry Paused";
 
 "Retry Reload" = "Retry Reload";
 
@@ -2126,6 +2655,8 @@ Downloads queue: retry a failed or paused job */
 
 "Retry with Current Account…" = "Retry with Current Account…";
 
+"Return address" = "Return address";
+
 "Return to this source's home layout." = "Return to this source's home layout.";
 
 "Revert" = "Revert";
@@ -2133,8 +2664,14 @@ Downloads queue: retry a failed or paused job */
 /* Automatic downloads screen: open the chapters of a rule that wait for the person's decision */
 "Review" = "Review";
 
+/* Reloads the preview after a problem */
+"Review Again" = "Review Again";
+
 /* Rule sheet: opens the chapters that wait for the person's decision */
 "Review New Chapters" = "Review New Chapters";
+
+/* Title for reviewing a changed server address before connecting */
+"Review Server Change" = "Review Server Change";
 
 /* Rule sheet: opens the list of unread chapters the person may download now */
 "Review Unread Chapters to Download" = "Review Unread Chapters to Download";
@@ -2148,6 +2685,15 @@ Downloads queue: retry a failed or paused job */
 /* Automatic downloads: a rule that came back from a backup or a source change must be reviewed before it runs */
 "Review this rule before turning it on." = "Review this rule before turning it on.";
 
+/* Destructive confirmation button that revokes server access */
+"Revoke Access" = "Revoke Access";
+
+/* Destructive button that revokes server access; opens a confirmation */
+"Revoke Access…" = "Revoke Access…";
+
+/* Title of the confirmation before revoking server access */
+"Revoke access to this server?" = "Revoke access to this server?";
+
 /* Reading mode */
 "Right to Left" = "Right to Left";
 
@@ -2156,11 +2702,19 @@ Downloads queue: retry a failed or paused job */
 
 "Run" = "Run";
 
+/* Capability: run actions on this server */
+"Run server actions" = "Run server actions";
+
+/* Warning shown when only the path of a server address changed */
+"Same host, different path. Review this as a new server." = "Same host, different path. Review this as a new server.";
+
 /* Download preset editor: save the preset. */
 "Save" = "Save";
 
 /* Rule sheet: save the edited rule */
 "Save Changes" = "Save Changes";
+
+"Save to Files…" = "Save to Files…";
 
 "Saved" = "Saved";
 
@@ -2299,8 +2853,17 @@ Downloads queue: retry a failed or paused job */
 
 "Secure credential verification failed." = "Secure credential verification failed.";
 
+/* Label for the connection security status */
+"Security" = "Security";
+
 /* Opens the full source catalog listing for a home shelf. */
 "See All" = "See All";
+
+/* Button that starts selecting chapters for server actions */
+"Select" = "Select";
+
+/* Button that selects every chapter shown in the list */
+"Select All" = "Select All";
 
 "Select Audio Track" = "Select Audio Track";
 
@@ -2319,9 +2882,36 @@ Downloads queue: retry a failed or paused job */
 
 "Selection limit reached." = "Selection limit reached.";
 
+/* Queues the previewed library titles for the server */
+"Send" = "Send";
+
+/* Title of the one-time library back-fill preview */
+"Send My Library" = "Send My Library";
+
+/* Footer explaining why Send My Library is disabled */
+"Send My Library needs Library turned on under Send to Server." = "Send My Library needs Library turned on under Send to Server.";
+
+/* Row that opens the one-time library back-fill preview */
+"Send My Library…" = "Send My Library…";
+
 "Send paused progress to the current account?" = "Send paused progress to the current account?";
 
+/* Mark Previous preview: row saying whether marking chapters read is sent to the server */
+"Send read state to server" = "Send read state to server";
+
+/* Caption above the server address a library will be sent to */
+"Send to" = "Send to";
+
 "Send to Current Account" = "Send to Current Account";
+
+/* Section header for the sync topics Ito sends to the server */
+"Send to Server" = "Send to Server";
+
+/* VoiceOver hint on a sync switch that sends data from Ito to the server */
+"Sends this to the server" = "Sends this to the server";
+
+/* Section header for features that don't depend on the sync switches */
+"Separate from Sync" = "Separate from Sync";
 
 /* Reader background theme */
 "Sepia" = "Sepia";
@@ -2335,7 +2925,55 @@ Downloads queue: retry a failed or paused job */
 /* Reading font: generic serif face */
 "Serif" = "Serif";
 
+/* Label for the server address being connected */
+"Server" = "Server";
+
+/* Source menu item that reviews or changes the source's server connection.
+Title for the current server connection status */
+"Server Access" = "Server Access";
+
+/* Button in the chapter selection bar that lists the actions the server offers for the selected chapters */
+"Server Actions" = "Server Actions";
+
+/* Chapter menu: opens the actions the server offers for this chapter. They run on the server, not on this iPhone. */
+"Server Actions…" = "Server Actions…";
+
+/* Section header listing the server's categories */
+"Server Categories" = "Server Categories";
+
 "Server URL (e.g. ws://127.0.0.1:3000)" = "Server URL (e.g. ws://127.0.0.1:3000)";
+
+/* Shown on Waiting Changes when the server connection is off */
+"Server access is off, so no changes are waiting." = "Server access is off, so no changes are waiting.";
+
+/* Banner shown after server access was revoked */
+"Server access is off. Review and connect again to use this server." = "Server access is off. Review and connect again to use this server.";
+
+/* Message when server access is off and must be reviewed again */
+"Server access is off. Review and connect again." = "Server access is off. Review and connect again.";
+
+/* Shown on Category Mapping when the server connection is off */
+"Server access is off. Review it to map categories." = "Server access is off. Review it to map categories.";
+
+/* Shown in Match Server State when the server connection is off */
+"Server access is off. Review it to match the server." = "Server access is off. Review it to match the server.";
+
+/* Shown in Send My Library when the server connection is off */
+"Server access is off. Review it to send your library." = "Server access is off. Review it to send your library.";
+
+/* Series details: a server action returned no result. */
+"Server action didn't finish" = "Server action didn't finish";
+
+/* Series details: a server action cannot run because this series is not linked to the server. */
+"Server actions aren't available" = "Server actions aren't available";
+
+/* Series details: the actions the server offers could not be loaded. */
+"Server actions not loaded" = "Server actions not loaded";
+
+"Server or account changed" = "Server or account changed";
+
+/* Series details: the server's result for an action could not be confirmed. */
+"Server result not confirmed" = "Server result not confirmed";
 
 "Set" = "Set";
 
@@ -2349,6 +2987,10 @@ Downloads queue: retry a failed or paused job */
 
 "Settings unavailable" = "Settings unavailable";
 
+"Shared or saved from this iPhone." = "Shared or saved from this iPhone.";
+
+"Share…" = "Share…";
+
 /* History: which kinds of media to list */
 "Show" = "Show";
 
@@ -2356,6 +2998,9 @@ Downloads queue: retry a failed or paused job */
 "Show List" = "Show List";
 
 "Show less" = "Show less";
+
+/* Capability: browse this server's management pages */
+"Show management pages" = "Show management pages";
 
 "Show more" = "Show more";
 
@@ -2376,7 +3021,12 @@ Downloads queue: retry a failed or paused job */
 
 "Sign in to MangaBaka again." = "Sign in to MangaBaka again.";
 
+/* Capability: sign in to this server */
+"Sign in to this server" = "Sign in to this server";
+
 "Sign in to this source to continue." = "Sign in to this source to continue.";
+
+"Signing in through" = "Signing in through";
 
 "Site Data" = "Site Data";
 
@@ -2405,6 +3055,9 @@ Downloads queue: retry a failed or paused job */
 /* Download preview warning: several scanlators uploaded the same numbered chapter. */
 "Some chapters have uploads from more than one scanlator." = "Some chapters have uploads from more than one scanlator.";
 
+/* Series details: Mark Previous as Read stopped before every earlier chapter was marked. Earlier ones may already be marked. */
+"Some chapters may not be marked" = "Some chapters may not be marked";
+
 "Some filter options couldn't be loaded." = "Some filter options couldn't be loaded.";
 
 "Some plugins failed: %@" = "Some plugins failed: %@";
@@ -2422,6 +3075,8 @@ Downloads queue: retry a failed or paused job */
 
 "Some website data could not be removed. Try again." = "Some website data could not be removed. Try again.";
 
+"Something went wrong. Refresh to see the server's current state." = "Something went wrong. Refresh to see the server's current state.";
+
 "Sort" = "Sort";
 
 "Sort By" = "Sort By";
@@ -2431,6 +3086,9 @@ Downloads queue: retry a failed or paused job */
 "Sorting is only available without search text." = "Sorting is only available without search text.";
 
 "Source" = "Source";
+
+/* VoiceOver label of the menu of actions the source's server offers for this series */
+"Source Actions" = "Source Actions";
 
 "Source Settings" = "Source Settings";
 
@@ -2461,6 +3119,9 @@ History: the source a series was read on was removed */
 /* Chapter download status: the source's settings or account changed after the chapter was queued. Retry to download again. */
 "Source settings changed" = "Source settings changed";
 
+/* Backup component for sync choices and category mappings, not permission to sync */
+"Source sync preferences" = "Source sync preferences";
+
 /* Chapter download status: the source is not installed or could not load. Retry to download again. */
 "Source unavailable" = "Source unavailable";
 
@@ -2490,6 +3151,10 @@ History: the source a series was read on was removed */
 
 "Started" = "Started";
 
+/* Series details: the server accepted a server action as work that is still running. */
+"Started on the server" = "Started on the server";
+
+/* Section header for waiting and paused sync counts */
 "Status" = "Status";
 
 "Still in library" = "Still in library";
@@ -2517,6 +3182,12 @@ History: the source a series was read on was removed */
 /* Subtitle button when no subtitle is selected */
 "Subtitles" = "Subtitles";
 
+/* Category mapping suggestion. The placeholder is an Ito category with the same name. */
+"Suggested: %@" = "Suggested: %@";
+
+/* Category mapping status when no Ito category has the same name */
+"Suggested: no match in Ito" = "Suggested: no match in Ito";
+
 /* Anime season */
 "Summer" = "Summer";
 
@@ -2529,9 +3200,33 @@ History: the source a series was read on was removed */
 
 "Sync" = "Sync";
 
+/* Sync screen header. First: plugin name. Second: full server address. Third: account label on that server. */
+"Sync %@ with %@, account %@." = "Sync %1$@ with %2$@, account %3$@.";
+
+/* Sync screen header when the server has no account label. First: plugin name. Second: full server address. */
+"Sync %@ with %@." = "Sync %1$@ with %2$@.";
+
 "Sync Local History" = "Sync Local History";
 
+/* Button that syncs this server immediately */
+"Sync Now" = "Sync Now";
+
+/* Source menu item that opens what Ito syncs with the source's server. */
+"Sync Settings" = "Sync Settings";
+
 "Sync Trackers to Local Library" = "Sync Trackers to Local Library";
+
+/* Shown when a manual sync did not complete. */
+"Sync didn't finish. Ito didn't confirm the server state." = "Sync didn't finish. Ito didn't confirm the server state.";
+
+/* Shown on the sync screen when the server connection is off or can't be read */
+"Sync is off for this server. Review server access to turn it on." = "Sync is off for this server. Review server access to turn it on.";
+
+/* Capability: sync, with the note that every topic starts off until turned on */
+"Sync library and progress. Only topics you turn on are synced; all start off." = "Sync library and progress. Only topics you turn on are synced; all start off.";
+
+/* Title of the screen that configures syncing with a server */
+"Sync with Server" = "Sync with Server";
 
 "Sync your progress automatically with %@." = "Sync your progress automatically with %@.";
 
@@ -2564,6 +3259,8 @@ Reading font: the system font */
 
 /* Reader settings tab: font size and family */
 "Text" = "Text";
+
+"That doesn't look like this provider's return address." = "That doesn't look like this provider's return address.";
 
 "The AniList API has been temporarily disabled due to stability issues. This is an external factor and not a bug in the app." = "The AniList API has been temporarily disabled due to stability issues. This is an external factor and not a bug in the app.";
 
@@ -2715,6 +3412,8 @@ Reading font: the system font */
 
 "The repository package identifier is invalid." = "The repository package identifier is invalid.";
 
+"The request may have reached the server. It may still be running or may have finished. Check its current state before trying again; Ito doesn't roll back or resend anything on its own." = "The request may have reached the server. It may still be running or may have finished. Check its current state before trying again; Ito doesn't roll back or resend anything on its own.";
+
 /* Automatic downloads: the accepted chapter list cannot be used, so nothing was done */
 "The saved chapter list can't be used, so nothing was queued. Wait for the next check." = "The saved chapter list can't be used, so nothing was queued. Wait for the next check.";
 
@@ -2735,11 +3434,37 @@ Reading font: the system font */
 
 "The selected file is not an Ito plugin." = "The selected file is not an Ito plugin.";
 
+"The server accepted the request and may still be working. It hasn't reported that it finished. Closing this screen doesn't cancel or undo it." = "The server accepted the request and may still be working. It hasn't reported that it finished. Closing this screen doesn't cancel or undo it.";
+
+"The server can't accept the values you entered. Nothing was sent." = "The server can't accept the values you entered. Nothing was sent.";
+
+"The server can't use this request." = "The server can't use this request.";
+
 "The server did not return a valid HTTP response." = "The server did not return a valid HTTP response.";
+
+/* Series details: detail telling the user an unconfirmed server action may have applied and will not be retried automatically. */
+"The server may or may not have applied it. Ito won't try again on its own. Check the server first." = "The server may or may not have applied it. Ito won't try again on its own. Check the server first.";
+
+/* Shown when the server changed while matching */
+"The server or account changed. Nothing was applied." = "The server or account changed. Nothing was applied.";
+
+/* Shown when the server changed while sending the library */
+"The server or account changed. Nothing was sent." = "The server or account changed. Nothing was sent.";
+
+"The server or account changed. Reopen Manage Server to continue." = "The server or account changed. Reopen Manage Server to continue.";
+
+/* Message when the server or account changed while reviewing a connection */
+"The server or account changed. Review the connection again." = "The server or account changed. Review the connection again.";
 
 "The server or account settings changed, or are incomplete." = "The server or account settings changed, or are incomplete.";
 
+"The server reported that nothing needed to change." = "The server reported that nothing needed to change.";
+
+"The server reported that this finished." = "The server reported that this finished.";
+
 "The server returned a non-success response." = "The server returned a non-success response.";
+
+"The server's answer couldn't be used. Refresh to see its current state." = "The server's answer couldn't be used. Refresh to see its current state.";
 
 "The setting could not be saved." = "The setting could not be saved.";
 
@@ -2799,6 +3524,9 @@ Reading font: the system font */
 
 "The source stopped unexpectedly. Try again." = "The source stopped unexpectedly. Try again.";
 
+/* Error: a plugin operation timed out and a remote write may already have happened */
+"The source took too long to respond. It may have changed the server. Check its status before trying again." = "The source took too long to respond. It may have changed the server. Check its status before trying again.";
+
 /* Error: a network request the source made did not finish in time */
 "The source took too long to respond. Try again." = "The source took too long to respond. Try again.";
 
@@ -2847,6 +3575,9 @@ Reading font: the system font */
 /* Backfill sheet: nothing is left to approve */
 "There are no unread chapters to download." = "There are no unread chapters to download.";
 
+/* Message above the list of server actions for chapters: the actions run on the server, not on this device */
+"These actions run on your server. They don't change this iPhone." = "These actions run on your server. They don't change this iPhone.";
+
 /* Download preview section footer for Download More: the stored chapters listed above do not count toward the number. */
 "These aren't counted." = "These aren't counted.";
 
@@ -2861,13 +3592,22 @@ Reading font: the system font */
 /* Automatic downloads: the rule's settings were refused */
 "These settings can't be used. Check them and try again." = "These settings can't be used. Check them and try again.";
 
+/* Confirmation detail. The placeholder is the full server address. */
+"They won't be sent to %@. Your Ito library keeps its current state." = "They won't be sent to %@. Your Ito library keeps its current state.";
+
 "This action is unsupported by the source." = "This action is unsupported by the source.";
+
+"This action isn't available for this server right now." = "This action isn't available for this server right now.";
+
+"This action needs a kind of input Ito can't show, so it can't run." = "This action needs a kind of input Ito can't show, so it can't run.";
 
 /* Scope of temporary metered download permission */
 "This batch may use cellular data or a personal hotspot while the app stays in the foreground. Other downloads and prefetching are not approved." = "This batch may use cellular data or a personal hotspot while the app stays in the foreground. Other downloads and prefetching are not approved.";
 
 /* Automatic downloads: what the person was reviewing changed, so nothing was done */
 "This changed since you opened it. It was reloaded, so look again." = "This changed since you opened it. It was reloaded, so look again.";
+
+"This changes the server's state." = "This changes the server's state.";
 
 /* Series details: the chapter is locked, or its source can't be saved for offline reading. */
 "This chapter can't be downloaded." = "This chapter can't be downloaded.";
@@ -2885,8 +3625,14 @@ Shown when a chapter has no offline copy and no installed source can load it. Us
 /* Reader failure: the chapter is made for the other reader, but this reader has no route to hand it to. */
 "This chapter opens in the other reader." = "This chapter opens in the other reader.";
 
+/* Series details: detail stating a chapter bookmark was not changed because bookmarks are unavailable. */
+"This chapter's bookmark was not changed." = "This chapter's bookmark was not changed.";
+
 /* Rule sheet: the rule's group choice is its own copy */
 "This choice belongs to the rule. It does not change the groups this series remembers for downloads." = "This choice belongs to the rule. It does not change the groups this series remembers for downloads.";
+
+/* Warning shown before connecting over plain HTTP */
+"This connection isn't encrypted. Anyone on the network path can read it." = "This connection isn't encrypted. Anyone on the network path can read it.";
 
 "This control type (%u) is not supported." = "This control type (%u) is not supported.";
 
@@ -2908,10 +3654,14 @@ Shown when a chapter has no offline copy and no installed source can load it. Us
 /* Download preview warning: the chapters come from more than one scanlator. */
 "This includes chapters from several scanlators." = "This includes chapters from several scanlators.";
 
+"This is a temporary export file, not an Ito backup. Sharing or saving it doesn't show that the server keeps a copy. Ito removes its temporary copy when you close this screen." = "This is a temporary export file, not an Ito backup. Sharing or saving it doesn't show that the server keeps a copy. Ito removes its temporary copy when you close this screen.";
+
 "This is an ambiguous match. Are you sure you want to link it?" = "This is an ambiguous match. Are you sure you want to link it?";
 
 /* Automatic downloads: the rule or event the person was reviewing is gone or paused, so nothing was done */
 "This is no longer available. It was reloaded." = "This is no longer available. It was reloaded.";
+
+"This is required." = "This is required.";
 
 "This item may have been imported with an incompatible content key. Search this source to link it to the correct entry." = "This item may have been imported with an incompatible content key. Search this source to link it to the correct entry.";
 
@@ -2919,6 +3669,8 @@ Shown when a chapter has no offline copy and no installed source can load it. Us
 "This kind of series has no saved chapters to choose from." = "This kind of series has no saved chapters to choose from.";
 
 "This page has no valid image address" = "This page has no valid image address";
+
+"This page is nested too deeply to open." = "This page is nested too deeply to open.";
 
 "This permanently deletes your current library before restoring the backup. This action cannot be undone." = "This permanently deletes your current library before restoring the backup. This action cannot be undone.";
 
@@ -2929,6 +3681,9 @@ Shown when a chapter has no offline copy and no installed source can load it. Us
 "This plugin is no longer maintained.\nReason: %@" = "This plugin is no longer maintained.\nReason: %@";
 
 "This plugin will be permanently removed from your device." = "This plugin will be permanently removed from your device.";
+
+/* Message when the plugin declares server settings Ito cannot use */
+"This plugin's server settings can't be used." = "This plugin's server settings can't be used.";
 
 /* Download preset editor: the preset was deleted while it was being edited. */
 "This preset no longer exists." = "This preset no longer exists.";
@@ -2978,6 +3733,11 @@ Automatic downloads: why unread chapters cannot be listed */
 /* Automatic downloads: the series was removed from the Library, so a rule cannot be saved */
 "This series is no longer in your Library." = "This series is no longer in your Library.";
 
+/* Series details: detail saying the series has no server link that a server action could use. */
+"This series isn't linked to your server yet." = "This series isn't linked to your server yet.";
+
+"This source can't capture this provider's return address. Finish signing in on the server's own web page, then check the account status here." = "This source can't capture this provider's return address. Finish signing in on the server's own web page, then check the account status here.";
+
 /* Scanlator sheet: the source does not offer a list of every upload, so nothing was added to the chapter list. */
 "This source can't list more uploads. The chapter list is unchanged." = "This source can't list more uploads. The chapter list is unchanged.";
 
@@ -2990,6 +3750,8 @@ Automatic downloads: why unread chapters cannot be listed */
 "This source could not be searched." = "This source could not be searched.";
 
 "This source does not offer settings." = "This source does not offer settings.";
+
+"This source doesn't offer server management." = "This source doesn't offer server management.";
 
 "This source is no longer installed." = "This source is no longer installed.";
 
@@ -3075,8 +3837,14 @@ Automatic downloads: why unread chapters cannot be listed */
 "Trusting this certificate allows connections to this server. Only trust certificates from servers you own or control." = "Trusting this certificate allows connections to this server. Only trust certificates from servers you own or control.";
 
 /* Backfill sheet: read the unread chapters again
+Button that reloads the server connection status after an error
+Reloads the server's categories
 Review sheet: read the waiting chapters again */
 "Try Again" = "Try Again";
+
+/* Series details: detail asking the user to retry a bookmark change that was not saved.
+Series details: detail asking the user to retry a read-state change that was not saved. */
+"Try again." = "Try again.";
 
 "Try different search terms or adjust your filters" = "Try different search terms or adjust your filters";
 
@@ -3126,7 +3894,12 @@ Review sheet: read the waiting chapters again */
 
 "Unavailable option" = "Unavailable option";
 
+/* Footer explaining why Sync Now is disabled */
+"Unavailable: turn on a topic first" = "Unavailable: turn on a topic first";
+
 "Uncategorized" = "Uncategorized";
+
+"Unexpected response" = "Unexpected response";
 
 "Unknown" = "Unknown";
 
@@ -3164,6 +3937,9 @@ Reader consent: shown in place of the group name when the source supplies none *
 
 /* Automatic downloads review: unread chapters offered for download */
 "Unread chapters to download." = "Unread chapters to download.";
+
+/* Mark Previous preview: how many earlier unread chapters will be marked read */
+"Unread chapters to mark" = "Unread chapters to mark";
 
 "Unread/Unwatched" = "Unread/Unwatched";
 
@@ -3222,6 +3998,9 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 /* Button on the scanlator sheet: apply the choice and continue with the download. */
 "Use Selection" = "Use Selection";
 
+/* Button that maps a server category to the suggested Ito category */
+"Use Suggestion" = "Use Suggestion";
+
 "Use a Personal Access Token" = "Use a Personal Access Token";
 
 /* Use only the explicitly ordered fallback groups. */
@@ -3260,6 +4039,15 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 
 /* Series details: detail asking the user to repeat a download that was not queued because an earlier request was still being queued. */
 "Wait a moment, then download this again." = "Wait a moment, then download this again.";
+
+"Wait for it to finish, then try again." = "Wait for it to finish, then try again.";
+
+/* Title of the screen listing changes waiting to be sent */
+"Waiting Changes" = "Waiting Changes";
+
+/* Confirmation detail: revoking access discards unsent sync changes
+Footer explaining that revoking access discards unsent sync changes */
+"Waiting changes are discarded." = "Waiting changes are discarded.";
 
 /* Chapter download status: downloads do not use cellular or other metered networks */
 "Waiting for Wi-Fi" = "Waiting for Wi-Fi";
@@ -3317,6 +4105,15 @@ Download state: an automatic download is queued, but the space for automatic dow
 /* Chapter download status */
 "Waiting for the device to unlock" = "Waiting for the device to unlock";
 
+/* Why a queued change has not been sent yet */
+"Waiting its turn" = "Waiting its turn";
+
+/* Section header: changes queued to send. The number is how many. */
+"Waiting to Send · %lld" = "Waiting to Send · %lld";
+
+/* Sync status row: changes queued for the server */
+"Waiting to send" = "Waiting to send";
+
 /* Download state: an automatic download is queued, but its rule is paused, turned off or being reviewed */
 "Waiting — the rule that queued it is paused" = "Waiting — the rule that queued it is paused";
 
@@ -3373,6 +4170,8 @@ Download state: an automatic download is queued, but the space for automatic dow
 
 "Wipe and replace" = "Wipe and replace";
 
+"Working on the server…" = "Working on the server…";
+
 "Year" = "Year";
 
 "Year & Season" = "Year & Season";
@@ -3401,6 +4200,9 @@ Download state: an automatic download is queued, but the space for automatic dow
 "Your choice couldn't be stored. Please try again." = "Your choice couldn't be stored. Please try again.";
 
 "Your history couldn't be cleared. Please try again." = "Your history couldn't be cleared. Please try again.";
+
+/* Shown when local changes made the preview out of date */
+"Your library changed while you were reviewing. Nothing was applied." = "Your library changed while you were reviewing. Nothing was applied.";
 
 "Your list couldn't be created. Please try again." = "Your list couldn't be created. Please try again.";
 

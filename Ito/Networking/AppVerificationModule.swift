@@ -31,7 +31,7 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
     }
 
     private let pluginID: String
-    private let declaredSites: Set<String>
+    private let declaredSites: PluginSiteScope
     private let contexts: PluginNetworkContexts
     private let trustIsCurrent: @Sendable () -> Bool
     private let coordinator: SourceVerificationCoordinator
@@ -47,7 +47,7 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
     private var solves: [UUID: ActiveSolve] = [:]
 
     /// - Parameters:
-    ///   - websiteURL: the manifest's website; its https origin is the only site this module serves.
+    ///   - declaredSites: live HTTPS partitions resolved by the host's site authority.
     ///   - coordinator: shared by every runner, so that concurrent invocations of one plugin elect one leader.
     ///   - cookieCoordinator: gives the cookie coordinator the lease's cookie watch and the page use.
     ///   - solver: solves the widget. The app passes a `WebKitTurnstileSolver`.
@@ -56,7 +56,7 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
     init(
         pluginID: String,
         artifactIdentity: String,
-        websiteURL: String?,
+        declaredSites: PluginSiteScope,
         trustGeneration: UUID,
         contexts: PluginNetworkContexts,
         trustIsCurrent: @escaping @Sendable () -> Bool,
@@ -67,7 +67,7 @@ nonisolated final class AppVerificationModule: VerificationModule, @unchecked Se
         observeTrustChanges: (@Sendable (@escaping @Sendable () -> Void) -> PluginTrustObservation)? = nil
     ) {
         self.pluginID = pluginID
-        declaredSites = AppNetModule.siteOrigins(declaredBy: websiteURL)
+        self.declaredSites = declaredSites
         self.contexts = contexts
         self.trustIsCurrent = trustIsCurrent
         self.coordinator = coordinator

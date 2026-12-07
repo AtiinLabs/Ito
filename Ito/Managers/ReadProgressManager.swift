@@ -17,6 +17,9 @@ public final class ReadProgressManager: ObservableObject, PluginCompletionScopeC
     private weak var updateManager: UpdateManager?
     private var completionStore: PluginCompletionStore?
     private var onCompletionQueued: (@MainActor () -> Void)?
+    private var syncIntents: PluginSyncIntentBuilder?
+
+    func configureSync(intents: PluginSyncIntentBuilder) { syncIntents = intents }
 
     public init(dbPool: DatabasePool) {
         self.dbPool = dbPool
@@ -103,6 +106,7 @@ public final class ReadProgressManager: ObservableObject, PluginCompletionScopeC
     ) async throws {
         guard position.isFinite, position >= 0 else { return }
         let now = Date()
+        let syncIntents = syncIntents
         try await dbPool.write { db in
             let existing = try MediaReadProgressRecord.fetchOne(
                 db,
@@ -122,11 +126,15 @@ public final class ReadProgressManager: ObservableObject, PluginCompletionScopeC
                 lastReadPosition: position,
                 readerViewer: existing?.readerViewer
             ).save(db)
+            if media.mediaKind == .manga {
+                try syncIntents?.record(media: media, topic: .page, unitKey: chapterKey, now: now, in: db)
+            }
         }
         if lastReadChapter[media] != chapterKey {
             lastReadChapter[media] = chapterKey
         }
         lastReadPosition[media] = position
+        syncIntents?.didCommit()
     }
 
     /// The saved position inside `chapterKey`, if it is the series' last-read chapter.
@@ -231,6 +239,56 @@ public final class ReadProgressManager: ObservableObject, PluginCompletionScopeC
             lastReadChapter[media] = chapterId
         }
         onCompletionQueued?()
+    }
+
+    /// The user's explicit read/unread decision for one chapter. Not reader completion, so it never
+    /// reaches the source's `mark_completed` or a native tracker. `knownChapters` is the saved catalog in
+    /// its own order; it only identifies same-number uploads and is never synthesized from numeric ranges.
+    func setRead(
+        _ read: Bool, context: PluginCompletionContext, chapterKey: String,
+        knownChapters: [ChapterRef], origin: PluginSyncReadOrigin = .manual, now: Date = Date()
+    ) async throws {
+        try await writeExplicitReads([(chapterKey, read)], context: context, known: knownChapters,
+                                     origin: origin, now: now)
+    }
+
+    /// The explicit "mark previous as read" command: every chapter listed before `chapterKey` in the ordered
+    /// known catalog that is not already read, in one transaction, in catalog order.
+    func markPreviousRead(context: PluginCompletionContext, before chapterKey: String,
+                          orderedKnownChapters: [ChapterRef], now: Date = Date()) async throws {
+        guard let index = orderedKnownChapters.firstIndex(where: { $0.key == chapterKey }) else { return }
+        let previous = orderedKnownChapters[..<index].map { ($0.key, true) }
+        try await writeExplicitReads(Array(previous), context: context, known: orderedKnownChapters,
+                                     origin: .markPrevious, now: now)
+    }
+
+    private func writeExplicitReads(
+        _ changes: [(String, Bool)], context: PluginCompletionContext, known: [ChapterRef],
+        origin: PluginSyncReadOrigin, now: Date
+    ) async throws {
+        let media = context.media
+        let mediaKey = context.mediaKey
+        let syncIntents = syncIntents
+        try await dbPool.write { db in
+            for (chapterKey, read) in changes {
+                let changed = try PluginSyncLocalState.writeRead(
+                    read, media: media, chapterKey: chapterKey, known: known, now: now, in: db)
+                guard changed else { continue }
+                try syncIntents?.record(media: media, mediaKey: mediaKey, topic: .read, unitKey: chapterKey,
+                                        requestedRead: read, readOrigin: origin, now: now, in: db)
+            }
+        }
+        try await reload()
+        syncIntents?.didCommit()
+    }
+
+    /// Reader-close hook: release persisted page debounce without a timer or another local edit.
+    func flushPageProgress(media: MediaIdentity, mediaKey: String, now: Date = Date()) async throws {
+        try await dbPool.write { db in
+            guard let context = try PluginSyncStore.captureContext(media: media, mediaKey: mediaKey, in: db) else { return }
+            try PluginSyncStore.flushPages(context: context, now: now, in: db)
+        }
+        syncIntents?.didCommit()
     }
 
     func markAsWatched(

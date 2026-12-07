@@ -114,7 +114,7 @@ struct AppWebviewCookieTests {
         await survivingStore.httpCookieStore.setCookie(try cookie("waf_pass"))
         _ = try await second.executeJs(script: "'verified'")
         #expect(jar.cookies(pluginID: "b", for: site).map(\.name) == ["waf_pass"])
-        let query = AppCookieQueryModule(pluginID: "b", websiteURL: site.absoluteString, cookieJar: jar,
+        let query = AppCookieQueryModule(pluginID: "b", declaredSites: .manifest(site.absoluteString), cookieJar: jar,
                                         contexts: contexts, trustIsCurrent: { true })
         query.beginInvocation(context: b)
         #expect(try await query.contains(url: site.absoluteString, name: "waf_pass", context: b))

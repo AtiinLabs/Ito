@@ -36,6 +36,8 @@ protocol MangaReaderProgressTracking: PluginCompletionScopeCapturing, AnyObject 
     /// The page the reader last stopped on in `chapterID`, if that is the last chapter read.
     func savedPage(media: MediaIdentity, chapterID: String) -> Int?
     func savePage(_ page: Int, media: MediaIdentity, chapterID: String) async throws
+    /// Reader-close hook: makes the pending page write due now instead of waiting for its debounce window.
+    func flushPageProgress(media: MediaIdentity, mediaKey: String) async throws
     /// The reading mode chosen for the series, if one was chosen.
     func savedViewer(media: MediaIdentity) -> Manga.Viewer?
     func saveViewer(_ viewer: Manga.Viewer, media: MediaIdentity, chapterID: String) async throws
@@ -79,6 +81,12 @@ extension ReadProgressManager: MangaReaderProgressTracking {
             media: media,
             chapterKey: chapterID
         )
+    }
+
+    /// Releases the persisted page debounce through the manager's own write, so a page shown at close
+    /// (including page 0) becomes due without a timer.
+    func flushPageProgress(media: MediaIdentity, mediaKey: String) async throws {
+        try await flushPageProgress(media: media, mediaKey: mediaKey, now: Date())
     }
 }
 
@@ -314,6 +322,11 @@ private final class UnavailableMangaReaderDependencies:
         mediaKey: String
     ) -> PluginCompletionContext {
         PluginCompletionContext(media: media, mediaKey: mediaKey, originatingEpoch: nil)
+    }
+
+    func flushPageProgress(media: MediaIdentity, mediaKey: String) async throws {
+        _ = media
+        _ = mediaKey
     }
 
     func markChapterRead(

@@ -93,7 +93,7 @@ struct SubscriptionLedgerSchemaTests {
                 """) == 0)
             // The batch's foreign key and the job indexes survived the rebuild.
             let foreignKeys = try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(downloadJob)")
-            #expect(foreignKeys.contains { (row: Row) in (row["table"] as String?) == "downloadBatch" })
+            #expect(foreignKeys.contains { (row: GRDB.Row) in (row["table"] as String?) == "downloadBatch" })
             let indexes = try String.fetchAll(
                 db, sql: "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'downloadJobOwner'"
             )

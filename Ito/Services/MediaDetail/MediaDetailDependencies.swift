@@ -124,6 +124,19 @@ protocol MediaDetailProgressServing: PluginCompletionScopeCapturing, AnyObject {
         maximumChapterNumber: Float,
         availableChapterNumbers: Set<Float>
     ) async throws
+    func setChapterRead(
+        _ read: Bool,
+        media: MediaIdentity,
+        mediaKey: String,
+        chapterKey: String,
+        knownChapters: [ChapterRef]
+    ) async throws
+    func markPreviousChaptersRead(
+        media: MediaIdentity,
+        mediaKey: String,
+        beforeChapterKey: String,
+        orderedKnownChapters: [ChapterRef]
+    ) async throws
     func refresh() async throws
 }
 
@@ -152,8 +165,57 @@ extension ReadProgressManager: MediaDetailProgressServing {
         )
     }
 
+    func setChapterRead(
+        _ read: Bool,
+        media: MediaIdentity,
+        mediaKey: String,
+        chapterKey: String,
+        knownChapters: [ChapterRef]
+    ) async throws {
+        let context = captureCompletionContext(media: media, mediaKey: mediaKey)
+        try await setRead(read, context: context, chapterKey: chapterKey, knownChapters: knownChapters)
+    }
+
+    func markPreviousChaptersRead(
+        media: MediaIdentity,
+        mediaKey: String,
+        beforeChapterKey: String,
+        orderedKnownChapters: [ChapterRef]
+    ) async throws {
+        let context = captureCompletionContext(media: media, mediaKey: mediaKey)
+        try await markPreviousRead(context: context, before: beforeChapterKey, orderedKnownChapters: orderedKnownChapters)
+    }
+
     func refresh() async throws {
         try await reload()
+    }
+}
+
+@MainActor
+protocol MediaDetailBookmarkServing: AnyObject {
+    var bookmarksPublisher: AnyPublisher<Void, Never> { get }
+    var bookmarkedChapterKeys: Set<String> { get }
+    func refresh(for media: MediaIdentity) async throws
+    func setChapterBookmarked(
+        _ bookmarked: Bool,
+        media: MediaIdentity,
+        mediaKey: String,
+        chapterKey: String
+    ) async throws
+}
+
+extension ChapterBookmarkManager: MediaDetailBookmarkServing {
+    var bookmarksPublisher: AnyPublisher<Void, Never> {
+        objectWillChange.map { _ in () }.eraseToAnyPublisher()
+    }
+
+    func setChapterBookmarked(
+        _ bookmarked: Bool,
+        media: MediaIdentity,
+        mediaKey: String,
+        chapterKey: String
+    ) async throws {
+        _ = try await setBookmarked(bookmarked, media: media, mediaKey: mediaKey, chapterKey: chapterKey)
     }
 }
 
@@ -350,6 +412,34 @@ enum MediaDetailMessage: Equatable {
     case editionChoiceChanged
     /// The remembered preferred group has no chapters in the source's current list, so nothing was queued.
     case preferredGroupNotListed
+    /// A chapter bookmark write failed; the bookmark was not saved.
+    case chapterBookmarkFailed
+    /// Chapter bookmarks are not wired in this build, so the write was refused.
+    case chapterBookmarkUnavailable
+    /// A chapter read or unread write failed.
+    case chapterReadFailed
+    /// Mark Previous as Read stopped partway; some earlier chapters may be marked.
+    case markPreviousPartial
+    /// The series' chapter bookmarks could not be reloaded; the bookmark states shown may be out of date.
+    case chapterBookmarksLoadFailed
+    /// This series is not bound to the server, so no server action can address it.
+    case serverActionsNotBound
+    /// The server's offered actions could not be loaded; nothing ran.
+    case serverActionsLoadFailed
+    /// The server offers no action for the chosen chapters.
+    case serverActionsNoneOffered
+    /// A server action finished and reported done.
+    case serverActionDone
+    /// A server action finished and reported that it changed nothing.
+    case serverActionNoChange
+    /// The server accepted the action as work that continues; it is not finished.
+    case serverActionStarted
+    /// A server action finished for some items and failed for others.
+    case serverActionPartial(succeeded: Int, failed: Int)
+    /// The server's result could not be confirmed, so the action may or may not have applied.
+    case serverActionUnknown
+    /// The action did not return a result; it may or may not have reached the server.
+    case serverActionNotFinished
 }
 
 @MainActor
@@ -410,6 +500,34 @@ final class AppMessageMediaDetailPresenter: MediaDetailMessagePresenting {
             messageCenter.publish(.mediaDetailEditionChoiceChanged)
         case .preferredGroupNotListed:
             messageCenter.publish(.mediaDetailPreferredGroupNotListed)
+        case .chapterBookmarkFailed:
+            messageCenter.publish(.mediaDetailChapterBookmarkFailed)
+        case .chapterBookmarkUnavailable:
+            messageCenter.publish(.mediaDetailChapterBookmarkUnavailable)
+        case .chapterReadFailed:
+            messageCenter.publish(.mediaDetailChapterReadFailed)
+        case .markPreviousPartial:
+            messageCenter.publish(.mediaDetailMarkPreviousPartial)
+        case .chapterBookmarksLoadFailed:
+            messageCenter.publish(.mediaDetailChapterBookmarksLoadFailed)
+        case .serverActionsNotBound:
+            messageCenter.publish(.mediaDetailServerActionsNotBound)
+        case .serverActionsLoadFailed:
+            messageCenter.publish(.mediaDetailServerActionsLoadFailed)
+        case .serverActionsNoneOffered:
+            messageCenter.publish(.mediaDetailServerActionsNoneOffered)
+        case .serverActionDone:
+            messageCenter.publish(.mediaDetailServerActionDone)
+        case .serverActionNoChange:
+            messageCenter.publish(.mediaDetailServerActionNoChange)
+        case .serverActionStarted:
+            messageCenter.publish(.mediaDetailServerActionStarted)
+        case .serverActionPartial(let succeeded, let failed):
+            messageCenter.publish(.mediaDetailServerActionPartial(succeeded: succeeded, failed: failed))
+        case .serverActionUnknown:
+            messageCenter.publish(.mediaDetailServerActionUnknown)
+        case .serverActionNotFinished:
+            messageCenter.publish(.mediaDetailServerActionNotFinished)
         }
     }
 
@@ -417,6 +535,26 @@ final class AppMessageMediaDetailPresenter: MediaDetailMessagePresenting {
         messageCenter.publishMediaDetailSaved(itemID: itemID)
     }
 }
+
+/// Explicit unavailable seam: no bookmarks are known and every write is refused.
+@MainActor
+final class UnavailableChapterBookmarks: MediaDetailBookmarkServing {
+    let bookmarksPublisher = Empty<Void, Never>().eraseToAnyPublisher()
+    var bookmarkedChapterKeys: Set<String> { [] }
+
+    func refresh(for media: MediaIdentity) async throws {}
+
+    func setChapterBookmarked(
+        _ bookmarked: Bool,
+        media: MediaIdentity,
+        mediaKey: String,
+        chapterKey: String
+    ) async throws {
+        throw ChapterBookmarkUnavailableError()
+    }
+}
+
+struct ChapterBookmarkUnavailableError: Error {}
 
 @MainActor
 struct PreparedMediaDetailDependencies {
@@ -438,6 +576,12 @@ struct PreparedMediaDetailDependencies {
     var history: (any MediaDetailHistoryReading)?
     /// The rule of automatic downloads of this series. Unavailable unless the composition root passes the live facade.
     var automaticDownloads: any AutomaticDownloadServing = UnavailableAutomaticDownloads()
+    /// Unavailable unless the composition root passes the live chapter bookmark manager.
+    var chapterBookmarks: any MediaDetailBookmarkServing = UnavailableChapterBookmarks()
+    /// Server actions, offered and run by the shared action service. Unavailable unless the composition root passes the live service.
+    var pluginActions: any PluginActionServicing = UnavailablePluginActions()
+    /// Server facts and the bind-and-pull hook after a live load. Unavailable unless composed.
+    var serverState: any MediaDetailServerStateReading = UnavailableMediaDetailServerState()
 
     static func production(
         libraryManager: LibraryManager,
@@ -453,7 +597,10 @@ struct PreparedMediaDetailDependencies {
         downloadPresets: (any DownloadPresetProviding)? = nil,
         connectivity: any ConnectivityServing = UnavailableConnectivity(),
         historyManager: HistoryManager? = nil,
-        automaticDownloads: any AutomaticDownloadServing = UnavailableAutomaticDownloads()
+        automaticDownloads: any AutomaticDownloadServing = UnavailableAutomaticDownloads(),
+        chapterBookmarks: (any MediaDetailBookmarkServing)? = nil,
+        pluginActions: (any PluginActionServicing)? = nil,
+        serverState: (any MediaDetailServerStateReading)? = nil
     ) -> Self {
         Self(
             library: libraryManager,
@@ -471,7 +618,10 @@ struct PreparedMediaDetailDependencies {
             downloadPresets: downloadPresets ?? NoDownloadPresets(),
             connectivity: connectivity,
             history: historyManager,
-            automaticDownloads: automaticDownloads
+            automaticDownloads: automaticDownloads,
+            chapterBookmarks: chapterBookmarks ?? UnavailableChapterBookmarks(),
+            pluginActions: pluginActions ?? UnavailablePluginActions(),
+            serverState: serverState ?? UnavailableMediaDetailServerState()
         )
     }
 }

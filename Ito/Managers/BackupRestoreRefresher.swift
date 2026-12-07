@@ -116,14 +116,24 @@ public final class BackupRestoreRefresher {
         trackerManager: TrackerManager,
         updateManager: UpdateManager,
         storageManager: StorageManager,
-        appearanceManager: AppearanceManager
+        appearanceManager: AppearanceManager,
+        siteAuthority: PluginSiteAuthority? = nil
     ) {
         self.init(
             dbPool: dbPool,
             operations: RefreshOperations(
                 appSettings: { try await appSettings.reloadAfterRestore() },
                 pluginIdentity: { try await pluginManager.reloadAfterRestore() },
-                pluginSettings: { try pluginSettings.reload() },
+                pluginSettings: {
+                    try pluginSettings.reload()
+                    // A restore can rebind a server or account through plain setting rows; the old scope's
+                    // durable cleanup must finish before the restore is reported, and is retried if it fails.
+                    if let siteAuthority {
+                        for pluginID in pluginManager.installedPlugins.keys {
+                            try await siteAuthority.cleanup(pluginID: pluginID)
+                        }
+                    }
+                },
                 repositories: { try await repoManager.reload() },
                 userImporterAliases: { try await pluginResolver.reload() },
                 library: {

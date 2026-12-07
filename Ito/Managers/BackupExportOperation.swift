@@ -37,7 +37,8 @@ nonisolated public struct BackupExportOperation: Sendable {
 
     private static let databaseArtifactSuffixes = ["", "-wal", "-shm", "-journal"]
     private static let destinationSidecarSuffixes = ["-wal", "-shm", "-journal"]
-    static let sanitizedTables: [String] = [
+    static let sanitizedTables: [String] = PluginDeliverySchema.installationLocalTableReasons.keys.sorted()
+        + PluginOriginConsentSchema.installationLocalTableReasons.keys.sorted() + [
         LegacyDefaultsOutcomeRecord.databaseTableName,
         LegacyDefaultsInboxRecord.databaseTableName,
         LegacyStateMigrationRecord.databaseTableName,
@@ -63,7 +64,11 @@ nonisolated public struct BackupExportOperation: Sendable {
         SubscriptionBaselineRecord.databaseTableName
     ]
 
-    static let excludedTableReasons: [String: String] = [
+    static let excludedTableReasons: [String: String] = baseExcludedTableReasons
+        .merging(PluginDeliverySchema.installationLocalTableReasons, uniquingKeysWith: { first, _ in first })
+        .merging(PluginOriginConsentSchema.installationLocalTableReasons, uniquingKeysWith: { first, _ in first })
+
+    private static let baseExcludedTableReasons: [String: String] = [
         LegacyDefaultsOutcomeRecord.databaseTableName:
             "Installation-local migration bookkeeping; rebuilt from migration inputs.",
         LegacyDefaultsInboxRecord.databaseTableName:
@@ -141,6 +146,8 @@ nonisolated public struct BackupExportOperation: Sendable {
         .legacyUnscopedMediaState: [LegacyUnscopedMediaStateRecord.databaseTableName],
         .downloadPresets: [DownloadPresetDefinitionRecord.databaseTableName],
         .automaticDownloadRules: [SeriesSubscriptionRecord.databaseTableName],
+        .chapterBookmarks: ["chapterBookmark"],
+        .pluginSyncConfiguration: ["pluginSyncConfig", "pluginCategoryMapping"],
         .legacyStateArchive: [LegacyStateArchiveRecord.databaseTableName]
     ]
 
@@ -232,6 +239,7 @@ nonisolated public struct BackupExportOperation: Sendable {
                 SET state = 'paused', pauseReason = 'restored', incarnation = 1, configGeneration = 1,
                     nextCheckTicket = 1, lastAttemptAt = NULL, lastAttemptOutcome = NULL, lastSuccessAt = NULL
                 """)
+            try PluginSyncBackupSchema.makeMappingsPortable(in: db)
 
             try db.execute(
                 sql: """
@@ -338,6 +346,7 @@ nonisolated public struct BackupExportOperation: Sendable {
             }
 
             let capabilities = try BackupCapabilityRecord.fetchAll(db)
+            _ = try PluginSyncBackupPayload.read(capabilities: capabilities, in: db)
             let capabilitiesByComponent = Dictionary(
                 capabilities.map { ($0.component, $0.representation) },
                 uniquingKeysWith: { first, _ in first }

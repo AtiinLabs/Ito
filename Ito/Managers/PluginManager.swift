@@ -3,7 +3,7 @@ import Foundation
 import Combine
 import ito_runner
 
-public struct InstalledPlugin: Identifiable {
+public struct InstalledPlugin: Identifiable, Sendable {
     public var id: String { info.id }
     public let url: URL
     public let info: PluginInfo
@@ -21,6 +21,8 @@ public struct InstalledPlugin: Identifiable {
 }
 
 extension InstalledPlugin {
+    nonisolated var features: PluginFeatures { binary?.features ?? [] }
+
     /// Why this installed plugin can't run here, or nil when it can. The manifest's `min_app_version` comes first, so
     /// it names its version. The module is decisive after that: a module that can't be read is refused as an
     /// unsupported file, and the manifest's own `abi`/`imports` never make an unreadable module runnable. Nil means
@@ -165,6 +167,39 @@ public class PluginManager: ObservableObject {
     private let packageReader: PluginPackageReader
     /// The ABI range this manager's compatibility checks accept: `ItoRunner.supportedABIVersions` in production.
     let supportedABI: ClosedRange<Int>
+    let siteResolver = PluginSiteResolver()
+    private(set) var siteAuthority: PluginSiteAuthority?
+
+    @MainActor
+    func configureSiteAuthority(_ authority: PluginSiteAuthority) {
+        siteAuthority = authority
+        registerSiteAuthority()
+    }
+
+    @MainActor
+    func features(for pluginID: String) -> PluginFeatures { installedPlugins[pluginID]?.features ?? [] }
+
+    @MainActor
+    func siteScope(for pluginID: String) -> PluginSiteScope { siteResolver.scope(for: pluginID) }
+
+    @MainActor
+    func resolvedLinkBaseURL(for pluginID: String) -> String? {
+        guard let plugin = installedPlugins[pluginID] else { return nil }
+        if !plugin.features.contains(.userOrigin) { return plugin.info.url }
+        return siteAuthority?.linkBaseURL(pluginID: pluginID)?.absoluteString
+    }
+
+    @MainActor
+    private func registerSiteAuthority() {
+        siteResolver.update(plugins: installedPlugins, authority: siteAuthority)
+        siteAuthority?.register(installedPlugins) { [weak self] pluginID in
+            guard let self else { return }
+            self.evictRunner(for: pluginID)
+            self.derivedMaterialCache.retirePlugin(pluginID)
+            self.verificationCoordinator.retirePlugin(pluginID)
+            self.websiteContexts.recycle(pluginID: pluginID)
+        }
+    }
 
     var configuredInstalledPluginsDirectory: URL? {
         pluginsDirectory
@@ -212,12 +247,14 @@ public class PluginManager: ObservableObject {
         self.publicationMirror = publicationMirror
         let cloudflare = CloudflareManager(websites: websiteContexts, userAgent: webKitUserAgent)
         cloudflareManager = cloudflare
+        let siteResolver = self.siteResolver
         self.runnerLoader = runnerLoader ?? { pluginID, pluginURL, settingsStore in
             try await Self.loadRunner(
                 pluginID: pluginID, pluginURL: pluginURL, settingsStore: settingsStore,
                 websites: websiteContexts, cloudflare: cloudflare, cache: derivedMaterialCache,
                 verification: verificationCoordinator, solver: solver,
-                publicationMirror: publicationMirror, publicationRevision: publicationMirror.current
+                publicationMirror: publicationMirror, publicationRevision: publicationMirror.current,
+                declaredSites: siteResolver.scope(for: pluginID)
             )
         }
         self.downloadRunnerLoader = downloadRunnerLoader ?? Self.loadDownloadRunner
@@ -227,8 +264,7 @@ public class PluginManager: ObservableObject {
             try await PluginPackageReading.readInBackground(at: url, supported: supportedABI)
         }
         cloudflare.configureCookieCoordinatorProvider { [weak self] context, site in
-            guard let self, let plugin = self.installedPlugins[context.sourceID],
-                  AppNetModule.siteOrigins(declaredBy: plugin.info.url).contains(site) else { return nil }
+            guard let self, self.siteScope(for: context.sourceID).contains(site) else { return nil }
             return try self.websiteContexts.cookieCoordinator(
                 for: context, site: site, cookieJar: self.pluginSettingsStore.cookies
             )
@@ -255,6 +291,7 @@ public class PluginManager: ObservableObject {
     @MainActor
     func purgeCompletionDelivery(for pluginID: String) async {
         do {
+            try await siteAuthority?.removePlugin(pluginID: pluginID)
             try await pluginSettingsStore.completionStore.purgeRemoved(pluginID: pluginID)
         } catch {
             // The held intents stay paused and inert; a reinstall offers them for retry or discard.
@@ -276,6 +313,7 @@ public class PluginManager: ObservableObject {
         let authority = runnerAuthority(for: plugin)
 
         try pluginSettingsStore.prepare(pluginId: pluginId)
+        if let siteAuthority { try? await siteAuthority.prepare(plugin: plugin) }
         if let cached = runnerCache[pluginId], cached.authority == authority {
             AppLogger.plugin.debug("🔌 [PluginManager] Returning cached runner for \(pluginId)")
             return cached.runner
@@ -309,6 +347,7 @@ public class PluginManager: ObservableObject {
         let authority = runnerAuthority(for: plugin)
 
         try pluginSettingsStore.prepare(pluginId: pluginId)
+        if let siteAuthority { try? await siteAuthority.prepare(plugin: plugin) }
         if let cached = imageRunnerCache[pluginId] {
             if cached.authority == authority {
                 AppLogger.plugin.debug("🔌 [PluginManager] Returning cached image runner for \(pluginId)")
@@ -389,6 +428,7 @@ public class PluginManager: ObservableObject {
         }
         let authority = runnerAuthority(for: plugin)
         try pluginSettingsStore.prepare(pluginId: pluginId)
+        if let siteAuthority { try? await siteAuthority.prepare(plugin: plugin) }
 
         let loader = downloadRunnerLoader
         let settingsStore = pluginSettingsStore
@@ -400,7 +440,7 @@ public class PluginManager: ObservableObject {
         let revision = authority.publicationRevision
         let runModules: PluginRunnerHostModules
         if let protected = await Self.makeProtectedModules(
-            pluginID: pluginId, pluginURL: pluginURL, websiteURL: plugin.info.url,
+            pluginID: pluginId, pluginURL: pluginURL, declaredSites: siteScope(for: pluginId),
             settingsStore: settingsStore, websites: websiteContexts, cache: derivedMaterialCache,
             publicationMirror: publicationMirror, publicationRevision: revision
         ) {
@@ -439,11 +479,11 @@ public class PluginManager: ObservableObject {
         verification: SourceVerificationCoordinator,
         solver: any TurnstileSolving,
         publicationMirror: PluginPublicationRevisionMirror,
-        publicationRevision: UInt64
+        publicationRevision: UInt64,
+        declaredSites: PluginSiteScope
     ) async throws -> ItoRunner {
-        let package = try? await PluginPackageReading.readInBackground(at: pluginURL)
         let protected = await makeProtectedModules(
-            pluginID: pluginID, pluginURL: pluginURL, websiteURL: package?.manifest.info.url,
+            pluginID: pluginID, pluginURL: pluginURL, declaredSites: declaredSites,
             settingsStore: settingsStore, websites: websites, cache: cache,
             publicationMirror: publicationMirror, publicationRevision: publicationRevision,
             verification: verification, solver: solver
@@ -459,13 +499,13 @@ public class PluginManager: ObservableObject {
                 net: AppNetModule(
                     pluginID: pluginID, cookieJar: settingsStore.cookies, trust: settingsStore.trust,
                     contexts: settingsStore.networkContexts,
-                    declaredSites: AppNetModule.siteOrigins(declaredBy: package?.manifest.info.url),
+                    declaredSites: declaredSites,
                     cloudflare: cloudflare
                 ),
                 webview: AppWebviewModule(
                     contexts: settingsStore.networkContexts, websites: websites,
                     cookieJar: settingsStore.cookies,
-                    declaredSites: AppNetModule.siteOrigins(declaredBy: package?.manifest.info.url)
+                    declaredSites: declaredSites
                 ),
                 protectedSource: protected?.protectedSource,
                 cookieQuery: protected?.cookieQuery,
@@ -477,7 +517,7 @@ public class PluginManager: ObservableObject {
     private static func makeProtectedModules(
         pluginID: String,
         pluginURL: URL,
-        websiteURL: String?,
+        declaredSites: PluginSiteScope,
         settingsStore: PluginSettingsStore,
         websites: SourceWebsiteContexts,
         cache: DerivedMaterialCache,
@@ -486,8 +526,7 @@ public class PluginManager: ObservableObject {
         verification: SourceVerificationCoordinator? = nil,
         solver: (any TurnstileSolving)? = nil
     ) async -> ProtectedHostModules? {
-        guard let websiteURL,
-              let artifactIdentity = try? await PluginArtifactFingerprint.read(at: pluginURL) else { return nil }
+        guard let artifactIdentity = try? await PluginArtifactFingerprint.read(at: pluginURL) else { return nil }
         let trust = settingsStore.trust
         let trustGeneration = trust.transportGeneration(for: pluginID)
         guard publicationMirror.current == publicationRevision,
@@ -502,7 +541,7 @@ public class PluginManager: ObservableObject {
         let verificationModule: AppVerificationModule?
         if let verification, let solver {
             verificationModule = AppVerificationModule(
-                pluginID: pluginID, artifactIdentity: artifactIdentity, websiteURL: websiteURL,
+                pluginID: pluginID, artifactIdentity: artifactIdentity, declaredSites: declaredSites,
                 trustGeneration: trustGeneration, contexts: settingsStore.networkContexts,
                 trustIsCurrent: trustIsCurrent, coordinator: verification,
                 cookieCoordinator: cookieCoordinator, solver: solver,
@@ -518,7 +557,7 @@ public class PluginManager: ObservableObject {
             protectedSource: AppProtectedSourceModule(
                 pluginID: pluginID,
                 artifactIdentity: artifactIdentity,
-                websiteURL: websiteURL,
+                declaredSites: declaredSites,
                 trustGeneration: trustGeneration,
                 contexts: settingsStore.networkContexts,
                 trustIsCurrent: trustIsCurrent,
@@ -526,7 +565,7 @@ public class PluginManager: ObservableObject {
             ),
             cookieQuery: AppCookieQueryModule(
                 pluginID: pluginID,
-                websiteURL: websiteURL,
+                declaredSites: declaredSites,
                 cookieJar: settingsStore.cookies,
                 contexts: settingsStore.networkContexts,
                 trustIsCurrent: trustIsCurrent,
@@ -868,6 +907,7 @@ public class PluginManager: ObservableObject {
             }
         }
         installedPlugins = newCache
+        registerSiteAuthority()
 
         // Evict any cached runners whose plugin was removed or updated,
         // so the next getRunner call loads the fresh WASM binary.

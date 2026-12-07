@@ -69,11 +69,15 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
     private let executor: any PluginCompletionExecuting
     private let scheduler: any PluginCompletionScheduling
     private let connectivity: any PluginCompletionConnectivityMonitoring
+    /// The shared delivery gate. Rows bound to a server scope drain through it, never through the legacy
+    /// queue; nil leaves only legacy rows deliverable.
+    private let gate: PluginDeliveryGate?
 
     private var isStarted = false
     /// Bumped by every start and suspend, so work begun in an earlier run cannot act in a later one.
     private var generation: UInt64 = 0
     private var observation: PluginCompletionObservation?
+    private var gateObservation: PluginDeliveryObservation?
     private var evaluation: Task<Void, Never>?
     private var wakeRequested = false
     /// One in-flight attempt per source. A suspended lane stays here until it has really
@@ -89,12 +93,14 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
         store: PluginCompletionStore,
         executor: any PluginCompletionExecuting,
         scheduler: any PluginCompletionScheduling = SystemPluginCompletionScheduler(),
-        connectivity: any PluginCompletionConnectivityMonitoring = NetworkPathCompletionMonitor()
+        connectivity: any PluginCompletionConnectivityMonitoring = NetworkPathCompletionMonitor(),
+        gate: PluginDeliveryGate? = nil
     ) {
         self.store = store
         self.executor = executor
         self.scheduler = scheduler
         self.connectivity = connectivity
+        self.gate = gate
     }
 
     // MARK: - Lifecycle
@@ -107,6 +113,9 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
             generation &+= 1
             // Fired on the database writer thread after a commit: hop to the main actor, read nothing.
             observation = store.observeChanges { [weak self] in
+                Task { @MainActor in self?.wake() }
+            }
+            gateObservation = gate?.observeChanges { [weak self] in
                 Task { @MainActor in self?.wake() }
             }
             connectivity.start { [weak self] in self?.wake() }
@@ -133,6 +142,7 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
         generation &+= 1
         wakeRequested = false
         observation = nil
+        gateObservation = nil
         connectivity.stop()
         evaluation?.cancel()
         evaluation = nil
@@ -273,14 +283,21 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
                 return .settled
             }
             let due = try await store.dueIntents(now: scheduler.now(), limit: Self.dueBatchLimit)
+            let scoped = try await gate?.dueEntries(queue: .completion, now: scheduler.now(), limit: Self.dueBatchLimit) ?? []
             guard isCurrent(token) else { return .settled }
             var started = false
             for intent in due where lanes.count < Self.maxConcurrentPlugins && lanes[intent.pluginId] == nil {
                 startLane(for: intent)
                 started = true
             }
+            for context in scoped where lanes.count < Self.maxConcurrentPlugins && lanes[context.entry.pluginID] == nil {
+                startScopedLane(for: context)
+                started = true
+            }
             try await refreshSummaries()
-            let next = try await store.nextAttemptDate()
+            let legacyNext = try await store.nextAttemptDate()
+            let scopedNext = try await gate?.nextAttemptDate(queue: .completion, after: scheduler.now())
+            let next = [legacyNext, scopedNext].compactMap { $0 }.min()
             guard isCurrent(token) else { return .settled }
             setFailure(nil)
             return arm(next, started: started)
@@ -397,6 +414,72 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
         do {
             try await Task { try await queue.finish(attempt, outcome: recorded, now: clock.now()) }.value
             return .recorded
+        } catch {
+            return .storeFailed
+        }
+    }
+
+    // MARK: - Scoped lane (shared delivery gate)
+
+    private func startScopedLane(for context: PluginDeliveryContext) {
+        nextLaneID &+= 1
+        let laneID = nextLaneID
+        let pluginID = context.entry.pluginID
+        let task = Task<Void, Never> { [weak self] in
+            await self?.runScopedLane(context, laneID: laneID)
+        }
+        lanes[pluginID] = Lane(id: laneID, task: task)
+    }
+
+    private func runScopedLane(_ context: PluginDeliveryContext, laneID: UInt64) async {
+        let result = await deliverScoped(context)
+        if lanes[context.entry.pluginID]?.id == laneID { lanes[context.entry.pluginID] = nil }
+        if result == .storeFailed {
+            setFailure(.queueUnavailable)
+        } else {
+            wake()
+        }
+        notifySettled()
+    }
+
+    /// One scoped completion under the entry's shared lease. The lease is released only by settlement:
+    /// a definitive transport result releases it, an unknown one keeps the entry blocked, and a request
+    /// that may still land is never replayed. Cancellation is not settlement.
+    private func deliverScoped(_ context: PluginDeliveryContext) async -> AttemptResult {
+        guard let gate else { return .recorded }
+        let claim: PluginDeliveryClaim?
+        do {
+            claim = try await gate.claimNext(entry: context, expectedScope: context.scope, queue: .completion,
+                                             now: scheduler.now())
+        } catch is CancellationError {
+            return .cancelled
+        } catch {
+            return .storeFailed
+        }
+        guard let claim else { return .recorded }
+        var receipts: [PluginDeliveryReceipt] = []
+        var transport: PluginTransportSettlement = .definitive
+        var result = AttemptResult.recorded
+        if let intent = claim.completions.first, let reference = intent.deliveryReference, !Task.isCancelled {
+            let executor = executor
+            let task = Task { await executor.executeDelivery(intent: intent) }
+            await gate.registerCancellation(lease: claim.lease) { task.cancel() }
+            let delivery = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+            receipts = [PluginDeliveryReceipt(row: reference, outcome: delivery.outcome)]
+            transport = delivery.transport
+            if case .cancelled = delivery.outcome { result = .cancelled }
+        } else if Task.isCancelled {
+            result = .cancelled
+        }
+        let clock = scheduler
+        let settledReceipts = receipts
+        let settledTransport = transport
+        do {
+            _ = try await Task {
+                try await gate.settle(lease: claim.lease, receipts: settledReceipts, transport: settledTransport,
+                                      now: clock.now())
+            }.value
+            return result
         } catch {
             return .storeFailed
         }

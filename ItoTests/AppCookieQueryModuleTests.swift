@@ -21,7 +21,7 @@ struct AppCookieQueryModuleTests {
             let jar = PluginCookieJar(keychain: keychain, now: { AppCookieQueryModuleTests.now })
             self.jar = jar
             module = AppCookieQueryModule(
-                pluginID: "plugin.test", websiteURL: AppCookieQueryModuleTests.site, cookieJar: jar,
+                pluginID: "plugin.test", declaredSites: .manifest(AppCookieQueryModuleTests.site), cookieJar: jar,
                 contexts: contexts, trustIsCurrent: trusted, synchronize: synchronize
             )
         }
@@ -86,7 +86,7 @@ struct AppCookieQueryModuleTests {
         reopened.keychain.failingStatus = errSecInteractionNotAllowed
         let locked = PluginCookieJar(keychain: reopened.keychain, now: { Self.now })
         let module = AppCookieQueryModule(
-            pluginID: "plugin.test", websiteURL: Self.site, cookieJar: locked, contexts: reopened.contexts, trustIsCurrent: { true }
+            pluginID: "plugin.test", declaredSites: .manifest(Self.site), cookieJar: locked, contexts: reopened.contexts, trustIsCurrent: { true }
         )
         module.beginInvocation(context: lockedContext)
 
@@ -152,7 +152,7 @@ struct AppCookieQueryModuleTests {
     @Test func aPluginWithoutADeclaredHttpsSiteQueriesNothing() async throws {
         let contexts = PluginNetworkContexts(policy: NetworkPolicyCenter())
         let module = AppCookieQueryModule(
-            pluginID: "plugin.test", websiteURL: "http://source.example/", cookieJar: PluginCookieJar(keychain: InMemoryPluginSecretKeychain()),
+            pluginID: "plugin.test", declaredSites: .manifest("http://source.example/"), cookieJar: PluginCookieJar(keychain: InMemoryPluginSecretKeychain()),
             contexts: contexts, trustIsCurrent: { true }
         )
         let context = contexts.context(pluginID: "plugin.test", makeTestNetworkOperation())

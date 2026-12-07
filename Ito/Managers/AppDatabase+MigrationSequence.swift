@@ -18,6 +18,7 @@ extension AppDatabase {
         registerSubscriptionLedgerMigration(&migrator)
         registerAutomaticDownloadRulesBackupMigration(&migrator)
         registerSubscriptionNotificationsMigration(&migrator)
+        registerPluginSyncMigration(&migrator)
     }
 
     nonisolated private static func registerMultiKindSourceMappingMigration(_ migrator: inout DatabaseMigrator) {

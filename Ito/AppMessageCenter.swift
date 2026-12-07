@@ -51,6 +51,34 @@ enum AppMessageKind: Equatable {
     case mediaDetailEditionChoiceReadFailed(reviewing: Bool)
     case mediaDetailEditionChoiceChanged
     case mediaDetailPreferredGroupNotListed
+    /// A chapter bookmark write failed. The bookmark may not have changed.
+    case mediaDetailChapterBookmarkFailed
+    /// Chapter bookmarks cannot be changed in this build. The bookmark was not written.
+    case mediaDetailChapterBookmarkUnavailable
+    /// A chapter could not be marked read or unread. The write may not have been saved.
+    case mediaDetailChapterReadFailed
+    /// Mark Previous as Read stopped partway; earlier chapters may already be marked and later ones were not.
+    case mediaDetailMarkPreviousPartial
+    /// The series' chapter bookmarks could not be reloaded. The bookmark state shown may be out of date.
+    case mediaDetailChapterBookmarksLoadFailed
+    /// The series is not bound to the server, so no server action could address it.
+    case mediaDetailServerActionsNotBound
+    /// The server's offered actions could not be loaded. Nothing ran.
+    case mediaDetailServerActionsLoadFailed
+    /// The server offers no action for the chosen chapters.
+    case mediaDetailServerActionsNoneOffered
+    /// A server action finished and reported done.
+    case mediaDetailServerActionDone
+    /// A server action finished and reported that it changed nothing.
+    case mediaDetailServerActionNoChange
+    /// The server accepted a server action as work that continues. It is not finished.
+    case mediaDetailServerActionStarted
+    /// A server action finished for some items and failed for others.
+    case mediaDetailServerActionPartial(succeeded: Int, failed: Int)
+    /// A server action's result could not be confirmed. It may or may not have applied.
+    case mediaDetailServerActionUnknown
+    /// A server action returned no result. It may or may not have reached the server.
+    case mediaDetailServerActionNotFinished
     case libraryLayoutPersistenceFailed
     case libraryItemRemovalFailed
     /// The series left the Library, but its downloads are still stored.
@@ -480,6 +508,165 @@ extension AppMessageKind {
                 detail: String(
                     localized: "The source's current list has no chapters from it. Choose another group to continue.",
                     comment: "Series details: detail when the preferred group is absent from the current chapter list; the user may change the group in the scanlator choice."
+                )
+            )
+        case .mediaDetailChapterBookmarkFailed:
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Bookmark not saved",
+                    comment: "Series details: a chapter bookmark could not be saved on this device."
+                ),
+                detail: String(
+                    localized: "Try again.",
+                    comment: "Series details: detail asking the user to retry a bookmark change that was not saved."
+                )
+            )
+        case .mediaDetailChapterBookmarkUnavailable:
+            return .init(
+                style: .info,
+                title: String(
+                    localized: "Bookmarks unavailable",
+                    comment: "Series details: chapter bookmarks cannot be changed in this build."
+                ),
+                detail: String(
+                    localized: "This chapter's bookmark was not changed.",
+                    comment: "Series details: detail stating a chapter bookmark was not changed because bookmarks are unavailable."
+                )
+            )
+        case .mediaDetailChapterReadFailed:
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Read state not saved",
+                    comment: "Series details: a chapter could not be marked read or unread on this device."
+                ),
+                detail: String(
+                    localized: "Try again.",
+                    comment: "Series details: detail asking the user to retry a read-state change that was not saved."
+                )
+            )
+        case .mediaDetailMarkPreviousPartial:
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Some chapters may not be marked",
+                    comment: "Series details: Mark Previous as Read stopped before every earlier chapter was marked. Earlier ones may already be marked."
+                ),
+                detail: String(
+                    localized: "Check the chapter list, then try again.",
+                    comment: "Series details: detail asking the user to check read state after Mark Previous as Read stopped partway."
+                )
+            )
+        case .mediaDetailChapterBookmarksLoadFailed:
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Bookmarks not loaded",
+                    comment: "Series details: the chapter bookmarks for this series could not be reloaded."
+                ),
+                detail: String(
+                    localized: "Bookmark states shown may be out of date. Reopen this series to load them again.",
+                    comment: "Series details: detail saying bookmark states on screen may be stale and how to reload them."
+                )
+            )
+        case .mediaDetailServerActionsNotBound:
+            return .init(
+                style: .info,
+                title: String(
+                    localized: "Server actions aren't available",
+                    comment: "Series details: a server action cannot run because this series is not linked to the server."
+                ),
+                detail: String(
+                    localized: "This series isn't linked to your server yet.",
+                    comment: "Series details: detail saying the series has no server link that a server action could use."
+                )
+            )
+        case .mediaDetailServerActionsLoadFailed:
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Server actions not loaded",
+                    comment: "Series details: the actions the server offers could not be loaded."
+                ),
+                detail: String(
+                    localized: "Nothing was changed. Try again.",
+                    comment: "Series details: detail saying no server action ran because the list of actions did not load."
+                )
+            )
+        case .mediaDetailServerActionsNoneOffered:
+            return .init(
+                style: .info,
+                title: String(
+                    localized: "No server actions",
+                    comment: "Series details: the server offers no action for the chosen chapters."
+                ),
+                detail: nil
+            )
+        case .mediaDetailServerActionDone:
+            return .init(
+                style: .success,
+                title: String(
+                    localized: "Done on the server",
+                    comment: "Series details: a server action finished and the server reported it done."
+                ),
+                detail: nil
+            )
+        case .mediaDetailServerActionNoChange:
+            return .init(
+                style: .info,
+                title: String(
+                    localized: "Nothing changed on the server",
+                    comment: "Series details: a server action finished and the server reported that nothing needed to change."
+                ),
+                detail: nil
+            )
+        case .mediaDetailServerActionStarted:
+            return .init(
+                style: .info,
+                title: String(
+                    localized: "Started on the server",
+                    comment: "Series details: the server accepted a server action as work that is still running."
+                ),
+                detail: String(
+                    localized: "It may not be finished yet. Nothing changed on this iPhone.",
+                    comment: "Series details: detail saying a started server action is not complete and did not change this device."
+                )
+            )
+        case .mediaDetailServerActionPartial(let succeeded, let failed):
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Partly done on the server",
+                    comment: "Series details: a server action finished for some chapters and failed for others."
+                ),
+                detail: String(
+                    localized: "\(succeeded) succeeded, \(failed) failed. Nothing was undone.",
+                    comment: "Series details: counts for a partly finished server action. The first placeholder is the number that succeeded and the second the number that failed; both need plural forms."
+                )
+            )
+        case .mediaDetailServerActionUnknown:
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Server result not confirmed",
+                    comment: "Series details: the server's result for an action could not be confirmed."
+                ),
+                detail: String(
+                    localized: "The server may or may not have applied it. Ito won't try again on its own. Check the server first.",
+                    comment: "Series details: detail telling the user an unconfirmed server action may have applied and will not be retried automatically."
+                )
+            )
+        case .mediaDetailServerActionNotFinished:
+            return .init(
+                style: .error,
+                title: String(
+                    localized: "Server action didn't finish",
+                    comment: "Series details: a server action returned no result."
+                ),
+                detail: String(
+                    localized: "Ito can't tell whether the server applied it. Check the server before trying again.",
+                    comment: "Series details: detail saying the outcome of an unfinished server action is unknown."
                 )
             )
         case .libraryLayoutPersistenceFailed:

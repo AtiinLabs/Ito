@@ -27,10 +27,12 @@ struct LibraryOfflineMetadataBackupTests {
         let database = try DatabaseQueue()
         let migrator = AppDatabase.makeMigrator()
         try migrator.migrate(database, upTo: "v21")
-        let olderComponents = BackupComponent.allCases.filter {
-            $0 != .savedLibraryThumbnails && $0 != .downloadPresets && $0 != .automaticDownloadRules
-        }
-        #expect(olderComponents.count == 13)
+        // The v21 constraint predates every component introduced afterwards.
+        let introducedAfterV21: Set<BackupComponent> = [
+            .savedLibraryThumbnails, .downloadPresets, .automaticDownloadRules, .chapterBookmarks, .pluginSyncConfiguration
+        ]
+        let olderComponents = BackupComponent.allCases.filter { !introducedAfterV21.contains($0) }
+        #expect(olderComponents.count == BackupComponent.allCases.count - introducedAfterV21.count)
         var before: [String: String] = [:]
         try database.write { db in
             for (index, component) in olderComponents.enumerated() {
@@ -64,7 +66,7 @@ struct LibraryOfflineMetadataBackupTests {
                     )
                 }
             }
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM backupCapability") == 14)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM backupCapability") == olderComponents.count + 1)
         }
     }
 
@@ -452,10 +454,11 @@ struct LibraryOfflineMetadataBackupTests {
         let backupDB = try DatabaseQueue(path: url.path)
         try await backupDB.write { db in
             try db.execute(
-                sql: "DELETE FROM backupCapability WHERE component IN (?, ?, ?)",
+                sql: "DELETE FROM backupCapability WHERE component IN (?, ?, ?, ?, ?)",
                 arguments: [
                     BackupComponent.savedLibraryThumbnails.rawValue, BackupComponent.downloadPresets.rawValue,
-                    BackupComponent.automaticDownloadRules.rawValue
+                    BackupComponent.automaticDownloadRules.rawValue, BackupComponent.chapterBookmarks.rawValue,
+                    BackupComponent.pluginSyncConfiguration.rawValue
                 ]
             )
             #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM libraryCoverThumbnail") == 1)
@@ -464,7 +467,9 @@ struct LibraryOfflineMetadataBackupTests {
 
         let backup = try await ItoNativeImporter().parse(url: url)
 
-        #expect(backup.capabilities.count == 13)
+        #expect(backup.capabilities.count == BackupComponent.allCases.count - 5)
+        #expect(backup.representation(of: .chapterBookmarks) == .unrepresented)
+        #expect(backup.representation(of: .pluginSyncConfiguration) == .unrepresented)
         #expect(backup.representation(of: .savedLibraryThumbnails) == .unrepresented)
         #expect(backup.savedLibraryThumbnails.isEmpty)
         #expect(!backup.representedComponents.contains(.savedLibraryThumbnails))

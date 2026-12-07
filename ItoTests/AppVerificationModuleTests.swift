@@ -108,7 +108,7 @@ struct AppVerificationModuleTests {
                 selectedSolver = solver
             }
             module = AppVerificationModule(
-                pluginID: "plugin.test", artifactIdentity: "artifact", websiteURL: AppVerificationModuleTests.site + "/home",
+                pluginID: "plugin.test", artifactIdentity: "artifact", declaredSites: .manifest(AppVerificationModuleTests.site + "/home"),
                 trustGeneration: trustGeneration, contexts: contexts.contexts,
                 trustIsCurrent: { trust.value && tls.transportGeneration(for: "plugin.test") == trustGeneration },
                 coordinator: coordinator, cookieCoordinator: { _, _ in cookies }, solver: selectedSolver,

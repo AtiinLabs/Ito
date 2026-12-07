@@ -23,6 +23,7 @@ public struct ItoNativeImporter: BackupImporter {
         return try await backupPool.read { db in
             let metadata = try fetchMetadata(in: db)
             var capabilities = try fetchCapabilities(in: db)
+            let syncPayload = try PluginSyncBackupPayload.read(capabilities: capabilities, in: db)
             let hasLegacyLibraryTables = try [
                 LibraryCategory.databaseTableName,
                 LibraryItem.databaseTableName,
@@ -226,7 +227,10 @@ public struct ItoNativeImporter: BackupImporter {
                 legacyStateArchives: legacyStateArchives,
                 savedLibraryThumbnails: savedLibraryThumbnails,
                 downloadPresets: downloadPresets,
-                automaticDownloadRules: automaticDownloadRules
+                automaticDownloadRules: automaticDownloadRules,
+                chapterBookmarks: syncPayload.bookmarks,
+                pluginSyncConfigurations: syncPayload.configurations,
+                pluginCategoryMappings: syncPayload.mappings
             )
             try imported.validateCapabilityMetadata()
             try validateCapabilityRepresentations(imported)
@@ -425,7 +429,7 @@ public struct ItoNativeImporter: BackupImporter {
         component: BackupComponent,
         rowCode: String,
         identityColumns: [String],
-        resolveKind: (Row) -> MediaKind?,
+        resolveKind: (GRDB.Row) -> MediaKind?,
         capturedAt: Date,
         archives: inout [LegacyStateArchiveRecord],
         in db: Database
@@ -438,7 +442,7 @@ public struct ItoNativeImporter: BackupImporter {
         }
         var records: [Record] = []
         for row in try Row.fetchAll(db, sql: "SELECT * FROM \(table)") {
-            let kindedRow: Row
+            let kindedRow: GRDB.Row
             if storesKind {
                 guard let rawKind: String = LegacyMediaKindResolver.value(row, "mediaKind"),
                       MediaKind(rawValue: rawKind) != nil else {
@@ -460,7 +464,7 @@ public struct ItoNativeImporter: BackupImporter {
                     columns[column] = value
                 }
                 columns["mediaKind"] = kind.rawValue
-                kindedRow = Row(columns)
+                kindedRow = GRDB.Row(columns)
             }
             do {
                 records.append(try Record(row: kindedRow))
@@ -732,6 +736,10 @@ public struct ItoNativeImporter: BackupImporter {
             !backup.downloadPresets.isEmpty
         case .automaticDownloadRules:
             !backup.automaticDownloadRules.isEmpty
+        case .chapterBookmarks:
+            !backup.chapterBookmarks.isEmpty
+        case .pluginSyncConfiguration:
+            !backup.pluginSyncConfigurations.isEmpty || !backup.pluginCategoryMappings.isEmpty
         case .legacyStateArchive:
             !backup.legacyStateArchives.isEmpty
         }

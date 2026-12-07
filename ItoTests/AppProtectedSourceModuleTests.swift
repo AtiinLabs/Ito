@@ -73,7 +73,7 @@ struct AppProtectedSourceModuleTests {
         let contexts = PluginNetworkContexts(policy: NetworkPolicyCenter())
         let context = contexts.context(pluginID: "plugin.test", makeTestNetworkOperation())
         let module = AppProtectedSourceModule(
-            pluginID: "plugin.test", artifactIdentity: "artifact", websiteURL: nil,
+            pluginID: "plugin.test", artifactIdentity: "artifact", declaredSites: [],
             trustGeneration: UUID(), contexts: contexts, trustIsCurrent: { true },
             cache: DerivedMaterialCache()
         )
@@ -93,7 +93,7 @@ struct AppProtectedSourceModuleTests {
         artifact: String
     ) -> AppProtectedSourceModule {
         AppProtectedSourceModule(
-            pluginID: "plugin.test", artifactIdentity: artifact, websiteURL: "https://source.example/home",
+            pluginID: "plugin.test", artifactIdentity: artifact, declaredSites: .manifest("https://source.example/home"),
             trustGeneration: trustGeneration, contexts: contexts, trustIsCurrent: { true }, cache: cache
         )
     }

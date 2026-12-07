@@ -12,7 +12,7 @@ private struct NavTitleVisibilityKey: PreferenceKey {
 }
 
 struct MediaDetailView<M: MediaDisplayable>: View {
-    @StateObject private var viewModel: MediaDetailViewModel<M>
+    @StateObject var viewModel: MediaDetailViewModel<M>
     private let trackingViewFactory: TrackingViewFactory
     private let readerViewFactory: MediaDetailReaderViewFactory
     private let categoryHistoryViewFactory: CategoryHistoryViewFactory
@@ -22,7 +22,8 @@ struct MediaDetailView<M: MediaDisplayable>: View {
     @State private var showNavTitle = false
     /// The saved-copy presentation the download sheet actually displayed, so its dismissal reports that one.
     @State private var displayedAlternativeID: UUID?
-    @State private var replacementPreview: DownloadReplacementPreview?
+    @State var replacementPreview: DownloadReplacementPreview?
+    @State var markPreviousRequest: MarkPreviousRequest<M.Chapter>?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -49,6 +50,11 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         presentationContent
             .task {
                 viewModel.start()
+            }
+            .task(id: viewModel.serverActionsProbeID) {
+                // The source's server offers load once the series' chapters are known, and again when they change.
+                guard viewModel.serverActionsProbeID != nil else { return }
+                await viewModel.probeServerActions()
             }
             .paneLifecycle(
                 owner: viewModel,
@@ -107,6 +113,14 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                     // Only a sheet that was shown reports its dismissal; the model waits for that and no other.
                     .onAppear { viewModel.downloadBatch.downloadSheetDidAppear() }
             }
+            .sheet(item: $markPreviousRequest) { request in
+                MarkPreviousPreviewSheet(preview: request.preview, loadSyncStatus: { await viewModel.readSyncStatus() }) {
+                    Task { await viewModel.markPreviousAsRead(before: request.chapter) }
+                    markPreviousRequest = nil
+                } onCancel: {
+                    markPreviousRequest = nil
+                }
+            }
             .confirmationDialog(
                 String(localized: "Use Metered Data?", comment: "Confirmation for one download batch on cellular or a hotspot"),
                 isPresented: Binding(
@@ -163,6 +177,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                     || viewModel.downloadBatch.meteredPrompt != nil
                     || viewModel.groupSwitchConsent != nil
                     || replacementPreview != nil
+                    || viewModel.serverActions.picker != nil
             )
     }
 
@@ -176,6 +191,27 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(showNavTitle ? viewModel.media.title : "")
+            .toolbar { serverToolbar }
+            .confirmationDialog(
+                String(localized: "On the Server", comment: "Title of the list of actions the server offers for chapters; they run on the server, not on this iPhone"),
+                isPresented: Binding(
+                    get: { viewModel.serverActions.picker != nil },
+                    set: { if !$0 { viewModel.serverActions.dismissPicker() } }
+                ),
+                titleVisibility: .visible,
+                presenting: viewModel.serverActions.picker
+            ) { picker in
+                ForEach(picker.actions, id: \.id) { action in
+                    Button(action.title, role: action.risk == .destructive ? .destructive : nil) {
+                        Task { await viewModel.serverActions.perform(actionID: action.id, target: picker.target) }
+                    }
+                    .disabled(!action.enabled)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("These actions run on your server. They don't change this iPhone.", comment: "Message above the list of server actions for chapters: the actions run on the server, not on this device")
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { selectionBar }
     }
 
     private var screenContent: some View {
@@ -420,6 +456,8 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         if let message = viewModel.relinkDownloadsNotice {
             relinkDownloadsNotice(message)
         }
+
+        serverActionBanner
 
         if case .failure(let message, let needsSignIn) = viewModel.detailLoadState {
             detailFailureBanner(message: message, needsSignIn: needsSignIn, notice: viewModel.offlineNotice)
@@ -763,42 +801,19 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                     downloadState: viewModel.downloadState(for: chapter),
                     isSavedOnly: viewModel.isSavedOnlyRow(chapter),
                     thread: thread,
-                    uploadLanguage: languagesByKey[chapter.key] ?? nil
+                    uploadLanguage: languagesByKey[chapter.key] ?? nil,
+                    isBookmarked: viewModel.isBookmarked(chapter),
+                    menu: viewModel.serverActions.isSelecting ? nil : chapterMenu(for: chapter),
+                    selection: viewModel.serverActions.isSelecting ? viewModel.serverActions.selectedKeys.contains(chapter.key) : nil
                 ) {
-                    viewModel.selectChapter(chapter)
+                    if viewModel.serverActions.isSelecting {
+                        viewModel.serverActions.toggleSelection(chapter.key)
+                    } else {
+                        viewModel.selectChapter(chapter)
+                    }
                 }
-                .modifier(downloadContextMenu(for: chapter))
                 // Threaded rows start their divider past the thread column, so the rule follows the title.
                 Divider().padding(.leading, thread == nil ? 16 : 48)
-            }
-        }
-    }
-
-    private func downloadContextMenu(for chapter: M.Chapter) -> DownloadContextMenu<some View> {
-        let actions = viewModel.downloadActions(for: chapter)
-        return DownloadContextMenu(isEnabled: !actions.isEmpty) {
-            downloadMenu(for: chapter, actions: actions)
-        }
-    }
-
-    /// The chapter's download actions, headed by its state where the state explains what to do next.
-    @ViewBuilder
-    private func downloadMenu(for chapter: M.Chapter, actions: [ChapterDownloadAction]) -> some View {
-        if let activity = viewModel.replacementState(for: chapter) {
-            // A replacement heads the menu over the saved copy; the copy's reading and deletion stay listed below it.
-            activity.replacementLabel
-        } else if let state = viewModel.downloadState(for: chapter), state.explainsMenu {
-            state.label
-        }
-        ForEach(actions) { action in
-            Button(role: action == .delete ? .destructive : nil) {
-                if action == .replace {
-                    Task { replacementPreview = await viewModel.replacementPreview(for: chapter) }
-                } else {
-                    viewModel.performDownloadAction(action, for: chapter)
-                }
-            } label: {
-                Label { action.title } icon: { Image(systemName: action.systemImage) }
             }
         }
     }
@@ -929,21 +944,6 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             .disabled(viewModel.isRelinkMutationInFlight)
         }
         .listStyle(.insetGrouped)
-    }
-}
-
-/// Attaches a context menu only when there is something in it, so rows without download actions, and every
-/// row where downloads are not composed, keep exactly the interaction they had before.
-private struct DownloadContextMenu<MenuItems: View>: ViewModifier {
-    let isEnabled: Bool
-    @ViewBuilder let menuItems: () -> MenuItems
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.contextMenu { menuItems() }
-        } else {
-            content
-        }
     }
 }
 

@@ -17,6 +17,8 @@ public enum BackupComponent: String, Codable, CaseIterable, Sendable {
     case savedLibraryThumbnails
     case downloadPresets
     case automaticDownloadRules
+    case chapterBookmarks
+    case pluginSyncConfiguration
     case legacyStateArchive
 }
 

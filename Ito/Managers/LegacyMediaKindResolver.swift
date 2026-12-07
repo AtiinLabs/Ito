@@ -182,7 +182,7 @@ nonisolated public struct LegacyMediaKindResolver: Sendable {
 
     /// The column's value when present and of type `T`; nil for a missing column, NULL, or another type, where
     /// GRDB's `row[column] as T?` would trap on backup data.
-    public static func value<T: DatabaseValueConvertible>(_ row: Row, _ column: String) -> T? {
+    public static func value<T: DatabaseValueConvertible>(_ row: GRDB.Row, _ column: String) -> T? {
         guard row.hasColumn(column) else { return nil }
         let databaseValue: DatabaseValue = row[column]
         return T.fromDatabaseValue(databaseValue)
@@ -218,7 +218,7 @@ nonisolated public struct LegacyMediaKindResolver: Sendable {
         return kinds.count == 1 ? kinds.first : nil
     }
 
-    public func resolveHistory(_ row: Row) -> MediaKind? {
+    public func resolveHistory(_ row: GRDB.Row) -> MediaKind? {
         if let raw: String = Self.value(row, "mediaKind"), let kind = MediaKind(rawValue: raw) {
             return kind
         }
@@ -237,7 +237,7 @@ nonisolated public struct LegacyMediaKindResolver: Sendable {
 
     public static func archiveRecord(
         table: String,
-        row: Row,
+        row: GRDB.Row,
         capturedAt: Date
     ) throws -> LegacyStateArchiveRecord {
         let columnNames = row.columnNames.sorted()

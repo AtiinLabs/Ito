@@ -20,6 +20,7 @@ public final class PluginDataLoader: DataLoading, @unchecked Sendable {
     private let networkContexts: PluginNetworkContexts
     private let runnerEvictor: (@Sendable (String, any PluginImageRunner) async -> Void)?
     private let imageTransport: PluginImageTransport
+    private let siteResolver: PluginSiteResolver?
 
     /// Whether `url` is a remote HTTP(S) destination the network policy governs. A local or app scheme is not.
     private static func isRemote(_ url: URL?) -> Bool {
@@ -41,7 +42,8 @@ public final class PluginDataLoader: DataLoading, @unchecked Sendable {
                     await pluginManager.evictImageRunner(for: pluginId, matching: itoRunner)
                 }
             },
-            userAgent: pluginManager.webKitUserAgent
+            userAgent: pluginManager.webKitUserAgent,
+            siteResolver: pluginManager.siteResolver
         )
     }
 
@@ -54,12 +56,14 @@ public final class PluginDataLoader: DataLoading, @unchecked Sendable {
         defaultLoader: (any DataLoading)? = nil,
         runnerProvider: @escaping @Sendable (String) async throws -> any PluginImageRunner,
         runnerEvictor: (@Sendable (String, any PluginImageRunner) async -> Void)? = nil,
-        userAgent: WebKitUserAgent
+        userAgent: WebKitUserAgent,
+        siteResolver: PluginSiteResolver? = nil
     ) {
         self.defaultLoader = defaultLoader ?? PolicyDataLoader(configuration: configuration, userAgent: userAgent)
         self.runnerProvider = runnerProvider
         self.runnerEvictor = runnerEvictor
         self.networkContexts = contexts
+        self.siteResolver = siteResolver
         self.imageTransport = PluginImageTransport(configuration: configuration, trust: trust, userAgent: userAgent)
     }
 
@@ -98,23 +102,28 @@ public final class PluginDataLoader: DataLoading, @unchecked Sendable {
                 let runner = try await runnerProvider(pluginId)
                 usedRunner = runner
                 try Task.checkCancellation()
+                let imageSite = try siteResolver?.imageBinding(for: pluginId)
 
                 switch try await PluginImageResolution.resolve(locator, runner: runner, context: {
                     admission.context
                 }) {
                 case .fetch(let target, let headers, let allowedOrigins):
+                    try imageSite?.check()
+                    if let imageSite, !imageSite.permits(target) { throw PluginOriginError.staleBinding }
                     // Resolution and native transfer retain the same frozen authority.
                     let (data, response) = try await imageTransport.fetch(
                         url: target,
                         headers: headers,
-                        allowedOrigins: allowedOrigins,
+                        allowedOrigins: imageSite.map { [$0.origin] } ?? allowedOrigins,
                         pluginID: pluginId,
                         authority: admission
                     )
                     try Task.checkCancellation()
+                    try imageSite?.check()
                     load.deliver(data, response, to: didReceiveData)
                     load.complete(nil)
                 case .bytes(let data):
+                    try imageSite?.check()
                     let response = URLResponse(
                         url: url,
                         mimeType: ImageSignature.detect(data)?.mediaType,
@@ -124,6 +133,8 @@ public final class PluginDataLoader: DataLoading, @unchecked Sendable {
                     load.deliver(data, response, to: didReceiveData)
                     load.complete(nil)
                 case .direct(let realUrl):
+                    try imageSite?.check()
+                    if let imageSite, !imageSite.permits(realUrl) { throw PluginOriginError.staleBinding }
                     var realRequest = ImageRequestSourceAuthority.unmarked(ImageRequestPurpose.unmarked(request))
                     realRequest.url = realUrl
                     guard !Task.isCancelled else { throw CancellationError() }
@@ -173,6 +184,21 @@ public final class PluginDataLoader: DataLoading, @unchecked Sendable {
         let refreshed = authority
         do {
             try refreshed.checkImageAdmission()
+            if let site = try siteResolver?.imageBinding(for: authority.context.sourceID) {
+                guard let url = request.url, site.permits(url) else { throw PluginOriginError.staleBinding }
+                let task = Task {
+                    do {
+                        try site.check()
+                        let (data, response) = try await imageTransport.fetch(url: url, headers: request.allHTTPHeaderFields ?? [:],
+                            allowedOrigins: [site.origin], pluginID: authority.context.sourceID, authority: authority)
+                        try site.check()
+                        load.deliver(data, response, to: didReceiveData)
+                        load.complete(nil)
+                    } catch { load.complete(error) }
+                }
+                load.attach(task: task)
+                return load
+            }
         } catch {
             Task { load.complete(error) }
             return load

@@ -568,7 +568,7 @@ nonisolated private final class Fixture: @unchecked Sendable {
             cookieJar: PluginCookieJar(keychain: InMemoryPluginSecretKeychain()),
             admitContext: admitContext,
             sleep: { _ in },
-            declaredSites: Set(declared.compactMap { AppNetModule.siteOrigin(of: URL(string: url($0, "/"))!) }))
+            declaredSites: .fixed(Set(declared.compactMap { AppNetModule.siteOrigin(of: URL(string: url($0, "/"))!) })))
     }
 
     /// Resolves `{a}` and `{b}` in a redirect target.

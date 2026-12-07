@@ -105,7 +105,7 @@ struct CookieWriterLifetimeTests {
         #expect(await coordinator.barrier().applied == false)
     }
 
-    @Test func aSignInSnapshotCapturedBeforeClearOrScopeRotationCannotRestoreCookies() throws {
+    @Test func aSignInSnapshotCapturedBeforeClearOrScopeRotationCannotRestoreCookies() async throws {
         let contexts = contexts()
         let jar = PluginCookieJar(keychain: InMemoryPluginSecretKeychain())
         jar.bindAuthorization(to: contexts)
@@ -114,18 +114,18 @@ struct CookieWriterLifetimeTests {
         let clearedDraft = PluginSignInViewModel(target: target, cookieJar: jar, evictRunner: { _ in linked += 1 })
         let snapshot = [try cookie()]
         try jar.removeEveryPlugin()
-        #expect(clearedDraft.finish(with: snapshot) == false)
+        #expect(await clearedDraft.finish(with: snapshot) == false)
         let accountDraft = PluginSignInViewModel(target: target, cookieJar: jar, evictRunner: { _ in linked += 1 })
         contexts.replaceEpochs(["source": String(repeating: "b", count: 32)])
-        #expect(accountDraft.finish(with: snapshot) == false)
+        #expect(await accountDraft.finish(with: snapshot) == false)
         let dismissedDraft = PluginSignInViewModel(target: target, cookieJar: jar, evictRunner: { _ in linked += 1 })
         dismissedDraft.retire()
-        #expect(dismissedDraft.finish(with: snapshot) == false)
+        #expect(await dismissedDraft.finish(with: snapshot) == false)
         #expect(linked == 0 && jar.cookies(pluginID: "source", for: url).isEmpty)
         let freshDraft = PluginSignInViewModel(target: target, cookieJar: jar, evictRunner: { _ in linked += 1 })
-        #expect(freshDraft.finish(with: [try cookie(value: "new")]))
+        #expect(await freshDraft.finish(with: [try cookie(value: "new")]))
         #expect(linked == 1 && jar.cookies(pluginID: "source", for: url).map(\.value) == ["new"])
-        #expect(freshDraft.finish(with: snapshot) == false)
+        #expect(await freshDraft.finish(with: snapshot) == false)
     }
 
     @Test func corruptPayloadIsUnavailableAndNeitherCachedAsEmptyNorOverwritten() async throws {
@@ -136,7 +136,7 @@ struct CookieWriterLifetimeTests {
         let contexts = contexts()
         jar.bindAuthorization(to: contexts)
         let context = contexts.context(pluginID: "source", makeTestNetworkOperation())
-        let module = AppCookieQueryModule(pluginID: "source", websiteURL: url.absoluteString, cookieJar: jar,
+        let module = AppCookieQueryModule(pluginID: "source", declaredSites: .manifest(url.absoluteString), cookieJar: jar,
                                           contexts: contexts, trustIsCurrent: { true })
         module.beginInvocation(context: context)
         #expect(jar.records(pluginID: "source") == .unavailable)
