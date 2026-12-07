@@ -28,7 +28,8 @@ private nonisolated final class SyncSpyTransport: PluginSyncTransport, @unchecke
     var pushes: [SyncPushRequest] { lock.withLock { _pushes } }
     var pulls: [SyncPullRequest] { lock.withLock { _pulls } }
 
-    func info(binding: PluginOriginBinding) async throws -> SyncInfo? { nil }
+    var infoValue: SyncInfo?
+    func info(binding: PluginOriginBinding) async throws -> SyncInfo? { infoValue }
     func categories(binding: PluginOriginBinding) async throws -> [RemoteCategory]? { nil }
 
     func push(_ request: SyncPushRequest, binding: PluginOriginBinding,
@@ -89,9 +90,65 @@ private nonisolated final class SyncScriptedCompletion: PluginCompletionExecutin
     init(_ delivery: PluginCompletionDelivery) { self.delivery = delivery }
     var calls: Int { lock.withLock { _calls } }
     func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome { delivery.outcome }
-    func executeDelivery(intent: PluginCompletionIntent) async -> PluginCompletionDelivery {
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
         lock.withLock { _calls += 1 }
         return delivery
+    }
+}
+
+/// Holds every delivery until released and records whether its task was ever cancelled.
+private nonisolated final class SyncGatedCompletion: PluginCompletionExecuting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var started = false
+    private var released = false
+    private var startWaiters: [CheckedContinuation<Void, Never>] = []
+    private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
+    private var cancelled = false
+
+    var sawCancellation: Bool { lock.withLock { cancelled } }
+
+    func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome { .acknowledged }
+
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
+        let waiters = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            started = true
+            defer { startWaiters = [] }
+            return startWaiters
+        }
+        for waiter in waiters { waiter.resume() }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let open = lock.withLock { () -> Bool in
+                if released { return true }
+                releaseWaiters.append(continuation)
+                return false
+            }
+            if open { continuation.resume() }
+        }
+        let wasCancelled = Task.isCancelled
+        lock.withLock { cancelled = wasCancelled }
+        return .init(outcome: wasCancelled ? .cancelled : .acknowledged, transport: .definitive)
+    }
+
+    func waitUntilStarted() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let ready = lock.withLock { () -> Bool in
+                if started { return true }
+                startWaiters.append(continuation)
+                return false
+            }
+            if ready { continuation.resume() }
+        }
+    }
+
+    func release() {
+        let waiters = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+            released = true
+            defer { releaseWaiters = [] }
+            return releaseWaiters
+        }
+        for waiter in waiters { waiter.resume() }
     }
 }
 
@@ -544,10 +601,13 @@ struct PluginSyncInboundTests {
                 ? SyncPullResponse(entries: [], nextCursor: "page2", watermark: "ignored")
                 : SyncPullResponse(entries: [], watermark: "w1")
         }
-        let first = try await fixture.service.pullLibrary(pluginID: "synctest")
+        // An automatic pull resumes from the stored watermark; a user-forced one always reads everything.
+        let first = try await fixture.service.pull.pullLibrary(pluginID: "synctest", purpose: .automaticLibraryUpdate)
         #expect(first.complete && first.pages == 2)
-        _ = try await fixture.service.pullLibrary(pluginID: "synctest")
+        _ = try await fixture.service.pull.pullLibrary(pluginID: "synctest", purpose: .automaticLibraryUpdate)
         #expect(fixture.transport.pulls.last?.watermark == "w1")
+        _ = try await fixture.service.pullLibrary(pluginID: "synctest")
+        #expect(fixture.transport.pulls.last?.watermark == nil)
     }
 
     @Test func libraryPullAddsRemoteStubsWithoutEchoNeverRelinksByKeyAndHonoursTombstones() async throws {
@@ -736,5 +796,190 @@ struct PluginSyncReviewTests {
         let unbound = MediaIdentity(pluginId: "synctest", canonicalMediaId: "elsewhere", mediaKind: .manga)
         #expect(try await fixture.service.entryStatus(media: unbound, mediaKey: "elsewhere") == .notBound)
         #expect(try await fixture.service.boundDeliveryContext(media: unbound, mediaKey: "elsewhere") == nil)
+    }
+}
+
+// MARK: - Recovery and cold-start behaviour
+
+@MainActor
+struct PluginSyncRecoveryTests {
+    private func unknownEntryOutcome(_ fixture: SyncFixture) async throws {
+        _ = try await fixture.record(.read, unit: "c1", read: true, origin: .manual)
+        let claim = try #require(try await fixture.claimSync())
+        #expect(try await fixture.gate.settle(lease: claim.lease, transport: .unknown, now: fixture.now) == .blockedUnknown)
+    }
+
+    @Test func coldSupportCacheStillRecordsTheEditAndDeliveryRechecksSupport() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let cold = PluginSyncIntentBuilder(authorization: { _ in nil }, wake: {})
+        let media = fixture.media
+        let key = fixture.mediaKey
+        let now = fixture.now
+        let queued = try await fixture.database.dbPool.write { db in
+            try cold.record(media: media, mediaKey: key, topic: .read, unitKey: "c1", requestedRead: true,
+                            readOrigin: .manual, now: now, in: db)
+        }
+        #expect(queued)
+        #expect(try await fixture.syncRows().count == 1)
+        // Delivery never sends on an unverified support: nothing is due or claimable until support is known.
+        #expect(try await fixture.gate.dueEntries(queue: .sync, now: now).isEmpty)
+        #expect(try await fixture.gate.claimNext(entry: fixture.context, expectedScope: fixture.scope, queue: .sync,
+                                                 now: now, authorization: nil) == nil)
+        let unsupported = PluginSyncAuthorization(binding: fixture.authorization.binding,
+                                                  supportedOutbound: [], supportedInbound: [])
+        #expect(try await fixture.gate.claimNext(entry: fixture.context, expectedScope: fixture.scope, queue: .sync,
+                                                 now: now, authorization: unsupported) == nil)
+        #expect(try await fixture.claimSync() != nil)
+        // A revoked approval is still honoured while the cache is cold.
+        try await fixture.database.dbPool.write { db in
+            try db.execute(sql: "UPDATE pluginOriginConsent SET approvedOutboundMask = 0 WHERE pluginId = 'synctest'")
+        }
+        let revoked = try await fixture.database.dbPool.write { db in
+            try cold.record(media: media, mediaKey: key, topic: .read, unitKey: "c2", requestedRead: true,
+                            readOrigin: .manual, now: now, in: db)
+        }
+        #expect(revoked == false)
+    }
+
+    @Test func warmingReadsSupportSoLocalWritesSeeAWarmCache() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        fixture.transport.infoValue = SyncInfo(pushTopics: [.readState], pullTopics: [], pullScopes: [], kinds: [.manga],
+                                               categories: .none)
+        let authorizations = PluginSyncAuthorizations(
+            authority: fixture.authority, transport: fixture.transport,
+            features: { _ in [.syncPush, .syncPull] })
+        #expect(authorizations.cachedAuthorization(pluginID: "synctest") == nil)
+        await authorizations.warm(pluginIDs: ["synctest"])
+        let warm = try #require(authorizations.cachedAuthorization(pluginID: "synctest"))
+        #expect(warm.supportedOutbound == .readState)
+    }
+
+    @Test func newlyApprovedInboundTopicsBackfillInsteadOfResumingTheOldWatermark() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        fixture.transport.onPull = { request in
+            SyncPullResponse(entries: [], watermark: "w-\(request.topics.count)")
+        }
+        try await fixture.database.dbPool.write { db in
+            try db.execute(sql: "UPDATE pluginOriginConsent SET approvedInboundMask = 1 WHERE pluginId = 'synctest'")
+        }
+        _ = try await fixture.service.pull.pullLibrary(pluginID: "synctest", purpose: .automaticLibraryUpdate)
+        let narrow = try #require(fixture.transport.pulls.last)
+        #expect(narrow.watermark == nil)
+        _ = try await fixture.service.pull.pullLibrary(pluginID: "synctest", purpose: .automaticLibraryUpdate)
+        #expect(fixture.transport.pulls.last?.watermark == "w-\(narrow.topics.count)")
+        // Approving read state widens the topics: older entries' read state must be read, not skipped.
+        try await fixture.database.dbPool.write { db in
+            try db.execute(sql: "UPDATE pluginOriginConsent SET approvedInboundMask = 5 WHERE pluginId = 'synctest'")
+        }
+        _ = try await fixture.service.pull.pullLibrary(pluginID: "synctest", purpose: .automaticLibraryUpdate)
+        let wide = try #require(fixture.transport.pulls.last)
+        #expect(wide.topics.count > narrow.topics.count)
+        #expect(wide.watermark == nil)
+    }
+
+    @Test func unknownOutcomeSendAgainKeepsTheWaitingChangesAndMakesThemDeliverable() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let binding = fixture.authorization.binding
+        try await unknownEntryOutcome(fixture)
+        let outcomes = try await fixture.service.unknownOutcomes(expected: binding)
+        let outcome = try #require(outcomes.first)
+        #expect(outcomes.count == 1)
+        #expect(outcome.title == "Series")
+        #expect(outcome.waitingCount == 1)
+        #expect(try await fixture.claimSync() == nil)
+        try await fixture.service.resolveUnknown(expected: binding, outcomeID: outcome.id, resolution: .sendAgain)
+        #expect(try await fixture.service.unknownOutcomes(expected: binding).isEmpty)
+        #expect(try await fixture.syncRows().count == 1)
+        #expect(try await fixture.entryMode() == "active")
+        #expect(try await fixture.claimSync() != nil)
+    }
+
+    @Test func unknownOutcomeDiscardDropsWhatWaitedAtResolutionButKeepsLaterEdits() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let binding = fixture.authorization.binding
+        try await unknownEntryOutcome(fixture)
+        _ = try await fixture.record(.read, unit: "c2", read: true, origin: .manual)
+        let outcome = try #require(try await fixture.service.unknownOutcomes(expected: binding).first)
+        #expect(outcome.waitingCount == 2)
+        try await fixture.service.resolveUnknown(expected: binding, outcomeID: outcome.id, resolution: .discard)
+        #expect(try await fixture.syncRows().isEmpty)
+        #expect(try await fixture.entryMode() == "active")
+        _ = try await fixture.record(.read, unit: "c3", read: true, origin: .manual)
+        let kept = try await fixture.syncRows()
+        #expect(kept.map(\.unitKey) == ["c3"])
+        #expect(try await fixture.claimSync() != nil)
+    }
+
+    @Test func unknownOutcomeResolutionRejectsStaleBindingAndStaleOutcome() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let binding = fixture.authorization.binding
+        try await unknownEntryOutcome(fixture)
+        let outcome = try #require(try await fixture.service.unknownOutcomes(expected: binding).first)
+        let other = PluginOriginBinding(pluginID: "synctest", scope: fixture.scope, base: binding.base,
+                                        consentRevision: "changed")
+        await #expect(throws: PluginOriginError.staleBinding) {
+            try await fixture.service.resolveUnknown(expected: other, outcomeID: outcome.id, resolution: .discard)
+        }
+        await #expect(throws: PluginOriginError.staleBinding) {
+            try await fixture.service.resolveUnknown(expected: binding, outcomeID: "no-such-outcome", resolution: .discard)
+        }
+        #expect(try await fixture.syncRows().count == 1)
+        try await fixture.service.resolveUnknown(expected: binding, outcomeID: outcome.id, resolution: .sendAgain)
+        await #expect(throws: PluginOriginError.staleBinding) {
+            try await fixture.service.resolveUnknown(expected: binding, outcomeID: outcome.id, resolution: .discard)
+        }
+        #expect(try await fixture.syncRows().count == 1)
+    }
+
+    @Test func serverWideUnknownOutcomeOnlyReleasesTheBarrierWhateverTheResolution() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let binding = fixture.authorization.binding
+        _ = try await fixture.record(.read, unit: "c1", read: true, origin: .manual)
+        let barrier = try #require(try await fixture.gate.claimBarrier(pluginID: "synctest", expectedScope: fixture.scope))
+        _ = try await fixture.gate.settle(lease: barrier, transport: .unknown, now: fixture.now)
+        let outcome = try #require(try await fixture.service.unknownOutcomes(expected: binding).first)
+        #expect(outcome.title == nil)
+        #expect(outcome.waitingCount == 0)
+        try await fixture.service.resolveUnknown(expected: binding, outcomeID: outcome.id, resolution: .discard)
+        #expect(try await fixture.syncRows().count == 1)
+        #expect(try await fixture.entryMode() == "active")
+        #expect(try await fixture.claimSync() != nil)
+    }
+
+    @Test func suspendLetsALeaseHoldingCompletionLaneSettleInsteadOfCancellingIt() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let scope = fixture.scope
+        let media = fixture.media
+        let key = fixture.mediaKey
+        try await fixture.database.dbPool.write { db in
+            try PluginCompletionStore.enqueue(
+                context: PluginCompletionContext(media: media, mediaKey: key, originatingEpoch: scope.epoch,
+                                                 serverScopeId: scope.serverScopeId),
+                unitKey: "c1", now: Date(), in: db)
+        }
+        let store = PluginCompletionStore(dbPool: fixture.database.dbPool,
+                                          secrets: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()),
+                                          tokens: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()))
+        let executor = SyncGatedCompletion()
+        let coordinator = PluginCompletionCoordinator(
+            store: store, executor: executor, scheduler: SystemPluginCompletionScheduler(),
+            connectivity: SyncReachable(), gate: fixture.gate)
+        coordinator.start()
+        await executor.waitUntilStarted()
+        coordinator.suspend()
+        executor.release()
+        await coordinator.waitUntilIdle()
+        #expect(executor.sawCancellation == false)
+        #expect(try await fixture.completionRows().isEmpty)
+        #expect(try await fixture.baseline(.read, unit: "c1") == 1)
+        #expect(try await fixture.entryMode() == "active")
     }
 }

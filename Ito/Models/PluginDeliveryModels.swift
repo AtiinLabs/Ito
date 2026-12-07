@@ -164,6 +164,16 @@ nonisolated enum PluginDeliverySettlement: Equatable, Sendable {
 nonisolated enum PluginScopeQuiescence: Equatable, Sendable { case drained, unknownOutcome(Int) }
 nonisolated enum PluginMatchDrain: Equatable, Sendable { case drained, blockedUnknown }
 
+/// One uncertain lease: a request whose outcome Ito cannot know. `entry == nil` is the server-wide barrier.
+/// `token` is stable for as long as the lease stays unresolved.
+nonisolated struct PluginUnknownLease: Hashable, Sendable {
+    let token: String
+    let entry: PluginDeliveryEntryKey?
+    let canonicalMediaID: String?
+    /// Sync and completion rows still queued for the entry behind this lease.
+    let waitingCount: Int
+}
+
 nonisolated struct PluginMatchHandle: Hashable, Sendable {
     let context: PluginDeliveryContext
     let generation: Int64

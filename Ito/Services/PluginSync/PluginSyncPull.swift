@@ -55,8 +55,13 @@ nonisolated enum PluginSyncWire {
                               canonicalMediaID: "", scope: scope)
     }
 
-    static func cursorKey(library: Bool, kind: PluginCompletionKind? = nil, key: String = "") -> String {
-        library ? "library" : "entry:\(kind?.rawValue ?? ""):\(key)"
+    /// The watermark only vouches for the topics it was read with. Keying it by the approved inbound
+    /// topic mask means a newly approved topic starts from no watermark and backfills in full, while a
+    /// mask seen before resumes from its own still-valid watermark.
+    static func cursorKey(library: Bool, kind: PluginCompletionKind? = nil, key: String = "",
+                          topics: Set<PluginSyncTopic>) -> String {
+        let mask = topics.reduce(0) { $0 | $1.approvalBit }
+        return (library ? "library" : "entry:\(kind?.rawValue ?? ""):\(key)") + "#\(mask)"
     }
 }
 
@@ -94,15 +99,18 @@ nonisolated final class PluginSyncPullService: Sendable {
             throw PluginSyncServiceError.notAuthorized
         }
         let binding = authorization.binding
-        let key = PluginSyncWire.cursorKey(library: false, kind: kind, key: mediaKey)
-        let started = try await dbPool.read { db -> (PluginDeliveryContext, PluginInboundFence?, Set<PluginSyncTopic>, String?)? in
+        let started = try await dbPool.read { db -> (PluginDeliveryContext, PluginInboundFence?, Set<PluginSyncTopic>, String, String?)? in
             guard let context = try PluginSyncStore.captureContext(media: media, mediaKey: mediaKey, in: db) else { return nil }
             let topics = try PluginSyncStore.effectiveTopics(authorization, context: context, inbound: true, in: db)
             guard !topics.isEmpty else { return nil }
+            let key = PluginSyncWire.cursorKey(library: false, kind: kind, key: mediaKey, topics: topics)
+            // A user-forced refresh reads everything again.
+            let stored: String? = try purpose == .manualCatalogRefresh
+                ? nil : PluginSyncStore.cursor(pluginID: media.pluginId, scope: context.scope, key: key, in: db)
             return (context, try PluginSyncStore.captureInbound(context: context, authorization: authorization, in: db),
-                    topics, try PluginSyncStore.cursor(pluginID: media.pluginId, scope: context.scope, key: key, in: db))
+                    topics, key, stored)
         }
-        guard let (context, fence, topics, watermark) = started else { throw PluginSyncServiceError.unboundEntry }
+        guard let (context, fence, topics, key, watermark) = started else { throw PluginSyncServiceError.unboundEntry }
         let request = SyncPullRequest(
             nowMs: PluginSyncLocalState.milliseconds(now()), scope: .entry,
             entry: EntryRef(kind: PluginSyncLocalState.wireKind(kind), key: mediaKey),
@@ -136,11 +144,14 @@ nonisolated final class PluginSyncPullService: Sendable {
               support.pullScopes.contains(.library) else { throw PluginSyncServiceError.notAuthorized }
         let binding = authorization.binding
         let scope = binding.scope
-        let key = PluginSyncWire.cursorKey(library: true)
-        let (topics, watermark) = try await dbPool.read { db -> (Set<PluginSyncTopic>, String?) in
+        let (topics, key, watermark) = try await dbPool.read { db -> (Set<PluginSyncTopic>, String, String?) in
             let context = PluginSyncWire.libraryContext(pluginID: pluginID, scope: scope)
-            return (try PluginSyncStore.effectiveTopics(authorization, context: context, inbound: true, in: db),
-                    try PluginSyncStore.cursor(pluginID: pluginID, scope: scope, key: key, in: db))
+            let topics = try PluginSyncStore.effectiveTopics(authorization, context: context, inbound: true, in: db)
+            let key = PluginSyncWire.cursorKey(library: true, topics: topics)
+            // A user-forced refresh reads everything again.
+            let stored: String? = try purpose == .manualCatalogRefresh
+                ? nil : PluginSyncStore.cursor(pluginID: pluginID, scope: scope, key: key, in: db)
+            return (topics, key, stored)
         }
         guard !topics.isEmpty else { throw PluginSyncServiceError.notAuthorized }
         var result = PluginSyncPullResult()

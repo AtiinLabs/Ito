@@ -12,6 +12,7 @@ final class PluginActionPresentationViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var loadFailed = false
     @Published private(set) var runningActionID: String?
+    @Published private(set) var isReleasingOutcome = false
 
     private let service: any PluginActionServicing
     private let pluginID: String
@@ -61,4 +62,20 @@ final class PluginActionPresentationViewModel: ObservableObject {
     }
 
     func dismissResult() { result = nil }
+
+    /// Only source-level actions (no entry) can leave the server-wide hold this releases; an entry action's
+    /// uncertain hold is released from that series' sync review.
+    var canReleaseUnknownOutcome: Bool { entry == nil && result?.offersCheckedRelease == true }
+
+    func acknowledgeUnknownOutcome() async {
+        guard canReleaseUnknownOutcome, !isReleasingOutcome else { return }
+        isReleasingOutcome = true
+        defer { isReleasingOutcome = false }
+        do {
+            try await service.acknowledgeUnknownOutcome(pluginID: pluginID)
+            result = .releasedAfterCheck
+        } catch {
+            if let failure = PluginActionResultPresentation(failure: error) { result = failure }
+        }
+    }
 }

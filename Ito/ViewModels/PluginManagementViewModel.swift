@@ -69,6 +69,7 @@ final class PluginManagementViewModel: ObservableObject {
     @Published private(set) var runningActionID: String?
     @Published private(set) var result: PluginActionResultPresentation?
     @Published private(set) var awaitingStatusRefresh = false
+    @Published private(set) var isReleasingOutcome = false
     @Published var browserConfirmation: PluginManagementBrowserConfirmation?
 
     let header: PluginManagementServerHeader?
@@ -351,6 +352,21 @@ final class PluginManagementViewModel: ObservableObject {
     }
 
     func dismissResult() { result = nil }
+
+    /// "I've Checked the Server": releases the hold an unconfirmed or started action left on this server. The
+    /// person's attestation is all this records; it does not mean the request finished, and nothing is undone.
+    func acknowledgeUnknownOutcome() async {
+        guard result?.offersCheckedRelease == true, !isReleasingOutcome else { return }
+        isReleasingOutcome = true
+        defer { isReleasingOutcome = false }
+        do {
+            try await actions.acknowledgeUnknownOutcome(pluginID: session.pluginID)
+            result = .releasedAfterCheck
+            await refresh()
+        } catch {
+            if let failure = PluginActionResultPresentation(failure: error) { result = failure }
+        }
+    }
 
     // MARK: Browser handoff
 

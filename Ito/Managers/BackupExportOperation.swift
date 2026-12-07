@@ -203,6 +203,7 @@ nonisolated public struct BackupExportOperation: Sendable {
         try dbPool.backup(to: database)
         try faultHandler(.didCreateSnapshot)
         try Self.selectPortableThumbnails(in: database)
+        try await database.write { db in try PluginSyncBackupSchema.selectPortableRows(in: db) }
         let expectedCounts = try await database.read { db in
             try expectedDurableCounts(db)
         }

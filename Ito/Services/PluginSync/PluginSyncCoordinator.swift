@@ -25,6 +25,9 @@ final class PluginSyncCoordinator: ObservableObject {
     private struct Lane {
         let id: UInt64
         let task: Task<Void, Never>
+        /// The lane holds a gate lease. Its request may already be on the wire, so suspending lets it
+        /// settle (bounded by the transport's own timeout) instead of cancelling it into an unknown outcome.
+        var holdsLease = false
     }
 
     private struct Deadline {
@@ -95,8 +98,9 @@ final class PluginSyncCoordinator: ObservableObject {
         evaluation = Task { [weak self] in await self?.runEvaluations(generation: token) }
     }
 
-    /// Cancels in-flight attempts and the deadline wait and starts nothing until `start()`. Cancelled
-    /// attempts leave their rows pending; a transmitted request is never treated as rolled back.
+    /// Cancels attempts that have not claimed a lease and the deadline wait, and starts nothing until
+    /// `start()`. A lane already holding a lease is left to settle on its own; a transmitted request is
+    /// never treated as rolled back. Cancelled attempts leave their rows pending.
     func suspend() {
         isStarted = false
         generation &+= 1
@@ -106,7 +110,7 @@ final class PluginSyncCoordinator: ObservableObject {
         evaluation?.cancel()
         evaluation = nil
         cancelDeadline()
-        for lane in lanes.values { lane.task.cancel() }
+        for lane in lanes.values where !lane.holdsLease { lane.task.cancel() }
         notifySettled()
     }
 
@@ -260,14 +264,15 @@ final class PluginSyncCoordinator: ObservableObject {
 
     private func runLane(_ context: PluginDeliveryContext, authorization: PluginSyncAuthorization,
                          laneID: UInt64) async {
-        let storeFailed = await deliver(context, authorization: authorization)
+        let storeFailed = await deliver(context, authorization: authorization, laneID: laneID)
         if lanes[context.entry.pluginID]?.id == laneID { lanes[context.entry.pluginID] = nil }
         if storeFailed { setFailure(.queueUnavailable) } else { wake() }
         notifySettled()
     }
 
     /// True when the durable queue or gate could not be read or updated.
-    private func deliver(_ context: PluginDeliveryContext, authorization: PluginSyncAuthorization) async -> Bool {
+    private func deliver(_ context: PluginDeliveryContext, authorization: PluginSyncAuthorization,
+                         laneID: UInt64) async -> Bool {
         let pluginID = context.entry.pluginID
         guard let support = authorizations.cachedSupport(pluginID: pluginID) else { return false }
         let now = scheduler.now()
@@ -282,6 +287,7 @@ final class PluginSyncCoordinator: ObservableObject {
         }
         // Superseded or no longer eligible between being listed and being claimed.
         guard let claim, !claim.sync.isEmpty else { return false }
+        if lanes[pluginID]?.id == laneID { lanes[pluginID]?.holdsLease = true }
         let settlement = await executor.run(claim: claim, context: context, support: support, authorization: authorization)
         // Settle even when this lane was cancelled: the lease must learn how the transport ended.
         let gate = gate

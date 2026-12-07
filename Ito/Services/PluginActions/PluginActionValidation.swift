@@ -4,6 +4,8 @@ import ito_runner
 nonisolated enum PluginActionFailure: Error, Equatable, Sendable {
     case unavailable, invalidInput, policyDenied, scopeChanged, expired, cancelled
     case sizeLimit, diskCapacity, invalidResponse, invalidCallback, replay, busy, transport, unknownMutationOutcome
+    /// The plugin confirmed the mutation, then the server or account changed before Ito could publish the result.
+    case confirmedResultNotShown
 }
 
 nonisolated enum PluginActionValidation {

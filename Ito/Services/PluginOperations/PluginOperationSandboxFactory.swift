@@ -37,6 +37,14 @@ nonisolated final class PluginOperationSandbox: Sendable {
     /// Conservative transport evidence. A failed/cancelled admitted request is never not-sent.
     var transportSettlement: PluginTransportSettlement { operationNetwork.settlement }
     var didDispatchRequest: Bool { operationNetwork.didDispatchRequest }
+
+    /// Transport evidence after a failed export. A guest-level timeout means an unknown mutation only
+    /// when a request that could mutate was actually dispatched; a run that only read cannot have
+    /// changed the server, however it ended.
+    func settlement(after error: any Error) -> PluginTransportSettlement {
+        if PluginDeliveryOutcomeMapper.isUnknownMutation(error), operationNetwork.didDispatchMutation { return .unknown }
+        return operationNetwork.settlement
+    }
     func retire() { operationNetwork.retire() }
     deinit { operationNetwork.retire() }
 }
@@ -147,7 +155,7 @@ nonisolated final class PluginOperationSandboxFactory: Sendable {
 
 /// Wraps the real ephemeral transport rather than replacing TLS, cookies or network policy.
 /// A guard is checked on every request; mutation safety never relies on runner cancellation.
-private nonisolated final class PluginOperationNetworkModule: NetModule, @unchecked Sendable {
+nonisolated final class PluginOperationNetworkModule: NetModule, @unchecked Sendable {
     private let network: PluginCompletionNetModule
     private let validate: @Sendable () throws -> Void
     private let validateRequest: (@Sendable (NetRequest) throws -> Void)?
@@ -156,8 +164,10 @@ private nonisolated final class PluginOperationNetworkModule: NetModule, @unchec
     private var uncertain = false
     private var retired = false
     private var dispatched = false
+    private var dispatchedMutating = false
 
     var didDispatchRequest: Bool { lock.withLock { dispatched } }
+    var didDispatchMutation: Bool { lock.withLock { dispatchedMutating } }
 
     func retire() {
         lock.withLock {
@@ -181,21 +191,36 @@ private nonisolated final class PluginOperationNetworkModule: NetModule, @unchec
         try Task.checkCancellation()
         try validate()
         try validateRequest?(request)
+        // A read cannot change the server, so an uncertain read never makes the operation uncertain.
+        let mutates = Self.canMutate(request)
         try lock.withLock {
             guard !retired else { throw CancellationError() }
             dispatched = true
-            outstanding += 1
+            if mutates {
+                dispatchedMutating = true
+                outstanding += 1
+            }
         }
         do {
             let response = try await network.fetch(request: request, context: context)
-            lock.withLock { outstanding -= 1 }
+            if mutates { lock.withLock { outstanding -= 1 } }
             return response
         } catch {
-            lock.withLock {
-                outstanding -= 1
-                if !Self.provablyUnsent(error) { uncertain = true }
+            if mutates {
+                lock.withLock {
+                    outstanding -= 1
+                    if !Self.provablyUnsent(error) { uncertain = true }
+                }
             }
             throw error
+        }
+    }
+
+    /// GET, HEAD and OPTIONS without a body are safe; every other request may change the server.
+    private static func canMutate(_ request: NetRequest) -> Bool {
+        switch request.method.uppercased() {
+        case "GET", "HEAD", "OPTIONS": return !(request.body?.isEmpty ?? true)
+        default: return true
         }
     }
 

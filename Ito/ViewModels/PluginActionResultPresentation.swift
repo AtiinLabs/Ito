@@ -15,6 +15,9 @@ nonisolated struct PluginActionResultPresentation: Equatable, Sendable {
     /// Started, partial and unconfirmed outcomes leave server state to be read again; offer "Check Status".
     let suggestsStatusCheck: Bool
 
+    /// The request may have left a server-wide hold that only the person can release after checking the server.
+    let offersCheckedRelease: Bool
+
     var symbolName: String {
         switch tone {
         case .success: return "checkmark.circle.fill"
@@ -24,11 +27,13 @@ nonisolated struct PluginActionResultPresentation: Equatable, Sendable {
         }
     }
 
-    init(tone: Tone, title: String, explanation: String, pluginMessage: String? = nil, unsettled: Bool = false) {
+    init(tone: Tone, title: String, explanation: String, pluginMessage: String? = nil, unsettled: Bool = false,
+         offersCheckedRelease: Bool = false) {
         self.tone = tone
         self.title = title
         self.explanation = explanation
         self.suggestsStatusCheck = unsettled
+        self.offersCheckedRelease = offersCheckedRelease
         let trimmed = pluginMessage?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.pluginMessage = (trimmed?.isEmpty ?? true) ? nil : trimmed
     }
@@ -47,7 +52,7 @@ nonisolated struct PluginActionResultPresentation: Equatable, Sendable {
         case .started:
             self.init(tone: .neutral, title: String(localized: "Started on the server"),
                       explanation: String(localized: "The server accepted the request and may still be working. It hasn't reported that it finished. Closing this screen doesn't cancel or undo it."),
-                      pluginMessage: result.message, unsettled: true)
+                      pluginMessage: result.message, unsettled: true, offersCheckedRelease: true)
         case .partial(let succeeded, let failed, _):
             self.init(tone: .warning, title: String(localized: "Partly completed"),
                       explanation: String(localized: "\(succeeded) succeeded and \(failed) failed. Changes that succeeded stay in place."),
@@ -55,8 +60,16 @@ nonisolated struct PluginActionResultPresentation: Equatable, Sendable {
         case .needsHostStep, .unknown:
             self.init(tone: .warning, title: String(localized: "Result not confirmed"),
                       explanation: String(localized: "Ito couldn't confirm what the server did. It may still be running or may have finished. Check its current state; Ito doesn't roll back or resend anything on its own."),
-                      pluginMessage: nil, unsettled: true)
+                      pluginMessage: nil, unsettled: true, offersCheckedRelease: true)
         }
+    }
+
+    /// Shown after the person confirmed they checked the server and released Ito's hold. It states only what
+    /// the person did; it never says the earlier request finished or was undone.
+    static var releasedAfterCheck: PluginActionResultPresentation {
+        PluginActionResultPresentation(
+            tone: .neutral, title: String(localized: "Marked as checked"),
+            explanation: String(localized: "You said you checked the server. Ito can work with it again. This doesn't mean the earlier request finished, and Ito didn't undo it."))
     }
 
     /// Nil when the user cancelled: cancellation is not an error and leaves no banner.
@@ -76,6 +89,10 @@ nonisolated struct PluginActionResultPresentation: Equatable, Sendable {
         case .unknownMutationOutcome:
             self.init(tone: .warning, title: String(localized: "Result not confirmed"),
                       explanation: String(localized: "The request may have reached the server. It may still be running or may have finished. Check its current state before trying again; Ito doesn't roll back or resend anything on its own."),
+                      unsettled: true, offersCheckedRelease: true)
+        case .confirmedResultNotShown:
+            self.init(tone: .warning, title: String(localized: "Result may have been applied"),
+                      explanation: String(localized: "The server reported that this finished, but the server or account changed before Ito could show the result. Reload this page to see the server's current state."),
                       unsettled: true)
         case .busy:
             self.init(tone: .neutral, title: String(localized: "Another action is running"),

@@ -21,8 +21,10 @@ nonisolated enum PluginCompletionRecoveryError: Error, Equatable, Sendable, Loca
 /// - Per source, intents are delivered strictly one at a time in creation order; the store never
 ///   offers a later intent while an earlier one is backed off.
 /// - At most `maxConcurrentPlugins` sources deliver at once.
-/// - Cancellation is real: suspending or cancelling a source cancels its in-flight attempt, which
-///   leaves its intent pending with no failure counted against it.
+/// - Cancellation is real for work that has not been dispatched: suspending or cancelling a source
+///   cancels its in-flight legacy attempt, which leaves its intent pending with no failure counted
+///   against it. A scoped attempt already holding a gate lease may have transmitted, so suspending
+///   lets it settle; only an explicit `cancel(for:)` interrupts it.
 @MainActor
 final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecovering {
     static let maxConcurrentPlugins = 2
@@ -45,6 +47,10 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
     private struct Lane {
         let id: UInt64
         let task: Task<Void, Never>
+        /// A scoped lane that holds a gate lease. Its request may already be on the wire, so suspending
+        /// lets it settle (bounded by the transport's own timeout) instead of cancelling it into an
+        /// unknown outcome.
+        var holdsLease = false
     }
 
     private struct Deadline {
@@ -134,9 +140,9 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
         }
     }
 
-    /// Stops observing, cancels in-flight attempts and the deadline wait, and starts nothing
-    /// until `start()`. No intent is deleted or altered: cancelled attempts leave their rows pending
-    /// with no failure counted.
+    /// Stops observing, cancels undispatched attempts and the deadline wait, and starts nothing
+    /// until `start()`. A scoped lane already holding a lease is not cancelled: it settles on its own.
+    /// No intent is deleted or altered: cancelled attempts leave their rows pending with no failure counted.
     func suspend() {
         isStarted = false
         generation &+= 1
@@ -147,7 +153,7 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
         evaluation?.cancel()
         evaluation = nil
         cancelDeadline()
-        for lane in lanes.values { lane.task.cancel() }
+        for lane in lanes.values where !lane.holdsLease { lane.task.cancel() }
         notifySettled()
     }
 
@@ -432,7 +438,7 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
     }
 
     private func runScopedLane(_ context: PluginDeliveryContext, laneID: UInt64) async {
-        let result = await deliverScoped(context)
+        let result = await deliverScoped(context, laneID: laneID)
         if lanes[context.entry.pluginID]?.id == laneID { lanes[context.entry.pluginID] = nil }
         if result == .storeFailed {
             setFailure(.queueUnavailable)
@@ -445,7 +451,7 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
     /// One scoped completion under the entry's shared lease. The lease is released only by settlement:
     /// a definitive transport result releases it, an unknown one keeps the entry blocked, and a request
     /// that may still land is never replayed. Cancellation is not settlement.
-    private func deliverScoped(_ context: PluginDeliveryContext) async -> AttemptResult {
+    private func deliverScoped(_ context: PluginDeliveryContext, laneID: UInt64) async -> AttemptResult {
         guard let gate else { return .recorded }
         let claim: PluginDeliveryClaim?
         do {
@@ -457,12 +463,18 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
             return .storeFailed
         }
         guard let claim else { return .recorded }
+        let pluginID = context.entry.pluginID
+        if lanes[pluginID]?.id == laneID { lanes[pluginID]?.holdsLease = true }
         var receipts: [PluginDeliveryReceipt] = []
         var transport: PluginTransportSettlement = .definitive
         var result = AttemptResult.recorded
         if let intent = claim.completions.first, let reference = intent.deliveryReference, !Task.isCancelled {
             let executor = executor
-            let task = Task { await executor.executeDelivery(intent: intent) }
+            let lease = claim.lease
+            let permit: @Sendable () throws -> Void = {
+                guard gate.permitsDispatch(lease: lease) else { throw CancellationError() }
+            }
+            let task = Task { await executor.executeDelivery(intent: intent, permit: permit) }
             await gate.registerCancellation(lease: claim.lease) { task.cancel() }
             let delivery = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
             receipts = [PluginDeliveryReceipt(row: reference, outcome: delivery.outcome)]

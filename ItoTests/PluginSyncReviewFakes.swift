@@ -126,6 +126,18 @@ final class FakeReviewServices: PluginSyncReviewServicing, @unchecked Sendable {
     private(set) var applyCalls: [PluginMatchPreview] = []
     var remote: [PluginRemoteCategory] = []
     var remoteError: Error?
+    var unknown: [PluginSyncUnknownOutcome] = []
+    var unknownError: Error?
+    var resolveError: Error?
+    /// Rejects the next resolution the way a rotated binding would, leaving the outcome listed.
+    var rejectNextResolveAsStale = false
+    private(set) var resolveCalls: [ResolveCall] = []
+
+    struct ResolveCall: Equatable {
+        let consentRevision: String?
+        let outcomeID: String
+        let resolution: PluginSyncUnknownResolution
+    }
 
     func queuedChanges(expected: PluginOriginBinding) async throws -> [PluginSyncQueuedChange] {
         if let changesError { throw changesError }
@@ -157,6 +169,23 @@ final class FakeReviewServices: PluginSyncReviewServicing, @unchecked Sendable {
         if let remoteError { throw remoteError }
         return remote
     }
+
+    func unknownOutcomes(expected: PluginOriginBinding) async throws -> [PluginSyncUnknownOutcome] {
+        if let unknownError { throw unknownError }
+        return unknown
+    }
+
+    /// A successful resolution removes the outcome, like the real release does; a failed one leaves it listed.
+    func resolveUnknown(expected: PluginOriginBinding, outcomeID: String, resolution: PluginSyncUnknownResolution) async throws {
+        resolveCalls.append(ResolveCall(consentRevision: expected.consentRevision, outcomeID: outcomeID, resolution: resolution))
+        if rejectNextResolveAsStale {
+            rejectNextResolveAsStale = false
+            throw PluginOriginError.staleBinding
+        }
+        if let resolveError { throw resolveError }
+        guard unknown.contains(where: { $0.id == outcomeID }) else { throw PluginOriginError.staleBinding }
+        unknown.removeAll { $0.id == outcomeID }
+    }
 }
 
 final class FakeMappingStore: PluginCategoryMappingStoring, @unchecked Sendable {
@@ -183,6 +212,16 @@ final class FakeMappingStore: PluginCategoryMappingStoring, @unchecked Sendable 
                                             itoCategoryId: itoCategoryId)
         bound.removeAll { $0.serverScopeId == serverScopeId && $0.remoteCategoryId == remoteCategoryId }
         bound.append(mapping)
+        return mapping
+    }
+
+    func setMappingReplacingRestored(pluginId: String, serverScopeId: String, remoteCategoryId: String,
+                                     remoteName: String, itoCategoryId: String) async throws -> PluginCategoryMapping {
+        // One write: a failure leaves both lists as they were.
+        let mapping = try await setMapping(pluginId: pluginId, serverScopeId: serverScopeId,
+                                           remoteCategoryId: remoteCategoryId, remoteName: remoteName,
+                                           itoCategoryId: itoCategoryId)
+        restored.removeAll { $0.remoteCategoryId == remoteCategoryId }
         return mapping
     }
 

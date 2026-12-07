@@ -1013,17 +1013,18 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
         trackerLinks: [TrackerLinkRecord]
     ) throws {
         if represented.contains(.chapterBookmarks) {
-            var targets = Set<ChapterBookmarkID>()
+            // SQLite compares keys byte for byte; Swift strings would merge canonically equivalent chapter keys.
+            var targets = Set<[[UInt8]]>()
             for row in backup.chapterBookmarks {
                 let identity = remappedIdentity(
                     pluginId: row.pluginId, canonicalMediaId: row.canonicalMediaId,
                     mediaKind: row.mediaKind, library: library
                 )
-                let id = ChapterBookmarkID(media: MediaIdentity(
-                    pluginId: identity.pluginId, canonicalMediaId: identity.canonicalMediaId,
-                    mediaKind: identity.mediaKind
-                ), chapterKey: row.chapterKey)
-                guard targets.insert(id).inserted else {
+                let target = [
+                    Array(identity.pluginId.utf8), Array(identity.canonicalMediaId.utf8),
+                    Array(identity.mediaKind.rawValue.utf8), Array(row.chapterKey.utf8)
+                ]
+                guard targets.insert(target).inserted else {
                     throw rejection(.mediaIdentityCollision(
                         pluginId: identity.pluginId, canonicalMediaId: identity.canonicalMediaId
                     ))

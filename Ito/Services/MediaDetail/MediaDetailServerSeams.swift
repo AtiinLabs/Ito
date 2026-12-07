@@ -70,7 +70,7 @@ final class UnavailablePluginActions: PluginActionServicing {
 
     func cancelAll() async {}
 
-    func reconcileUnknown(lease: PluginDeliveryLease, terminalEvidence: PluginTransportSettlement) async throws {
+    func acknowledgeUnknownOutcome(pluginID: String) async throws {
         throw PluginActionsUnavailableError()
     }
 }

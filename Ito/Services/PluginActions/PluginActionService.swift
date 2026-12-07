@@ -13,13 +13,18 @@ import ito_runner
         let invocation: PluginActionInvocation
         var lease: PluginDeliveryLease?
         var guestUnknown = false
+        /// The plugin's own confirmation that a mutating action finished or started. Set only while a lease is held.
+        var reported: ActionOutcome?
+        /// The gate already owns the final durable state of `lease` (and has finished its flight).
+        var settled = false
         init(_ invocation: PluginActionInvocation) { self.invocation = invocation }
-        var unknown: Bool { guestUnknown || invocation.evidence.isUnknown }
+        /// Only a leased execution can have dispatched a mutation; a leaseless `safe` action is read-only.
+        var unknown: Bool { lease != nil && (guestUnknown || invocation.evidence.isUnknown) }
     }
 
     private let site: PluginSiteAuthority
     private let gate: PluginDeliveryGate
-    private let factory: PluginOperationSandboxFactory
+    private let factory: any PluginActionGuestProviding
     private let contexts: PluginNetworkContexts
     private let files: PluginActionFileStore
     private let native: PluginActionNativeSteps
@@ -30,7 +35,7 @@ import ito_runner
     private var retiringPlugins = Set<String>()
     private var retiringAll = false
 
-    init(site: PluginSiteAuthority, gate: PluginDeliveryGate, factory: PluginOperationSandboxFactory,
+    init(site: PluginSiteAuthority, gate: PluginDeliveryGate, factory: any PluginActionGuestProviding,
          contexts: PluginNetworkContexts, files: PluginActionFileStore, transfer: PluginActionTransfer,
          presenter: any PluginActionPresenter, permitsActivity: @escaping @Sendable () -> Bool,
          reconciliation: @escaping @MainActor (PluginActionReconciliation) -> Void,
@@ -71,12 +76,21 @@ import ito_runner
         await drain(Array(running.values))
     }
 
-    func reconcileUnknown(lease: PluginDeliveryLease, terminalEvidence: PluginTransportSettlement) async throws {
-        let binding = try site.captureBinding(pluginID: lease.pluginID, use: .actions)
-        guard binding.scope == lease.scope, permitsActivity() else { throw PluginActionFailure.scopeChanged }
-        try await gate.resolveUncertain(lease: lease, terminalEvidence: terminalEvidence)
-        try site.checkBinding(binding)
-        files.purgeRevokedStaging()
+    /// Person-attested: after checking the server, the person releases the uncertain server-wide barrier that
+    /// an asynchronous or unconfirmed action left behind. This neither says the request finished nor undoes it.
+    func acknowledgeUnknownOutcome(pluginID: String) async throws {
+        guard permitsActivity() else { throw PluginActionFailure.scopeChanged }
+        let site = site
+        let gate = gate
+        // Unstructured: a cancelled caller must not tear the release apart from its outcome.
+        do {
+            try await Task {
+                let binding = try site.captureBinding(pluginID: pluginID, use: .actions)
+                try await gate.releaseUncertainBarrier(pluginID: pluginID, expectedScope: binding.scope)
+            }.value
+        } catch is PluginOriginError {
+            throw PluginActionFailure.scopeChanged
+        }
     }
 
     private func drain(_ victims: [Running]) async {
@@ -139,15 +153,15 @@ import ito_runner
                              lease: PluginDeliveryLease?) async throws -> [ActionDescriptor] {
         let check = checker(invocation, lease: lease)
         try EnvelopeValidation.request(query)
-        let sandbox = try await factory.makeSandbox(binding: invocation.binding,
+        let guest = try await factory.makeGuest(binding: invocation.binding,
             operation: PluginNetworkOperation(purpose: .sourceSetup, operationID: invocation.id), validateDispatch: check)
-        let registration = invocation.register { sandbox.retire() }
-        defer { invocation.unregister(registration); sandbox.retire() }
-        guard await sandbox.runner.getFeatures().contains(.actions),
-              let offered = try await sandbox.runner.getActions(query, context: sandbox.context()) else {
+        let registration = invocation.register { guest.retire() }
+        defer { invocation.unregister(registration); guest.retire() }
+        guard await guest.features().contains(.actions),
+              let offered = try await guest.offeredActions(query) else {
             throw PluginActionFailure.unavailable
         }
-        try sandbox.checkCurrent()
+        try guest.checkCurrent()
         var ids = Set<String>()
         for descriptor in offered.actions {
             guard ids.insert(descriptor.id).inserted else { throw PluginActionFailure.invalidResponse }
@@ -159,86 +173,155 @@ import ito_runner
                          invocation: PluginActionInvocation) async throws -> ActionResult {
         let execution = Execution(invocation)
         do {
-            let actions = try await loadActions(query: query, invocation: invocation, lease: nil)
-            guard let action = actions.first(where: { $0.id == actionID }), action.enabled,
-                  action.risk != .unknown else { throw PluginActionFailure.unavailable }
-            let check = checker(invocation, lease: nil)
-            let inputs = try await native.collect(action: action, invocation: invocation, check: check)
-            try await native.confirm(action: action, invocation: invocation, check: check)
-            try check()
-            try validateTarget(query.target, entry: entry, binding: invocation.binding)
-            if let entry {
-                execution.lease = try await gate.claimEntry(entry: entry, expectedScope: invocation.binding.scope)
-            } else {
-                execution.lease = try await gate.claimBarrier(pluginID: invocation.binding.pluginID,
-                                                              expectedScope: invocation.binding.scope)
-            }
-            guard let lease = execution.lease else { throw PluginActionFailure.busy }
-            await gate.registerCancellation(lease: lease) { invocation.retire(.scopeChanged) }
-            let dispatchCheck = checker(invocation, lease: lease)
-            try dispatchCheck()
-            let refreshed = try await loadActions(query: query, invocation: invocation, lease: lease)
-            guard refreshed.first(where: { $0.id == actionID }) == action else { throw PluginActionFailure.scopeChanged }
-            var request = ActionRequest(nowMs: Self.wallMilliseconds(), target: query.target, actionId: actionID,
-                inputs: inputs, confirmed: action.risk != .safe || action.confirm != nil, invocationId: invocation.id.uuidString)
-            while true {
-                let result = try await run(request, execution: execution, check: dispatchCheck)
-                switch result.outcome {
-                case .needsHostStep(let token, let step):
-                    guard result.effects.isEmpty, result.message == nil else { throw PluginActionFailure.invalidResponse }
-                    guard !execution.unknown else { throw PluginActionFailure.unknownMutationOutcome }
-                    let number = try invocation.consume(token)
-                    if case .multipartUpload = step, !request.confirmed {
+            return try await perform(query: query, actionID: actionID, entry: entry, execution: execution)
+        } catch {
+            throw await conclude(execution, failure: error)
+        }
+    }
+
+    // The linear flow reads better whole than split further.
+    // swiftlint:disable:next cyclomatic_complexity
+    private func perform(query: ActionsQuery, actionID: String, entry: PluginDeliveryContext?,
+                         execution: Execution) async throws -> ActionResult {
+        let invocation = execution.invocation
+        let actions = try await loadActions(query: query, invocation: invocation, lease: nil)
+        guard let action = actions.first(where: { $0.id == actionID }), action.enabled,
+              action.risk != .unknown else { throw PluginActionFailure.unavailable }
+        let check = checker(invocation, lease: nil)
+        let inputs = try await native.collect(action: action, invocation: invocation, check: check)
+        try await native.confirm(action: action, invocation: invocation, check: check)
+        try check()
+        try validateTarget(query.target, entry: entry, binding: invocation.binding)
+        // A `safe` action is read-only by declaration: it takes no lease, so it neither excludes sync nor fences
+        // pulls by bumping generations. A host upload step (the one mutation a guest can ask the host for) takes
+        // the lease at that point instead.
+        var dispatchCheck = check
+        if action.risk != .safe {
+            dispatchCheck = try await beginMutation(action: action, query: query, entry: entry, execution: execution)
+        }
+        var request = ActionRequest(nowMs: Self.wallMilliseconds(), target: query.target, actionId: actionID,
+            inputs: inputs, confirmed: action.risk != .safe || action.confirm != nil, invocationId: invocation.id.uuidString)
+        while true {
+            let result = try await run(request, execution: execution, check: dispatchCheck)
+            switch result.outcome {
+            case .needsHostStep(let token, let step):
+                guard result.effects.isEmpty, result.message == nil else { throw PluginActionFailure.invalidResponse }
+                guard !execution.unknown else { throw PluginActionFailure.unknownMutationOutcome }
+                let number = try invocation.consume(token)
+                if case .multipartUpload = step {
+                    if !request.confirmed {
                         var mutation = action
                         mutation.risk = .stateChanging
                         try await native.confirm(action: mutation, invocation: invocation, check: dispatchCheck)
                         request.confirmed = true
                     }
-                    let hostResult: HostStepResult
-                    do {
-                        let operation = PluginNetworkOperation(purpose: .sourceSetup, operationID: invocation.id)
-                        let context = contexts.context(pluginID: invocation.binding.pluginID, operation,
-                                                       frozenScope: invocation.binding.scope.epoch)
-                        hostResult = try await native.execute(step, invocation: invocation,
-                            authority: NetworkRequestAuthority(contexts: contexts, context: context), check: dispatchCheck)
-                    } catch {
-                        try dispatchCheck()
-                        if error is CancellationError || error as? PluginActionFailure == .cancelled { throw error }
-                        hostResult = .failed(code: Self.hostFailure(error), httpStatus: nil,
-                                             remote: execution.unknown ? .unknown : .notSent)
+                    if execution.lease == nil {
+                        dispatchCheck = try await beginMutation(action: action, query: query, entry: entry,
+                                                                execution: execution)
                     }
+                }
+                let hostResult: HostStepResult
+                do {
+                    let operation = PluginNetworkOperation(purpose: .sourceSetup, operationID: invocation.id)
+                    let context = contexts.context(pluginID: invocation.binding.pluginID, operation,
+                                                   frozenScope: invocation.binding.scope.epoch)
+                    hostResult = try await native.execute(step, invocation: invocation,
+                        authority: NetworkRequestAuthority(contexts: contexts, context: context), check: dispatchCheck)
+                } catch {
                     try dispatchCheck()
-                    request = ActionRequest(nowMs: Self.wallMilliseconds(), target: query.target, actionId: actionID,
-                        inputs: [:], confirmed: request.confirmed, invocationId: invocation.id.uuidString,
-                        continuation: ActionContinuation(step: number, token: token, result: hostResult))
-                case .unknown:
-                    execution.guestUnknown = true
-                    throw PluginActionFailure.unknownMutationOutcome
-                case .done, .noChange, .partial, .started:
-                    try dispatchCheck()
-                    guard !execution.unknown else { throw PluginActionFailure.unknownMutationOutcome }
-                    let settlement: PluginTransportSettlement
-                    if case .started = result.outcome { settlement = .unknown } else { settlement = .definitive }
-                    switch try await gate.settle(lease: lease, transport: settlement, now: Date()) {
+                    if error is CancellationError || error as? PluginActionFailure == .cancelled { throw error }
+                    hostResult = .failed(code: Self.hostFailure(error), httpStatus: nil,
+                                         remote: execution.unknown ? .unknown : .notSent)
+                }
+                try dispatchCheck()
+                request = ActionRequest(nowMs: Self.wallMilliseconds(), target: query.target, actionId: actionID,
+                    inputs: [:], confirmed: request.confirmed, invocationId: invocation.id.uuidString,
+                    continuation: ActionContinuation(step: number, token: token, result: hostResult))
+            case .unknown:
+                execution.guestUnknown = true
+                throw PluginActionFailure.unknownMutationOutcome
+            case .done, .noChange, .partial, .started:
+                if execution.lease != nil {
+                    switch result.outcome {
+                    case .done, .partial, .started: execution.reported = result.outcome
+                    default: break
+                    }
+                }
+                try dispatchCheck()
+                guard !execution.unknown else { throw PluginActionFailure.unknownMutationOutcome }
+                if let lease = execution.lease {
+                    // An accepted asynchronous job keeps the uncertain lease until a person releases it.
+                    let transport: PluginTransportSettlement
+                    if case .started = result.outcome { transport = .unknown } else { transport = .definitive }
+                    let settlement = try await settle(lease, transport: transport)
+                    execution.settled = true
+                    switch settlement {
                     case .stale: throw PluginActionFailure.scopeChanged
                     case .blockedUnknown:
                         guard case .started = result.outcome else { throw PluginActionFailure.unknownMutationOutcome }
                     case .settled: break
                     }
-                    try checker(invocation, lease: nil)()
-                    reconciliation(.terminal(invocationID: invocation.id, binding: invocation.binding,
-                                             lease: lease, outcome: result.outcome))
-                    return result
                 }
+                try checker(invocation, lease: nil)()
+                reconciliation(.terminal(invocationID: invocation.id, binding: invocation.binding,
+                                         lease: execution.lease, outcome: result.outcome))
+                return result
             }
-        } catch {
-            let unknown = execution.unknown || error as? PluginActionFailure == .unknownMutationOutcome
-            if let lease = execution.lease {
-                _ = try? await gate.settle(lease: lease, transport: unknown ? .unknown : .definitive, now: Date())
-            }
-            reconciliation(.stopped(invocationID: invocation.id, binding: invocation.binding, lease: execution.lease,
-                                    remote: unknown ? .unknown : .notSent))
-            throw error
+        }
+    }
+
+    /// Takes the shared mutation lease (entry lease with an entry context, otherwise the server-wide barrier),
+    /// then re-offers the action so a changed descriptor cannot run under the earlier confirmation.
+    private func beginMutation(action: ActionDescriptor, query: ActionsQuery, entry: PluginDeliveryContext?,
+                               execution: Execution) async throws -> @Sendable () throws -> Void {
+        let invocation = execution.invocation
+        let claimed: PluginDeliveryLease?
+        if let entry {
+            claimed = try await gate.claimEntry(entry: entry, expectedScope: invocation.binding.scope)
+        } else {
+            claimed = try await gate.claimBarrier(pluginID: invocation.binding.pluginID,
+                                                  expectedScope: invocation.binding.scope)
+        }
+        guard let lease = claimed else { throw PluginActionFailure.busy }
+        execution.lease = lease
+        await gate.registerCancellation(lease: lease) { invocation.retire(.scopeChanged) }
+        let dispatchCheck = checker(invocation, lease: lease)
+        try dispatchCheck()
+        let refreshed = try await loadActions(query: query, invocation: invocation, lease: lease)
+        guard refreshed.first(where: { $0.id == action.id }) == action else { throw PluginActionFailure.scopeChanged }
+        return dispatchCheck
+    }
+
+    /// Settlement must complete even when this invocation's task is cancelled: GRDB refuses writes from a
+    /// cancelled task, so it runs unstructured.
+    private func settle(_ lease: PluginDeliveryLease,
+                        transport: PluginTransportSettlement) async throws -> PluginDeliverySettlement {
+        let gate = gate
+        return try await Task { try await gate.settle(lease: lease, transport: transport, now: Date()) }.value
+    }
+
+    /// Every failure exit: settle durable state (cancellation-proof), end the in-memory flight, notify, and
+    /// choose the truthful error. Once a mutation may have left the device, nothing reads as "not sent".
+    private func conclude(_ execution: Execution, failure error: Error) async -> Error {
+        let invocation = execution.invocation
+        let unknown = execution.unknown || error as? PluginActionFailure == .unknownMutationOutcome
+        if let lease = execution.lease, !execution.settled {
+            var transport = PluginTransportSettlement.definitive
+            if unknown { transport = .unknown }
+            if case .started? = execution.reported { transport = .unknown }
+            let written = (try? await settle(lease, transport: transport)) != nil
+            // A failed durable write must not leave this flight waiting forever (drain would never return).
+            if !written { await gate.cancelFlight(lease.token) }
+        }
+        let confirmed = execution.reported != nil
+        reconciliation(.stopped(invocationID: invocation.id, binding: invocation.binding, lease: execution.lease,
+                                remote: unknown || confirmed ? .unknown : .notSent))
+        if error as? PluginActionFailure == .unknownMutationOutcome { return error }
+        if unknown { return PluginActionFailure.unknownMutationOutcome }
+        switch execution.reported {
+        case .started?: return PluginActionFailure.unknownMutationOutcome
+        case .done?, .partial?: return PluginActionFailure.confirmedResultNotShown
+        default: return error
         }
     }
 
@@ -247,25 +330,25 @@ import ito_runner
         try check()
         try EnvelopeValidation.request(request)
         let invocation = execution.invocation
-        let sandbox = try await factory.makeSandbox(binding: invocation.binding,
+        let guest = try await factory.makeGuest(binding: invocation.binding,
             operation: PluginNetworkOperation(purpose: .sourceSetup, operationID: invocation.id), validateDispatch: check)
-        let registration = invocation.register { sandbox.retire() }
+        let registration = invocation.register { guest.retire() }
         var produced = false
         defer {
             // A transmitted request without a recognized plugin outcome is outcome-unknown, never notSent.
-            if !produced, sandbox.didDispatchRequest { execution.guestUnknown = true }
-            if case .unknown = sandbox.transportSettlement, !produced { execution.guestUnknown = true }
+            if !produced, guest.didDispatchRequest { execution.guestUnknown = true }
+            if case .unknown = guest.transportSettlement, !produced { execution.guestUnknown = true }
             invocation.unregister(registration)
-            sandbox.retire()
+            guest.retire()
         }
-        let features = await sandbox.runner.getFeatures()
+        let features = await guest.features()
         guard features.contains(.actions), request.continuation == nil || features.contains(.actionHostSteps),
               request.inputs.isEmpty || features.contains(.actionInputs) else { throw PluginActionFailure.unavailable }
         do {
-            guard let result = try await sandbox.runner.runAction(request, context: sandbox.context()) else {
+            guard let result = try await guest.runAction(request) else {
                 throw PluginActionFailure.unavailable
             }
-            try sandbox.checkCurrent()
+            try guest.checkCurrent()
             produced = true
             return result
         } catch {

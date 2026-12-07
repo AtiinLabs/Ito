@@ -338,7 +338,7 @@ struct MarkPreviousPreviewSheet: View {
         case .paused:
             return Text("Paused", comment: "Mark Previous preview: sending read state to the server is paused")
         case .needsCheck:
-            return Text("Needs a check", comment: "Mark Previous preview: sending read state waits until an earlier unconfirmed server delivery is checked")
+            return Text("Needs a check in Sync Settings › Waiting Changes", comment: "Mark Previous preview: sending read state waits because an earlier server delivery has an unknown result. Tells the person where to check it: the Waiting Changes screen inside Sync Settings")
         }
     }
 }

@@ -4,14 +4,20 @@ import ito_runner
 
 // MARK: - Waiting Changes
 
-/// Waiting and paused changes of one server, with the two resolutions the backend offers for paused work.
-/// A load that cannot read the queue shows an error, never an empty list.
+/// Waiting and paused changes of one server, with the two resolutions the backend offers for paused work, and the
+/// deliveries whose outcome Ito cannot know. A load that cannot read the queue shows an error, never an empty list.
+/// An unknown outcome is released only by the person, after checking the server; Ito never retries it on its own and
+/// never says the earlier request was undone.
 @MainActor
 final class PluginWaitingChangesViewModel: ObservableObject {
     enum Failure: Equatable {
         case loadFailed
         case retryFailed
         case discardFailed
+        /// Resolving a "needs a check" item did not finish. The list shows what still needs a check.
+        case resolveFailed
+        /// The server, account or item changed after the screen loaded; nothing was acted on.
+        case outcomeChanged
     }
 
     enum Phase: Equatable {
@@ -25,6 +31,8 @@ final class PluginWaitingChangesViewModel: ObservableObject {
     @Published private(set) var phase: Phase = .loading
     @Published private(set) var paused: [PluginSyncQueuedChange] = []
     @Published private(set) var waiting: [PluginSyncQueuedChange] = []
+    /// Deliveries whose outcome is unknown, series first in title order, then the server-wide one.
+    @Published private(set) var unknown: [PluginSyncUnknownOutcome] = []
     /// The server the queue belongs to, for display only. Never logged.
     @Published private(set) var serverAddress = ""
 
@@ -33,6 +41,9 @@ final class PluginWaitingChangesViewModel: ObservableObject {
     private let store: PluginSyncSettingsStoring
     private let services: PluginSyncReviewServicing
     private var generation = 0
+    /// The binding the shown outcomes were read under. A resolution names this one, never a fresh capture, so a
+    /// server or account change after loading is rejected instead of releasing the wrong thing.
+    private var loadedBinding: PluginOriginBinding?
 
     init(pluginID: String, authority: PluginSyncSettingsManaging, store: PluginSyncSettingsStoring,
          services: PluginSyncReviewServicing) {
@@ -43,6 +54,11 @@ final class PluginWaitingChangesViewModel: ObservableObject {
     }
 
     var canResolvePaused: Bool { phase != .working && phase != .loading && phase != .unavailable && !paused.isEmpty }
+
+    func canResolveUnknown(_ outcome: PluginSyncUnknownOutcome) -> Bool {
+        phase != .working && phase != .loading && phase != .unavailable && loadedBinding != nil
+            && unknown.contains(outcome)
+    }
 
     func load() async {
         generation += 1
@@ -62,12 +78,27 @@ final class PluginWaitingChangesViewModel: ObservableObject {
         await perform(failure: .discardFailed) { try await self.store.discardPaused(pluginID: pluginID) }
     }
 
+    /// Releases one "needs a check" item after the person checked the server. A server-wide item ignores the
+    /// resolution and only releases the server.
+    func resolveUnknown(_ outcome: PluginSyncUnknownOutcome, _ resolution: PluginSyncUnknownResolution) async {
+        guard canResolveUnknown(outcome), let binding = loadedBinding else { return }
+        await perform(failure: .resolveFailed) {
+            try await self.services.resolveUnknown(expected: binding, outcomeID: outcome.id, resolution: resolution)
+        }
+    }
+
     private func perform(failure: Failure, _ work: () async throws -> Void) async {
         generation += 1
         let token = generation
         phase = .working
         var outcome: Failure?
-        do { try await work() } catch { outcome = failure }
+        do {
+            try await work()
+        } catch PluginOriginError.staleBinding {
+            outcome = .outcomeChanged
+        } catch {
+            outcome = failure
+        }
         await refresh(token: token, outcome: outcome)
     }
 
@@ -78,23 +109,31 @@ final class PluginWaitingChangesViewModel: ObservableObject {
             binding = try authority.captureBinding(pluginID: pluginID, use: .sync)
         } catch {
             guard token == generation else { return }
-            paused = []
-            waiting = []
+            clear()
             phase = .unavailable
             return
         }
         let changes = try? await services.queuedChanges(expected: binding)
+        let outcomes = try? await services.unknownOutcomes(expected: binding)
         guard token == generation else { return }
         serverAddress = binding.base.url.absoluteString
-        guard let changes else {
-            paused = []
-            waiting = []
+        guard let changes, let outcomes else {
+            clear()
             phase = .failed(.loadFailed)
             return
         }
+        loadedBinding = binding
         paused = changes.filter { $0.pauseReason != nil }
         waiting = changes.filter { $0.pauseReason == nil }
+        unknown = outcomes
         phase = outcome.map { Phase.failed($0) } ?? .ready
+    }
+
+    private func clear() {
+        loadedBinding = nil
+        paused = []
+        waiting = []
+        unknown = []
     }
 }
 

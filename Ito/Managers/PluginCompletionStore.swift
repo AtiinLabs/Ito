@@ -68,10 +68,11 @@ nonisolated final class PluginCompletionStore: Sendable {
                try PluginSyncStore.bound(entry, in: db),
                try PluginSyncStore.bound(entry, unitKey: unitKey, in: db) {
                 sequence = try PluginSyncStore.allocateSequence(context: entry, in: db)
+                // A completed chapter needs no page position. Only unclaimed markers go: a transmitted
+                // page settles first, and an earlier failed attempt does not keep a dead marker waiting.
                 try db.execute(sql: """
                     DELETE FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ? AND mediaKind = ?
-                        AND mediaKey = ? AND unitKey = ? AND topic = 'page'
-                        AND claimToken IS NULL AND lastAttemptAt IS NULL
+                        AND mediaKey = ? AND unitKey = ? AND topic = 'page' AND claimToken IS NULL
                     """, arguments: [context.media.pluginId, scope.serverScopeId, context.kind.rawValue,
                                      context.mediaKey, unitKey])
             } else {

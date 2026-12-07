@@ -172,6 +172,53 @@ struct PluginCategoryMappingStoreTests {
         }
     }
 
+    @Test func choosingForARestoredCategoryBindsAndDiscardsInOneWrite() async throws {
+        let database = try makeDatabase()
+        defer { database.cleanup() }
+        let store = PluginCategoryMappingStore(dbPool: database.dbPool)
+        _ = try await database.dbPool.write { db in
+            try PluginCategoryMappingStore.restoreMapping(
+                pluginId: "suwayomi", remoteCategoryId: "7", remoteName: "Old name", itoCategoryId: "reading", in: db
+            )
+        }
+
+        let chosen = try await store.setMappingReplacingRestored(
+            pluginId: "suwayomi", serverScopeId: Self.scope, remoteCategoryId: "7", remoteName: "Reading",
+            itoCategoryId: "done"
+        )
+
+        #expect(try await store.boundMappings(pluginId: "suwayomi", serverScopeId: Self.scope) == [chosen])
+        #expect(chosen.itoCategoryId == "done")
+        #expect(try await store.restoredMappings(pluginId: "suwayomi").isEmpty)
+    }
+
+    @Test func aFailureDiscardingTheRestoredRowLeavesNoBoundMapping() async throws {
+        let database = try makeDatabase()
+        defer { database.cleanup() }
+        let store = PluginCategoryMappingStore(dbPool: database.dbPool)
+        try await database.dbPool.write { db in
+            try PluginCategoryMappingStore.restoreMapping(
+                pluginId: "suwayomi", remoteCategoryId: "7", remoteName: "Old name", itoCategoryId: "reading", in: db
+            )
+            // The discard is the second write; refusing it must undo the first.
+            try db.execute(sql: """
+                CREATE TRIGGER refuse_restored_delete BEFORE DELETE ON pluginCategoryMapping
+                WHEN OLD.serverScopeId IS NULL
+                BEGIN SELECT RAISE(ABORT, 'refused'); END
+                """)
+        }
+
+        await #expect(throws: DatabaseError.self) {
+            _ = try await store.setMappingReplacingRestored(
+                pluginId: "suwayomi", serverScopeId: Self.scope, remoteCategoryId: "7", remoteName: "Reading",
+                itoCategoryId: "done"
+            )
+        }
+
+        #expect(try await store.boundMappings(pluginId: "suwayomi", serverScopeId: Self.scope).isEmpty)
+        #expect(try await store.restoredMappings(pluginId: "suwayomi").map(\.itoCategoryId) == ["reading"])
+    }
+
     @Test func bindingNeverOverwritesABoundMapping() async throws {
         let database = try makeDatabase()
         defer { database.cleanup() }

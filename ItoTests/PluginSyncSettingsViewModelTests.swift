@@ -8,6 +8,7 @@ struct PluginSyncSettingsViewModelTests {
         authority: FakeSyncAuthority,
         store: FakeSyncStore = FakeSyncStore(),
         recorder: SyncRecorder = SyncRecorder(),
+        services: FakeReviewServices = FakeReviewServices(),
         inbound: PluginSyncInboundTopics = .supported
     ) -> PluginSyncSettingsViewModel {
         PluginSyncSettingsViewModel(
@@ -17,7 +18,7 @@ struct PluginSyncSettingsViewModelTests {
             supportedInbound: inbound,
             authority: authority,
             store: store,
-            services: FakeReviewServices(),
+            services: services,
             mappings: FakeMappingStore(),
             localCategories: FakeLocalCategories(),
             runManualSync: { id in try recorder.record(id) }
@@ -150,5 +151,33 @@ struct PluginSyncSettingsViewModelTests {
             runManualSync: { _ in }
         )
         #expect(noCategories.offersCategoryMapping == false)
+    }
+
+    @Test func theUnknownOutcomeCountIsShownSoThePersonCanFindThemAndClearsOnceResolved() async {
+        let services = FakeReviewServices()
+        services.unknown = [PluginSyncUnknownOutcome(id: "series-1", title: "Meadow Atlas", waitingCount: 2),
+                            PluginSyncUnknownOutcome(id: "server", title: nil, waitingCount: 0)]
+        let model = makeModel(authority: FakeSyncAuthority(), services: services)
+
+        await model.load()
+        #expect(model.unknownCount == 2)
+
+        services.unknown = []
+        await model.load()
+        #expect(model.unknownCount == 0)
+    }
+
+    @Test func anUnreadableBindingLeavesNoStaleUnknownCount() async {
+        let services = FakeReviewServices()
+        services.unknown = [PluginSyncUnknownOutcome(id: "server", title: nil, waitingCount: 0)]
+        let authority = FakeSyncAuthority()
+        let model = makeModel(authority: authority, services: services)
+        await model.load()
+
+        authority.captureError = SyncTestFailure()
+        await model.load()
+
+        #expect(model.phase == .unavailable)
+        #expect(model.unknownCount == 0)
     }
 }

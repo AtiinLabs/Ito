@@ -55,9 +55,7 @@ nonisolated final class PluginSyncRunnerTransport: PluginSyncTransport {
             let response = try await sandbox.runner.syncPush(request, context: sandbox.context())
             return .init(response: response, failure: nil, transport: sandbox.transportSettlement)
         } catch {
-            let evidence: PluginTransportSettlement = PluginDeliveryOutcomeMapper.isUnknownMutation(error)
-                ? .unknown : sandbox.transportSettlement
-            return .init(response: nil, failure: error, transport: evidence)
+            return .init(response: nil, failure: error, transport: sandbox.settlement(after: error))
         }
     }
 

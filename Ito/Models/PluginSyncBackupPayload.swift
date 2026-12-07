@@ -50,6 +50,9 @@ nonisolated enum PluginSyncBackupPayload {
         return Contents(bookmarks: bookmarks, configurations: configurations, mappings: mappings)
     }
 
+    /// The most one text field of a portable row may hold. Export leaves out a row beyond it, so import never meets one.
+    static let maximumFieldBytes = 4096
+
     private static func rows<Record: FetchableRecord & TableRecord>(
         _ type: Record.Type, component: BackupComponent, columns: [String],
         represented: Set<BackupComponent>, in db: Database
@@ -70,7 +73,7 @@ nonisolated enum PluginSyncBackupPayload {
         for column in columns {
             let oversized = try Bool.fetchOne(db, sql: """
                 SELECT EXISTS(SELECT 1 FROM \(Record.databaseTableName)
-                WHERE length(CAST(\(column) AS BLOB)) > 4096)
+                WHERE length(CAST(\(column) AS BLOB)) > \(maximumFieldBytes))
                 """) == true
             guard !oversized else { throw invalid(component, "oversizedField") }
         }
@@ -79,34 +82,39 @@ nonisolated enum PluginSyncBackupPayload {
 
     static func validate(bookmarks: [BackupChapterBookmark], configurations: [BackupPluginSyncConfiguration],
                          mappings: [BackupPluginCategoryMapping]) throws {
-        var bookmarkIDs = Set<[String]>()
+        // Identity is the stored bytes, as in SQLite. Swift String equality would merge canonically equivalent keys
+        // (precomposed and decomposed forms) that the live tables keep as distinct rows.
+        var bookmarkIDs = Set<[[UInt8]]>()
         for row in bookmarks {
             guard identifier(row.pluginId), identifier(row.canonicalMediaId), identifier(row.chapterKey),
                   row.createdAt.timeIntervalSince1970.isFinite,
-                  bookmarkIDs.insert([row.pluginId, row.mediaKind.rawValue, row.canonicalMediaId, row.chapterKey]).inserted else {
+                  bookmarkIDs.insert([row.pluginId, row.mediaKind.rawValue, row.canonicalMediaId, row.chapterKey]
+                    .map { Array($0.utf8) }).inserted else {
                 throw invalid(.chapterBookmarks, "invalidBookmark")
             }
         }
-        var plugins = Set<String>()
+        var plugins = Set<[UInt8]>()
         for row in configurations {
             guard identifier(row.pluginId), row.outboundMask >= 0, row.inboundMask >= 0,
-                  plugins.insert(row.pluginId).inserted else {
+                  plugins.insert(Array(row.pluginId.utf8)).inserted else {
                 throw invalid(.pluginSyncConfiguration, "invalidConfiguration")
             }
         }
-        var mappingIDs = Set<[String]>()
+        var mappingIDs = Set<[[UInt8]]>()
         for row in mappings {
             guard identifier(row.pluginId), identifier(row.remoteCategoryId),
-                  !row.localCategoryName.isEmpty, row.localCategoryName.utf8.count <= 4096,
-                  row.remoteName.utf8.count <= 4096,
-                  mappingIDs.insert([row.pluginId, row.remoteCategoryId]).inserted else {
+                  !row.localCategoryName.isEmpty, row.localCategoryName.utf8.count <= maximumFieldBytes,
+                  row.remoteName.utf8.count <= maximumFieldBytes,
+                  mappingIDs.insert([row.pluginId, row.remoteCategoryId].map { Array($0.utf8) }).inserted else {
                 throw invalid(.pluginSyncConfiguration, "invalidMapping")
             }
         }
     }
 
+    /// A portable identifier is any non-empty value within the allocation bound. That is what the live stores
+    /// accept: plugins supply these keys, and they may hold format characters (ZWJ, ZWNJ, soft hyphen, BOM).
     private static func identifier(_ value: String) -> Bool {
-        !value.isEmpty && value.utf8.count <= 256 && !value.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
+        !value.isEmpty && value.utf8.count <= maximumFieldBytes
     }
 
     static func invalid(_ component: BackupComponent, _ code: String) -> BackupPreflightError {

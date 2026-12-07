@@ -8,6 +8,8 @@ nonisolated protocol PluginCategoryMappingStoring: Sendable {
     func restoredMappings(pluginId: String) async throws -> [PluginCategoryMapping]
     func setMapping(pluginId: String, serverScopeId: String, remoteCategoryId: String, remoteName: String,
                     itoCategoryId: String) async throws -> PluginCategoryMapping
+    func setMappingReplacingRestored(pluginId: String, serverScopeId: String, remoteCategoryId: String,
+                                     remoteName: String, itoCategoryId: String) async throws -> PluginCategoryMapping
     func clearMapping(pluginId: String, serverScopeId: String, remoteCategoryId: String) async throws -> Bool
     func bindRestored(pluginId: String, remoteCategoryId: String, remoteName: String,
                       serverScopeId: String) async throws -> PluginCategoryMapping
@@ -98,13 +100,10 @@ final class PluginCategoryMappingViewModel: ObservableObject {
 
     func choose(_ choice: PluginLocalCategoryChoice, for remoteID: String) async {
         await write(for: remoteID) { binding, row in
-            _ = try await self.mappings.setMapping(pluginId: self.pluginID, serverScopeId: binding.scope.serverScopeId,
-                                                   remoteCategoryId: row.id, remoteName: row.remoteName,
-                                                   itoCategoryId: choice.id)
-            // An explicit choice replaces the inert restored mapping for this server category.
-            if case .restored = row.state {
-                _ = try await self.mappings.discardRestored(pluginId: self.pluginID, remoteCategoryId: row.id)
-            }
+            // An explicit choice replaces any inert restored mapping for this server category, in the same write.
+            _ = try await self.mappings.setMappingReplacingRestored(
+                pluginId: self.pluginID, serverScopeId: binding.scope.serverScopeId,
+                remoteCategoryId: row.id, remoteName: row.remoteName, itoCategoryId: choice.id)
         }
     }
 

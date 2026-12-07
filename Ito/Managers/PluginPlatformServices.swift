@@ -209,6 +209,14 @@ final class PluginPlatformServices {
         }
     }
 
+    /// Reads sync support for consented sync sources, so local edits are recorded against verified support.
+    /// Sources without consent or sync stay cold; enqueue still works from durable consent and delivery re-checks.
+    func warmSync(pluginIDs: [String]) async {
+        let ids = pluginIDs.filter { offers(pluginID: $0).sync }
+        guard !ids.isEmpty else { return }
+        await syncAuthorizations.warm(pluginIDs: ids)
+    }
+
     /// The sync topics the plugin supports for its current server, read from the plugin. Nil without consent
     /// or sync support.
     func syncSupport(pluginID: String) async -> PluginSyncSupport? {

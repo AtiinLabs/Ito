@@ -47,6 +47,9 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 /* Discord status: library size */
 "%lld Series in %lld Categories" = "%1$lld Series in %2$lld Categories";
 
+/* Caption under the waiting count: how many deliveries have a result Ito can't know and need the person to check the server. The placeholder is a number, which needs plural forms. */
+"%lld need a check" = "%lld need a check";
+
 /* Compact page indicator: the selected featured item and total item count. */
 "%lld of %lld" = "%1$lld of %2$lld";
 
@@ -60,7 +63,8 @@ Series details: counts for a partly finished server action. The first placeholde
 /* A count of titles. The number is how many. */
 "%lld titles" = "%lld titles";
 
-/* Mark Previous preview: how many read-state changes are waiting to be sent to the server. The placeholder is a number, which needs plural forms. */
+/* Mark Previous preview: how many read-state changes are waiting to be sent to the server. The placeholder is a number, which needs plural forms.
+Needs a Check row: how many changes for this series are waiting. The placeholder is a number, which needs plural forms. */
 "%lld waiting" = "%lld waiting";
 
 "%u succeeded and %u failed. Changes that succeeded stay in place." = "%1$u succeeded and %2$u failed. Changes that succeeded stay in place.";
@@ -88,6 +92,9 @@ Series details: counts for a partly finished server action. The first placeholde
 "A series in the backup has no source." = "A series in the backup has no source.";
 
 "A series in the backup matches more than one series in your library, so nothing was merged." = "A series in the backup matches more than one series in your library, so nothing was merged.";
+
+/* Needs a Check row title for an action on the whole server rather than one series */
+"A server action" = "A server action";
 
 "A setting in the backup is damaged or from an unsupported version." = "A setting in the backup is damaged or from an unsupported version.";
 
@@ -856,9 +863,15 @@ Confirm permanent deletion of selected downloads */
 /* Confirmation title. The number is how many paused changes will be discarded. */
 "Discard %lld paused changes?" = "Discard %lld paused changes?";
 
+/* Confirmation title. The number is how many of this series' waiting changes will be discarded. */
+"Discard %lld waiting changes?" = "Discard %lld waiting changes?";
+
 "Discard Changes" = "Discard Changes";
 
 "Discard Paused Progress…" = "Discard Paused Progress…";
+
+/* Destructive button that drops this series' waiting changes */
+"Discard Waiting Changes" = "Discard Waiting Changes";
 
 "Discard paused progress?" = "Discard paused progress?";
 
@@ -1256,6 +1269,10 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* Acknowledgment toggle that must be on before connecting over plain HTTP */
 "I understand this connection isn't encrypted" = "I understand this connection isn't encrypted";
 
+/* Button that lets sync continue after the person checked the server
+Button. The person states they looked at the server themselves after an action whose outcome Ito could not confirm. */
+"I've Checked the Server" = "I've Checked the Server";
+
 /* Raw source-provided group ID shown when chooser labels collide. */
 "ID: %@" = "ID: %@";
 
@@ -1332,8 +1349,14 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* Automatic downloads review: why new chapters need a decision */
 "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new." = "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new.";
 
+/* Explanation on a Needs a Check row for one series */
+"Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes." = "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes.";
+
 /* Series details: detail saying the outcome of an unfinished server action is unknown. */
 "Ito can't tell whether the server applied it. Check the server before trying again." = "Ito can't tell whether the server applied it. Check the server before trying again.";
+
+/* Explanation on the Needs a Check row for a server-wide action whose result is unknown */
+"Ito can't tell whether the server finished an action it asked for. Sync for this server waits until you've checked the server." = "Ito can't tell whether the server finished an action it asked for. Sync for this server waits until you've checked the server.";
 
 /* Stand-in name for a mapped Ito category whose name isn't loaded yet */
 "Ito category" = "Ito category";
@@ -1353,6 +1376,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 /* Shown when Send My Library failed */
 "Ito couldn't confirm your library was queued. The preview shows the current state." = "Ito couldn't confirm your library was queued. The preview shows the current state.";
+
+/* Shown when releasing a delivery whose result is unknown did not finish. The list below is refreshed */
+"Ito couldn't finish that. What still needs a check is listed below." = "Ito couldn't finish that. What still needs a check is listed below.";
 
 /* Shown when the library preview can't be read */
 "Ito couldn't prepare the preview." = "Ito couldn't prepare the preview.";
@@ -1634,6 +1660,8 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Match Server State change: chapters marked unread */
 "Mark chapters unread" = "Mark chapters unread";
 
+"Marked as checked" = "Marked as checked";
+
 /* Mark Previous preview footer: read state is not sent to the server because read sync is off */
 "Marked chapters stay on this iPhone. Change this in sync settings." = "Marked chapters stay on this iPhone. Change this in sync settings.";
 
@@ -1728,8 +1756,11 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Download preset editor: the name contains a line break, which is not allowed. */
 "Names can't contain line breaks." = "Names can't contain line breaks.";
 
-/* Mark Previous preview: sending read state waits until an earlier unconfirmed server delivery is checked */
-"Needs a check" = "Needs a check";
+/* Section header: deliveries whose result Ito can't know. The number is how many. */
+"Needs a Check · %lld" = "Needs a Check · %lld";
+
+/* Mark Previous preview: sending read state waits because an earlier server delivery has an unknown result. Tells the person where to check it: the Waiting Changes screen inside Sync Settings */
+"Needs a check in Sync Settings › Waiting Changes" = "Needs a check in Sync Settings › Waiting Changes";
 
 /* Caption under the paused count */
 "Needs your review" = "Needs your review";
@@ -2058,6 +2089,9 @@ Manga format: light novel */
 "One-Time Transfers" = "One-Time Transfers";
 
 "Ongoing" = "Ongoing";
+
+/* Explains the button below; shown on a banner for a server request whose outcome Ito could not confirm. */
+"Only continue after you've looked at the server yourself. Ito can't tell whether this finished, and releasing it doesn't undo anything." = "Only continue after you've looked at the server yourself. Ito can't tell whether this finished, and releasing it doesn't undo anything.";
 
 /* Footer explaining exactly what Send My Library queues */
 "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent." = "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent.";
@@ -2617,6 +2651,8 @@ Manual replacement confirmation title */
 /* Exact scope of network settings reset */
 "Restores network and prefetch defaults only. Credentials, cookies, site data and reading state are kept." = "Restores network and prefetch defaults only. Credentials, cookies, site data and reading state are kept.";
 
+"Result may have been applied" = "Result may have been applied";
+
 "Result not confirmed" = "Result not confirmed";
 
 /* Rule sheet: enable a rule the person paused */
@@ -2884,6 +2920,9 @@ Downloads queue: retry a failed or paused job */
 
 /* Queues the previewed library titles for the server */
 "Send" = "Send";
+
+/* Button that keeps this series' waiting changes and sends them again */
+"Send Again" = "Send Again";
 
 /* Title of the one-time library back-fill preview */
 "Send My Library" = "Send My Library";
@@ -3458,7 +3497,12 @@ Reading font: the system font */
 
 "The server or account settings changed, or are incomplete." = "The server or account settings changed, or are incomplete.";
 
+/* Shown when the server or the item changed after Waiting Changes loaded and the person's choice was not applied */
+"The server or the list changed, so Ito didn't act on that. Review the list and try again." = "The server or the list changed, so Ito didn't act on that. Review the list and try again.";
+
 "The server reported that nothing needed to change." = "The server reported that nothing needed to change.";
+
+"The server reported that this finished, but the server or account changed before Ito could show the result. Reload this page to see the server's current state." = "The server reported that this finished, but the server or account changed before Ito could show the result. Reload this page to see the server's current state.";
 
 "The server reported that this finished." = "The server reported that this finished.";
 
@@ -3594,6 +3638,9 @@ Reading font: the system font */
 
 /* Confirmation detail. The placeholder is the full server address. */
 "They won't be sent to %@. Your Ito library keeps its current state." = "They won't be sent to %@. Your Ito library keeps its current state.";
+
+/* Confirmation detail for discarding a series' waiting changes after an unknown delivery */
+"They won't be sent. Ito doesn't change anything on the server, and the server keeps whatever it already has." = "They won't be sent. Ito doesn't change anything on the server, and the server keeps whatever it already has.";
 
 "This action is unsupported by the source." = "This action is unsupported by the source.";
 
@@ -4181,6 +4228,8 @@ Download state: an automatic download is queued, but the space for automatic dow
 
 /* Download preset editor: the maximum number of presets has been reached. The placeholder is that maximum. */
 "You can have up to %lld presets." = "You can have up to %lld presets.";
+
+"You said you checked the server. Ito can work with it again. This doesn't mean the earlier request finished, and Ito didn't undo it." = "You said you checked the server. Ito can work with it again. This doesn't mean the earlier request finished, and Ito didn't undo it.";
 
 "You stopped this episode at %@." = "You stopped this episode at %@.";
 

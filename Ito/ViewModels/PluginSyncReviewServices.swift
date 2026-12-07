@@ -84,6 +84,25 @@ nonisolated struct PluginRemoteCategory: Identifiable, Hashable, Sendable {
     let name: String
 }
 
+/// Delivery whose outcome Ito cannot know: a request may or may not have reached the server. Sync for the
+/// affected series (or, for a server action, the whole source) waits until the person resolves it.
+nonisolated struct PluginSyncUnknownOutcome: Identifiable, Hashable, Sendable {
+    /// Opaque and stable while the outcome stays unresolved.
+    let id: String
+    /// The series title; nil for a server-wide action whose result is unknown.
+    let title: String?
+    /// How many waiting changes for that series would be sent again or discarded.
+    let waitingCount: Int
+}
+
+/// What the person chose after checking the server. Neither choice claims the earlier request was undone.
+nonisolated enum PluginSyncUnknownResolution: Hashable, Sendable {
+    /// Keep the waiting changes and send them again.
+    case sendAgain
+    /// Drop the waiting changes; the server keeps whatever it has.
+    case discard
+}
+
 nonisolated protocol PluginSyncReviewServicing: Sendable {
     /// Every queued and paused change of the bound server, paused ones carrying their reason.
     func queuedChanges(expected: PluginOriginBinding) async throws -> [PluginSyncQueuedChange]
@@ -95,4 +114,9 @@ nonisolated protocol PluginSyncReviewServicing: Sendable {
     func applyMatch(expected: PluginOriginBinding, preview: PluginMatchPreview) async throws -> PluginMatchApplyResult
     /// A fresh read of the server's categories, in server order. Virtual and default categories are omitted.
     func remoteCategories(expected: PluginOriginBinding) async throws -> [PluginRemoteCategory]
+    /// Every unresolved unknown outcome of the bound server, series first in title order, then the server-wide one.
+    func unknownOutcomes(expected: PluginOriginBinding) async throws -> [PluginSyncUnknownOutcome]
+    /// Releases one unknown outcome the person checked. A server-wide outcome ignores the resolution: it only
+    /// releases the source. Throws `staleBinding` when the binding or the outcome is no longer current.
+    func resolveUnknown(expected: PluginOriginBinding, outcomeID: String, resolution: PluginSyncUnknownResolution) async throws
 }

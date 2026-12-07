@@ -150,8 +150,10 @@ struct PluginManagementPageList: View {
                     .accessibilityElement(children: .combine)
                 }
                 if let result = model.result {
-                    PluginActionResultBanner(presentation: result, dismiss: model.dismissResult,
-                                             checkStatus: { Task { await model.refresh() } })
+                    PluginActionResultBanner(
+                        presentation: result, dismiss: model.dismissResult,
+                        checkStatus: { Task { await model.refresh() } },
+                        releaseAfterCheck: releaseAction)
                 }
                 if let failure = model.staleFailure { staleBanner(failure) }
                 if model.isRefreshPaused { pauseBanner }
@@ -165,6 +167,11 @@ struct PluginManagementPageList: View {
                 }
             }
         }
+    }
+
+    private var releaseAction: (() -> Void)? {
+        guard !model.isReleasingOutcome else { return nil }
+        return { Task { await model.acknowledgeUnknownOutcome() } }
     }
 
     private func staleBanner(_ failure: PluginManagementFailure) -> some View {

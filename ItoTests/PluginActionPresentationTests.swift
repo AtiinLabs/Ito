@@ -269,6 +269,31 @@ struct PluginActionPresentationTests {
         #expect(PluginActionResultPresentation(failure: PluginActionFailure.unknownMutationOutcome)?.suggestsStatusCheck == true)
     }
 
+    @Test func onlyOutcomesThatMayLeaveAServerHoldOfferTheCheckedRelease() throws {
+        func offers(_ outcome: ActionOutcome) -> Bool {
+            PluginActionResultPresentation(result: ActionResult(outcome: outcome, effects: [])).offersCheckedRelease
+        }
+        #expect(offers(.started))
+        #expect(offers(.unknown))
+        #expect(offers(.done) == false)
+        #expect(offers(.noChange) == false)
+        #expect(offers(.partial(succeeded: 1, failed: 1, failures: [])) == false)
+        #expect(PluginActionResultPresentation(failure: PluginActionFailure.unknownMutationOutcome)?.offersCheckedRelease == true)
+        // The plugin confirmed it, so there is no hold to release; the person is told it may have been applied.
+        let shown = try #require(PluginActionResultPresentation(failure: PluginActionFailure.confirmedResultNotShown))
+        #expect(shown.tone == .warning)
+        #expect(shown.offersCheckedRelease == false)
+        #expect(shown.suggestsStatusCheck)
+        #expect(PluginActionResultPresentation(failure: PluginActionFailure.scopeChanged)?.offersCheckedRelease == false)
+    }
+
+    @Test func releaseConfirmationIsNeutralAndNeverOffersAnotherRelease() {
+        let released = PluginActionResultPresentation.releasedAfterCheck
+        #expect(released.tone == .neutral)
+        #expect(released.offersCheckedRelease == false)
+        #expect(released.suggestsStatusCheck == false)
+    }
+
     @Test func rowImageLocatorsBecomePluginPipelineURLsAndNothingElse() {
         func url(_ locator: String) -> String? {
             PluginManagementImageLocator.url(pluginID: "suwayomi", locator: locator)?.absoluteString

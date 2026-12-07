@@ -37,6 +37,40 @@ nonisolated final class PluginSyncStore: Sendable {
         })
     }
 
+    /// Outbound topics the person approved, ignoring the plugin's binary support. Used only while the
+    /// support cache is cold, so a local edit is recorded rather than lost; delivery re-checks support
+    /// through `effectiveTopics` before anything is claimed or sent.
+    static func consentedOutboundTopics(context: PluginDeliveryContext, in db: Database) throws -> Set<PluginSyncTopic> {
+        guard try isCurrent(context, in: db), try db.tableExists("pluginOriginConsent"),
+              let consent = try PluginOriginConsentStore.consent(pluginID: context.entry.pluginID, in: db),
+              consent.scopeID == context.scope.serverScopeId,
+              consent.identity == context.scope.serverIdentity,
+              consent.account == context.scope.accountGeneration,
+              consent.usesMask & 1 != 0,
+              !(try PluginOriginConsentStore.hasCleanup(pluginID: context.entry.pluginID, in: db)) else { return [] }
+        let config = try PluginSyncConfigurationStore.configuration(pluginId: context.entry.pluginID, in: db)
+        let mask = config.outbound.rawValue & consent.approvedOutboundMask
+        return Set(PluginSyncTopic.allCases.filter { mask & $0.approvalBit != 0 })
+    }
+
+    private static let supersededByCompletion = """
+        EXISTS(SELECT 1 FROM pluginCompletionOutbox c WHERE c.pluginId = p.pluginId
+            AND c.serverScopeId = p.serverScopeId AND c.kind = p.mediaKind AND c.mediaKey = p.mediaKey
+            AND c.unitKey = p.unitKey AND c.intentSequence > p.intentSequence)
+        """
+
+    /// Unclaimed markers (alias `p`) that can never be delivered: a page position for a chapter that is
+    /// already read or has a later completion, and a paused read decision a later completion replaced.
+    /// They are retired by claiming, never counted as pending local intent, and never block an inbound merge.
+    static let deadMarkerPredicate = """
+        p.claimToken IS NULL AND (
+            (p.topic = 'page' AND (
+                EXISTS(SELECT 1 FROM readProgressKey r WHERE r.pluginId = p.pluginId
+                    AND r.canonicalMediaId = p.canonicalMediaId AND r.mediaKind = p.mediaKind AND r.chapterKey = p.unitKey)
+                OR \(supersededByCompletion)))
+            OR (p.topic = 'read' AND p.status = 'paused' AND \(supersededByCompletion)))
+        """
+
     static func entryArguments(_ context: PluginDeliveryContext) -> StatementArguments {
         [context.entry.pluginID, context.scope.serverScopeId, context.entry.mediaKind.rawValue, context.entry.mediaKey]
     }
@@ -117,10 +151,17 @@ nonisolated final class PluginSyncStore: Sendable {
     @discardableResult
     static func enqueue(context: PluginDeliveryContext, topic: PluginSyncTopic, unitKey: String = "",
                         requestedRead: Bool? = nil, readOrigin: PluginSyncReadOrigin? = nil,
-                        now: Date, authorization: PluginSyncAuthorization? = nil, in db: Database) throws -> Bool {
+                        now: Date, authorization: PluginSyncAuthorization? = nil, supportUnverified: Bool = false,
+                        in db: Database) throws -> Bool {
         guard try isCurrent(context, in: db), try bound(context, in: db),
               try (unitKey.isEmpty || bound(context, unitKey: unitKey, in: db)) else { return false }
-        guard try effectiveTopics(authorization, context: context, inbound: false, in: db).contains(topic) else { return false }
+        let allowed: Set<PluginSyncTopic>
+        if authorization == nil, supportUnverified {
+            allowed = try consentedOutboundTopics(context: context, in: db)
+        } else {
+            allowed = try effectiveTopics(authorization, context: context, inbound: false, in: db)
+        }
+        guard allowed.contains(topic) else { return false }
         guard (topic == .read) == (requestedRead != nil && readOrigin != nil),
               topic == .read || (requestedRead == nil && readOrigin == nil),
               topic != .page || context.entry.mediaKind == .manga,
@@ -132,6 +173,14 @@ nonisolated final class PluginSyncStore: Sendable {
                 AND mediaKind = ? AND chapterKey = ?)
             """, arguments: [context.entry.pluginID, context.canonicalMediaID,
                              context.entry.mediaKind.rawValue, unitKey]) == true { return false }
+        if topic == .read, requestedRead == true {
+            // Reading the chapter makes any unsent page position for it moot.
+            try db.execute(sql: """
+                DELETE FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ? AND mediaKind = ?
+                    AND mediaKey = ? AND unitKey = ? AND topic = 'page' AND claimToken IS NULL
+                """, arguments: [context.entry.pluginID, context.scope.serverScopeId, context.entry.mediaKind.rawValue,
+                                 context.entry.mediaKey, unitKey])
+        }
         let sequence = try allocateSequence(context: context, in: db)
         let existing = try PluginSyncIntent.fetchOne(db, sql: """
             SELECT * FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ? AND mediaKind = ?
@@ -294,8 +343,8 @@ nonisolated final class PluginSyncStore: Sendable {
         if topics.contains(.categories) { conflicts.insert(.library) }
         for topic in conflicts {
             if try Bool.fetchOne(db, sql: """
-                SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ?
-                    AND mediaKind = ? AND mediaKey = ? AND topic = ?)
+                SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox AS p WHERE p.pluginId = ? AND p.serverScopeId = ?
+                    AND p.mediaKind = ? AND p.mediaKey = ? AND p.topic = ? AND NOT (\(deadMarkerPredicate)))
                 """, arguments: [context.entry.pluginID, context.scope.serverScopeId, context.entry.mediaKind.rawValue,
                                  context.entry.mediaKey, topic.rawValue]) == true { return false }
         }
@@ -309,7 +358,8 @@ nonisolated final class PluginSyncStore: Sendable {
 
     private static func hasPending(_ context: PluginDeliveryContext, in db: Database) throws -> Bool {
         let sync = try Bool.fetchOne(db, sql: """
-            SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ? AND mediaKind = ? AND mediaKey = ?)
+            SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox AS p WHERE p.pluginId = ? AND p.serverScopeId = ?
+                AND p.mediaKind = ? AND p.mediaKey = ? AND NOT (\(deadMarkerPredicate)))
             """, arguments: entryArguments(context)) ?? false
         if sync { return true }
         return try Bool.fetchOne(db, sql: """

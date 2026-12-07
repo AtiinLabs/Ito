@@ -12,9 +12,13 @@ struct PluginPlatformViews {
     }
 
     func consentSheet(pluginID: String, onFinished: @escaping () -> Void) -> PluginOriginConsentView {
-        PluginOriginConsentView(
+        let platform = platform
+        return PluginOriginConsentView(
             model: PluginOriginConsentViewModel(pluginID: pluginID, authority: platform.siteAuthority),
-            onFinished: onFinished
+            onFinished: {
+                Task { await platform.warmSync(pluginIDs: [pluginID]) }
+                onFinished()
+            }
         )
     }
 
@@ -96,26 +100,36 @@ struct PluginManagementHost: View {
 
     init(platform: PluginPlatformServices, pluginID: String, isPresented: Binding<Bool>) {
         _isPresented = isPresented
+        // The autoclosure runs once per screen, so the binding and account label are read once, not per parent update.
+        _viewModel = StateObject(wrappedValue: Self.makeViewModel(platform: platform, pluginID: pluginID))
+    }
+
+    private static func makeViewModel(platform: PluginPlatformServices, pluginID: String) -> PluginManagementViewModel {
         let header = (try? platform.siteAuthority.captureBinding(pluginID: pluginID, use: .pages)).map {
             PluginManagementServerHeader(
                 address: $0.base.url.absoluteString,
                 account: platform.siteAuthority.accountLabel(pluginID: pluginID)
             )
         }
-        _viewModel = StateObject(wrappedValue: PluginManagementViewModel(
+        return PluginManagementViewModel(
             session: PluginManagementSession(pluginID: pluginID, loader: platform.managementLoader),
             actions: platform.actions,
             browser: .system(pluginID: pluginID, resolver: platform.serverLinks) { url in
                 UIApplication.shared.open(url)
             },
             header: header
-        ))
+        )
     }
 
     var body: some View {
         PluginManagementView(viewModel: viewModel)
             .onChange(of: isPresented) { presented in
                 if !presented { viewModel.end() }
+            }
+            // A pop can remove this view in the same update that clears the binding, before onChange runs. A deeper
+            // push also makes it disappear, but leaves the binding set.
+            .onDisappear {
+                if !isPresented { viewModel.end() }
             }
     }
 }

@@ -120,7 +120,7 @@ struct PluginSyncSettingsView: View {
 
     private var statusSection: some View {
         Section {
-            if model.pendingCount > 0 {
+            if model.pendingCount > 0 || model.unknownCount > 0 {
                 NavigationLink {
                     PluginWaitingChangesView(model: model.makeWaitingModel())
                 } label: { waitingRow }
@@ -161,7 +161,14 @@ struct PluginSyncSettingsView: View {
 
     private var waitingRow: some View {
         HStack {
-            Text("Waiting to send", comment: "Sync status row: changes queued for the server")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Waiting to send", comment: "Sync status row: changes queued for the server")
+                if model.unknownCount > 0 {
+                    Text("\(model.unknownCount) need a check",
+                         comment: "Caption under the waiting count: how many deliveries have a result Ito can't know and need the person to check the server. The placeholder is a number, which needs plural forms.")
+                        .font(.footnote).foregroundColor(.orange)
+                }
+            }
             Spacer()
             Text(model.pendingCount, format: .number).foregroundColor(.secondary)
         }

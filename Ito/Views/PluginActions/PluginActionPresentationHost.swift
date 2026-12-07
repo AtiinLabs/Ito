@@ -7,6 +7,8 @@ struct PluginActionResultBanner: View {
     let dismiss: () -> Void
     /// Offered for unsettled outcomes; re-reads server state. Nil hides the button.
     var checkStatus: (() -> Void)?
+    /// Person-attested release of the hold an unconfirmed or started action left. Nil hides the button.
+    var releaseAfterCheck: (() -> Void)?
 
     private var tint: Color {
         switch presentation.tone {
@@ -28,6 +30,16 @@ struct PluginActionResultBanner: View {
                 }
                 if presentation.suggestsStatusCheck, let checkStatus {
                     Button("Check Status", action: checkStatus).frame(minHeight: 44)
+                }
+                if presentation.offersCheckedRelease, let releaseAfterCheck {
+                    Text("Only continue after you've looked at the server yourself. Ito can't tell whether this finished, and releasing it doesn't undo anything.",
+                         comment: "Explains the button below; shown on a banner for a server request whose outcome Ito could not confirm.")
+                        .font(.footnote).foregroundColor(.secondary)
+                    Button(action: releaseAfterCheck) {
+                        Text("I've Checked the Server",
+                             comment: "Button. The person states they looked at the server themselves after an action whose outcome Ito could not confirm.")
+                    }
+                    .frame(minHeight: 44)
                 }
             }
             Spacer(minLength: 0)
@@ -75,12 +87,18 @@ struct PluginActionPresentationHost: View {
                         Button("Retry Loading Actions") { Task { await model.load() } }.frame(minHeight: 44)
                     }
                     if let result = model.result {
-                        PluginActionResultBanner(presentation: result, dismiss: model.dismissResult)
+                        PluginActionResultBanner(presentation: result, dismiss: model.dismissResult,
+                                                 releaseAfterCheck: releaseAction)
                     }
                 }
             }
         }
         .task { await model.load() }
+    }
+
+    private var releaseAction: (() -> Void)? {
+        guard model.canReleaseUnknownOutcome, !model.isReleasingOutcome else { return nil }
+        return { Task { await model.acknowledgeUnknownOutcome() } }
     }
 
     private var compactMenu: some View {

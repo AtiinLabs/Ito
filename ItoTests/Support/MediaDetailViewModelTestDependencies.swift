@@ -658,8 +658,9 @@ final class PluginActionServiceFake: PluginActionServicing {
 
     func retire(pluginID: String) async {}
     func cancelAll() async {}
-    func reconcileUnknown(lease: PluginDeliveryLease, terminalEvidence: PluginTransportSettlement) async throws {
-        throw Failure()
+    private(set) var acknowledgedPlugins: [String] = []
+    func acknowledgeUnknownOutcome(pluginID: String) async throws {
+        acknowledgedPlugins.append(pluginID)
     }
 }
 

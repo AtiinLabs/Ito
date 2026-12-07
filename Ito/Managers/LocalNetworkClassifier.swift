@@ -25,7 +25,7 @@ nonisolated enum LocalNetworkClassifier {
             var output = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
             let result = bytes.withUnsafeMutableBytes { inet_ntop(AF_INET6, $0.baseAddress, &output, socklen_t(output.count)) }
             guard result != nil else { return nil }
-            return String(decoding: output.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+            return String(bytes: output.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, encoding: .utf8)
         }
         if let bytes = ipv4(host) { return bytes.map(String.init).joined(separator: ".") }
         // Refuse non-canonical numeric address spellings (127.1, octal, hex, integer).

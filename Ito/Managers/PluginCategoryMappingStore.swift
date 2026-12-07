@@ -41,6 +41,25 @@ nonisolated final class PluginCategoryMappingStore: Sendable {
         }
     }
 
+    func setMappingReplacingRestored(
+        pluginId: String,
+        serverScopeId: String,
+        remoteCategoryId: String,
+        remoteName: String,
+        itoCategoryId: String
+    ) async throws -> PluginCategoryMapping {
+        try await dbPool.write { db in
+            try Self.setMappingReplacingRestored(
+                pluginId: pluginId,
+                serverScopeId: serverScopeId,
+                remoteCategoryId: remoteCategoryId,
+                remoteName: remoteName,
+                itoCategoryId: itoCategoryId,
+                in: db
+            )
+        }
+    }
+
     func clearMapping(pluginId: String, serverScopeId: String, remoteCategoryId: String) async throws -> Bool {
         try await dbPool.write { db in
             try Self.clearMapping(
@@ -139,6 +158,28 @@ nonisolated final class PluginCategoryMappingStore: Sendable {
             ),
             in: db
         )
+    }
+
+    /// An explicit choice for a server category that holds an inert restored mapping: binds the choice in the scope
+    /// and discards the restored row. One transaction, so the pair never persists beside each other.
+    static func setMappingReplacingRestored(
+        pluginId: String,
+        serverScopeId: String,
+        remoteCategoryId: String,
+        remoteName: String,
+        itoCategoryId: String,
+        in db: Database
+    ) throws -> PluginCategoryMapping {
+        let mapping = try setMapping(
+            pluginId: pluginId,
+            serverScopeId: serverScopeId,
+            remoteCategoryId: remoteCategoryId,
+            remoteName: remoteName,
+            itoCategoryId: itoCategoryId,
+            in: db
+        )
+        _ = try discardRestored(pluginId: pluginId, remoteCategoryId: remoteCategoryId, in: db)
+        return mapping
     }
 
     /// Writes a mapping read from a backup. It has no server scope, so no delivery or pull reads it until

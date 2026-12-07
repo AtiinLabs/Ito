@@ -16,12 +16,15 @@ nonisolated struct PluginCompletionDelivery: Sendable {
 nonisolated protocol PluginCompletionExecuting: Sendable {
     func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome
     /// The outcome plus transport evidence. The default is conservative: only an acknowledged or
-    /// unsupported delivery is treated as finished.
-    func executeDelivery(intent: PluginCompletionIntent) async -> PluginCompletionDelivery
+    /// unsupported delivery is treated as finished. `permit` is the shared gate's dispatch check, run
+    /// before every guest request; throwing refuses unsent work and says nothing about sent work.
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery
 }
 
 extension PluginCompletionExecuting {
-    func executeDelivery(intent: PluginCompletionIntent) async -> PluginCompletionDelivery {
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
         let outcome = await execute(intent: intent)
         switch outcome {
         case .acknowledged, .unsupported: return .init(outcome: outcome, transport: .definitive)
@@ -89,12 +92,13 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
     }
 
     func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome {
-        await executeDelivery(intent: intent).outcome
+        await executeDelivery(intent: intent, permit: {}).outcome
     }
 
-    func executeDelivery(intent: PluginCompletionIntent) async -> PluginCompletionDelivery {
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
         do {
-            let (delivered, transport) = try await deliver(intent)
+            let (delivered, transport) = try await deliver(intent, permit: permit)
             return .init(outcome: delivered ? .acknowledged : .unsupported, transport: transport)
         } catch let failure as PluginCompletionSentFailure {
             return .init(outcome: Self.outcome(forFailure: failure.underlying), transport: failure.transport)
@@ -104,13 +108,14 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
         }
     }
 
-    private func deliver(_ intent: PluginCompletionIntent) async throws -> (Bool, PluginTransportSettlement) {
+    private func deliver(_ intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async throws -> (Bool, PluginTransportSettlement) {
         try Task.checkCancellation()
         let pluginURL = try await locate(intent.pluginId)
         try Task.checkCancellation()
         let snapshot = try await captureSnapshot(for: intent)
         try Task.checkCancellation()
-        return try await run(snapshot, from: pluginURL)
+        return try await run(snapshot, from: pluginURL, permit: permit)
     }
 
     private func locate(_ pluginID: String) async throws -> URL {
@@ -145,7 +150,8 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
 
     private func run(
         _ snapshot: PluginCompletionSnapshot,
-        from pluginURL: URL
+        from pluginURL: URL,
+        permit: @escaping @Sendable () throws -> Void
     ) async throws -> (Bool, PluginTransportSettlement) {
         let intent = snapshot.intent
         // An unverified origin never falls back to the current configuration.
@@ -166,6 +172,7 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
                 guard network.isTrustCurrent else {
                     throw PluginCompletionExecutionFailure.configurationChanged
                 }
+                try permit()
             }
         )
         defer { sandbox.retire() }
@@ -189,8 +196,7 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
         } catch {
             // Whatever the source made of its cancelled transfer, pause rather than retry an
             // unchanged intent.
-            let evidence: PluginTransportSettlement = PluginDeliveryOutcomeMapper.isUnknownMutation(error)
-                ? .unknown : sandbox.transportSettlement
+            let evidence = sandbox.settlement(after: error)
             if !network.isTrustCurrent {
                 throw PluginCompletionSentFailure(
                     underlying: PluginCompletionExecutionFailure.configurationChanged, transport: evidence

@@ -93,6 +93,131 @@ struct PluginSyncReviewViewModelTests {
         #expect(store.discardCalls.isEmpty && store.reauthorizeCalls.isEmpty)
     }
 
+    // MARK: Needs a Check
+
+    private let seriesOutcome = PluginSyncUnknownOutcome(id: "series-1", title: "Meadow Atlas", waitingCount: 3)
+    private let serverOutcome = PluginSyncUnknownOutcome(id: "server", title: nil, waitingCount: 0)
+
+    private func waitingModel(_ services: FakeReviewServices,
+                              authority: FakeSyncAuthority = FakeSyncAuthority()) -> PluginWaitingChangesViewModel {
+        PluginWaitingChangesViewModel(pluginID: syncTestPluginID, authority: authority, store: FakeSyncStore(), services: services)
+    }
+
+    @Test func unknownOutcomesLoadWithTheQueueInTheOrderTheServiceReturnsThem() async {
+        let services = FakeReviewServices()
+        services.changes = [change("a")]
+        services.unknown = [seriesOutcome, serverOutcome]
+        let model = waitingModel(services)
+
+        await model.load()
+
+        #expect(model.unknown == [seriesOutcome, serverOutcome])
+        #expect(model.waiting.map(\.id) == ["a"])
+        #expect(model.phase == .ready)
+    }
+
+    @Test func unreadableOutcomesAreAnErrorNeverAnEmptyNeedsACheckList() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome]
+        let model = waitingModel(services)
+        await model.load()
+
+        services.unknownError = SyncTestFailure()
+        await model.load()
+
+        #expect(model.phase == .failed(.loadFailed))
+        #expect(model.unknown.isEmpty)
+        #expect(!model.canResolveUnknown(seriesOutcome))
+    }
+
+    @Test func sendAgainNamesTheLoadedOutcomeAndBindingThenReloadsWithoutIt() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome, serverOutcome]
+        let model = waitingModel(services)
+        await model.load()
+
+        await model.resolveUnknown(seriesOutcome, .sendAgain)
+
+        #expect(services.resolveCalls == [.init(consentRevision: "rev-1", outcomeID: "series-1", resolution: .sendAgain)])
+        #expect(model.unknown == [serverOutcome])
+        #expect(model.phase == .ready)
+    }
+
+    @Test func discardingWaitingChangesAsksForTheDiscardResolutionOfThatSeriesOnly() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome, serverOutcome]
+        let model = waitingModel(services)
+        await model.load()
+
+        await model.resolveUnknown(seriesOutcome, .discard)
+
+        #expect(services.resolveCalls.map(\.outcomeID) == ["series-1"])
+        #expect(services.resolveCalls.map(\.resolution) == [.discard])
+        #expect(model.unknown == [serverOutcome])
+    }
+
+    @Test func theServerWideOutcomeIsReleasedByItsOwnAction() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome, serverOutcome]
+        let model = waitingModel(services)
+        await model.load()
+
+        await model.resolveUnknown(serverOutcome, .discard)
+
+        #expect(services.resolveCalls.map(\.outcomeID) == ["server"])
+        #expect(model.unknown == [seriesOutcome])
+    }
+
+    @Test func aResolutionNamesTheBindingTheScreenLoadedNeverAFreshCapture() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome]
+        let authority = FakeSyncAuthority()
+        let model = waitingModel(services, authority: authority)
+        await model.load()
+
+        authority.rotate(revision: "rev-2")
+        await model.resolveUnknown(seriesOutcome, .sendAgain)
+
+        #expect(services.resolveCalls.map(\.consentRevision) == ["rev-1"])
+    }
+
+    @Test func aStaleResolutionIsReportedAndTheListIsReread() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome]
+        services.rejectNextResolveAsStale = true
+        let model = waitingModel(services)
+        await model.load()
+
+        await model.resolveUnknown(seriesOutcome, .discard)
+
+        #expect(model.phase == .failed(.outcomeChanged))
+        #expect(model.unknown == [seriesOutcome])
+    }
+
+    @Test func aFailedResolutionIsReportedAndTheOutcomeStaysListedAsNeedingACheck() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome]
+        services.resolveError = SyncTestFailure()
+        let model = waitingModel(services)
+        await model.load()
+
+        await model.resolveUnknown(seriesOutcome, .sendAgain)
+
+        #expect(model.phase == .failed(.resolveFailed))
+        #expect(model.unknown == [seriesOutcome])
+    }
+
+    @Test func anOutcomeThatIsNotListedIsNeverResolved() async {
+        let services = FakeReviewServices()
+        services.unknown = [seriesOutcome]
+        let model = waitingModel(services)
+        await model.load()
+
+        await model.resolveUnknown(serverOutcome, .discard)
+
+        #expect(services.resolveCalls.isEmpty)
+    }
+
     // MARK: Send My Library
 
     @Test func sendQueuesExactlyThePreviewedLibraryOnTheLoadedBinding() async {

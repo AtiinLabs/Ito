@@ -497,6 +497,179 @@ struct PluginDeliveryStoreTests {
         #expect(row.pauseReason == .unknownOrigin)
         #expect(try await fixture.completionStore.dueIntents(now: now).isEmpty)
     }
+
+    // MARK: - Cancellation, recovery and retirement
+
+    private func leaseCount(_ fixture: DeliveryFixture) async throws -> Int {
+        try await fixture.database.dbPool.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM pluginDeliveryLease") ?? 0
+        }
+    }
+
+    @Test func cancelledOwnerStillSettlesSoNeitherLeaseNorFlightSurvives() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        try await fixture.enqueueRead(true)
+        let flight = try #require(try await fixture.claim(.sync))
+        let gate = fixture.gate
+        let now = fixture.now
+        let owner = Task { () -> PluginDeliverySettlement in
+            // Returns as soon as the task is cancelled, so settlement runs inside a cancelled task.
+            try? await Task.sleep(nanoseconds: UInt64.max)
+            return try await gate.settle(lease: flight.lease, transport: .definitive, now: now)
+        }
+        owner.cancel()
+        #expect(try await owner.value == .settled(acknowledged: 0, stale: 0))
+        #expect(try await leaseCount(fixture) == 0)
+        let claimed = try await fixture.database.dbPool.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM pluginSyncOutbox WHERE claimToken IS NOT NULL")
+        }
+        #expect(claimed == 0)
+        // No flight is left for Match to wait on: this returns instead of hanging.
+        let handle = try await fixture.beginMatch()
+        #expect(try await gate.drainMatch(handle) == .drained)
+    }
+
+    @Test func cancelledTaskNeverLeavesAClaimBehind() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        try await fixture.enqueueRead(true)
+        let gate = fixture.gate
+        let context = fixture.context
+        let authorization = fixture.authorization
+        let now = fixture.now
+        let claimer = Task { () -> PluginDeliveryClaim? in
+            try? await Task.sleep(nanoseconds: UInt64.max)
+            return try await gate.claimNext(entry: context, expectedScope: context.scope, queue: .sync, now: now,
+                                            authorization: authorization)
+        }
+        claimer.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await claimer.value }
+        #expect(try await leaseCount(fixture) == 0)
+        #expect(try await fixture.claim(.sync) != nil)
+    }
+
+    @Test func cancelledMatchStillReopensItsEntry() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        let handle = try await fixture.beginMatch()
+        #expect(try await fixture.entryMode() == "matching")
+        let gate = fixture.gate
+        let aborting = Task {
+            try? await Task.sleep(nanoseconds: UInt64.max)
+            try await gate.abortMatch(handle)
+        }
+        aborting.cancel()
+        try await aborting.value
+        #expect(try await fixture.entryMode() == "active")
+        #expect(try await fixture.claim(.sync) == nil)
+        _ = try await fixture.beginMatch()
+    }
+
+    @Test func launchRecoveryReopensAMatchThatDiedMidFlight() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        let handle = try await fixture.beginMatch()
+        let context = fixture.context
+        let before: Int64 = try await fixture.database.dbPool.read { db in
+            try #require(try PluginSyncStore.entryRow(context, in: db))["generation"]
+        }
+        let restarted = PluginDeliveryGate(dbPool: fixture.database.dbPool)
+        _ = try await restarted.uncertainLeases(pluginID: "delivery")
+        #expect(try await fixture.entryMode() == "active")
+        let after: Int64 = try await fixture.database.dbPool.read { db in
+            try #require(try PluginSyncStore.entryRow(context, in: db))["generation"]
+        }
+        #expect(after > before)
+        // The dead Match's handle is fenced out, and the entry can match and deliver again.
+        await #expect(throws: PluginDeliveryError.scopeMismatch) { _ = try await restarted.drainMatch(handle) }
+        _ = try await restarted.beginMatch(entry: context, expectedScope: context.scope, authorization: fixture.authorization)
+    }
+
+    @Test func matchAwaitsATransmittedFlightInsteadOfCancellingItAndThenReevaluates() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        try await fixture.enqueueRead(false)
+        let flight = try #require(try await fixture.claim(.sync))
+        let cancellation = DeliveryCancellationLatch()
+        await fixture.gate.registerCancellation(lease: flight.lease) { cancellation.mark() }
+        #expect(fixture.gate.permitsDispatch(lease: flight.lease)) // the request may now be on the wire
+        let handle = try await fixture.beginMatch()
+        #expect(cancellation.count == 0)
+        let gate = fixture.gate
+        let draining = Task { try await gate.drainMatch(handle) }
+        // A definitive settlement releases the lease, so Match is not blocked by an unknown outcome.
+        _ = try await gate.settle(lease: flight.lease, transport: .definitive, now: fixture.now)
+        #expect(try await draining.value == .drained)
+    }
+
+    @Test func abandonedFlightEndsWithoutHangingDrainersAndStaysUncertain() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        try await fixture.enqueueRead(true)
+        let flight = try #require(try await fixture.claim(.sync))
+        await fixture.gate.cancelFlight(flight.lease.token)
+        await fixture.gate.cancelFlight(flight.lease.token)
+        let handle = try await fixture.beginMatch()
+        #expect(try await fixture.gate.drainMatch(handle) == .blockedUnknown)
+        #expect(try await fixture.entryMode() == "blockedUnknown")
+    }
+
+    @Test func personAttestedBarrierReleaseIsScopedAndLeavesEntryLeasesBlocked() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        let scope = fixture.context.scope
+        let barrier = try #require(try await fixture.gate.claimBarrier(pluginID: "delivery", expectedScope: scope))
+        _ = try await fixture.gate.settle(lease: barrier, transport: .unknown, now: fixture.now)
+        #expect(try await fixture.entryMode() == "blockedUnknown")
+        let other = PluginServerScope(serverScopeId: "other", serverIdentity: scope.serverIdentity,
+                                      accountGeneration: scope.accountGeneration, epoch: scope.epoch)
+        await #expect(throws: PluginOriginError.staleBinding) {
+            try await fixture.gate.releaseUncertainBarrier(pluginID: "delivery", expectedScope: other)
+        }
+        #expect(try await fixture.entryMode() == "blockedUnknown")
+        try await fixture.gate.releaseUncertainBarrier(pluginID: "delivery", expectedScope: scope)
+        #expect(try await fixture.entryMode() == "active")
+        try await fixture.gate.releaseUncertainBarrier(pluginID: "delivery", expectedScope: scope)
+        #expect(try await fixture.gate.claimEntry(entry: fixture.context, expectedScope: scope) != nil)
+    }
+
+    @Test func readChapterRetiresItsStuckPageMarkerSoItNeitherWaitsNorBlocksInboundMerge() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        try await fixture.enqueue(.page)
+        let now = fixture.now
+        // An earlier attempt failed, and the chapter was then read locally with no completion queued.
+        try await fixture.database.dbPool.write { db in
+            try db.execute(sql: "UPDATE pluginSyncOutbox SET lastAttemptAt = ?", arguments: [now])
+            try ReadProgressKeyRecord(pluginId: "delivery", canonicalMediaId: "canonical", mediaKind: .manga,
+                                      chapterKey: "one", markedAt: now, provenance: .runtime).save(db)
+        }
+        let context = fixture.context
+        let authorization = fixture.authorization
+        let fence = try await fixture.database.dbPool.read { db in
+            try PluginSyncStore.captureInbound(context: context, authorization: authorization, in: db)
+        }
+        #expect(fence != nil)
+        #expect(try await fixture.gate.dueEntries(queue: .sync, now: now).count == 1)
+        #expect(try await fixture.claim(.sync) == nil)
+        #expect(try await fixture.syncRows().isEmpty)
+    }
+
+    @Test func pausedReadMarkerNeitherBlocksNorSurvivesALaterCompletionForTheChapter() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        try await fixture.enqueueRead(false)
+        try await fixture.database.dbPool.write { db in
+            try db.execute(sql: "UPDATE pluginSyncOutbox SET status = 'paused', pauseReason = 'credentials'")
+        }
+        try await fixture.enqueueCompletion()
+        let completion = try #require(try await fixture.claim(.completion))
+        #expect(completion.completions.first?.unitKey == "one")
+        #expect(try await fixture.syncRows().isEmpty)
+        _ = try await fixture.acknowledge(completion)
+        #expect(try await fixture.baseline(.read) == 1)
+    }
 }
 
 private enum DeliveryTestError: Error { case mustNotApply }

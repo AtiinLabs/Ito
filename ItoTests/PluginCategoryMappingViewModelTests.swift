@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import Ito
 
@@ -161,5 +162,36 @@ struct PluginCategoryMappingViewModelTests {
 
         #expect(f.model.choices.isEmpty)
         #expect(f.model.rows.first?.state == .unmapped(suggestion: nil))
+    }
+
+    @Test func aChoiceThatCannotDiscardTheRestoredMappingStoresNoBoundMapping() async throws {
+        let database = try TestDatabase()
+        defer { database.cleanup() }
+        try await database.dbPool.write { db in
+            try db.execute(sql: """
+                INSERT INTO libraryCategory (id, name, sortOrder, isSystemCategory, createdAt)
+                VALUES ('ito-0', 'Reading', 101, 0, 0), ('ito-1', 'Favorites', 102, 0, 0);
+                CREATE TRIGGER refuse_restored_delete BEFORE DELETE ON pluginCategoryMapping
+                WHEN OLD.serverScopeId IS NULL
+                BEGIN SELECT RAISE(ABORT, 'refused'); END;
+                """)
+            try PluginCategoryMappingStore.restoreMapping(
+                pluginId: syncTestPluginID, remoteCategoryId: "1", remoteName: "Reading", itoCategoryId: "ito-0", in: db
+            )
+        }
+        let store = PluginCategoryMappingStore(dbPool: database.dbPool)
+        let authority = FakeSyncAuthority()
+        let services = FakeReviewServices()
+        services.remote = [PluginRemoteCategory(id: "1", name: "Reading")]
+        let model = PluginCategoryMappingViewModel(pluginID: syncTestPluginID, authority: authority, services: services,
+                                                   mappings: store, localCategories: FakeLocalCategories(names: ["Reading", "Favorites"]))
+        await model.load()
+
+        await model.choose(PluginLocalCategoryChoice(id: "ito-1", name: "Favorites"), for: "1")
+
+        #expect(model.phase == .failed(.updateFailed))
+        let scope = authority.binding.scope.serverScopeId
+        #expect(try await store.boundMappings(pluginId: syncTestPluginID, serverScopeId: scope).isEmpty)
+        #expect(try await store.restoredMappings(pluginId: syncTestPluginID).map(\.itoCategoryId) == ["ito-0"])
     }
 }

@@ -101,6 +101,16 @@ nonisolated final class PluginSyncAuthorizations: PluginSyncAuthorizing, @unchec
         return Self.make(binding, support)
     }
 
+    /// Reads and caches the sync support of each plugin that currently has sync consent, so local-write
+    /// hooks see a warm cache. Call at runtime start and whenever consent changes. A plugin without
+    /// consent or support, or whose read fails, stays cold; local edits are still recorded from the
+    /// durable approval and delivery re-checks support.
+    func warm(pluginIDs: [String]) async {
+        for pluginID in pluginIDs {
+            _ = try? await authorization(pluginID: pluginID)
+        }
+    }
+
     func cachedAuthorization(pluginID: String) -> PluginSyncAuthorization? {
         guard let binding = try? authority.captureBinding(pluginID: pluginID, use: .sync),
               let support = cachedSupport(pluginID: pluginID, binding: binding) else { return nil }

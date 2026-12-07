@@ -140,6 +140,143 @@ struct PluginSyncBackupTests {
     }
 
     @Test(arguments: [BackupRestoreMode.merge, .wipe])
+    func canonicallyEquivalentChapterKeysStayTwoBookmarksThroughExportAndRestore(_ mode: BackupRestoreMode) async throws {
+        let source = try TestDatabase()
+        let target = try TestDatabase()
+        defer { source.cleanup(); target.cleanup() }
+        // Equal under Swift String comparison, distinct bytes: the live table keeps both rows.
+        let precomposed = "caf\u{E9}"
+        let decomposed = "cafe\u{301}"
+        let expected: Set<[UInt8]> = [Array(precomposed.utf8), Array(decomposed.utf8)]
+        @Sendable func storedKeys(_ db: Database) throws -> Set<[UInt8]> {
+            Set(try String.fetchAll(db, sql: "SELECT chapterKey FROM chapterBookmark").map { Array($0.utf8) })
+        }
+        try await source.dbPool.write { db throws in
+            for key in [precomposed, decomposed] {
+                _ = try ChapterBookmarkStore.setLocal(ChapterBookmarkID(media: Self.media, chapterKey: key), bookmarked: true,
+                                                      now: Self.date, in: db)
+            }
+            #expect(try storedKeys(db) == expected)
+        }
+
+        let imported = try await ItoNativeImporter().parse(url: try await Self.export(source))
+
+        #expect(imported.chapterBookmarks.count == 2)
+        if mode == .wipe {
+            try await target.dbPool.write { db throws in
+                _ = try ChapterBookmarkStore.setLocal(ChapterBookmarkID(media: Self.media, chapterKey: "stale"), bookmarked: true,
+                                                      now: Self.date, in: db)
+            }
+        }
+        let choices = Self.backup(bookmarks: imported.chapterBookmarks, components: [.chapterBookmarks])
+        let report = try await ComponentAwareBackupRestoreOperation(dbPool: target.dbPool).restore(choices, mode: mode)
+        #expect(report.outcomes.first { $0.component == .chapterBookmarks }?.inserted == 2)
+        try await target.dbPool.read { db throws in
+            #expect(try storedKeys(db) == expected)
+        }
+    }
+
+    @Test func keysTheLiveStoresAcceptSurviveExportAndRestore() async throws {
+        let source = try TestDatabase()
+        let target = try TestDatabase()
+        defer { source.cleanup(); target.cleanup() }
+        // Format characters a plugin may put in a slug, and keys beyond the old 256-byte limit.
+        let keys = ["a\u{200D}b", "a\u{200C}b", "a\u{00AD}b", "\u{FEFF}a", String(repeating: "k", count: 300),
+                    String(repeating: "x", count: PluginSyncBackupPayload.maximumFieldBytes)]
+        let media = MediaIdentity(pluginId: "p", canonicalMediaId: "se\u{200D}ries", mediaKind: .manga)
+        try await source.dbPool.write { db throws in
+            try LibraryCategory(id: "local", name: "Reading", sortOrder: 1).insert(db)
+            for key in keys {
+                _ = try ChapterBookmarkStore.setLocal(ChapterBookmarkID(media: media, chapterKey: key), bookmarked: true,
+                                                      now: Self.date, in: db)
+                _ = try PluginCategoryMappingStore.setMapping(
+                    pluginId: "p", serverScopeId: "installation-only", remoteCategoryId: key, remoteName: "Remote",
+                    itoCategoryId: "local", in: db
+                )
+            }
+        }
+        let url = try await Self.export(source)
+        let imported = try await ItoNativeImporter().parse(url: url)
+        #expect(Set(imported.chapterBookmarks.map(\.chapterKey)) == Set(keys))
+        #expect(imported.chapterBookmarks.allSatisfy { $0.canonicalMediaId == "se\u{200D}ries" })
+        #expect(Set(imported.pluginCategoryMappings.map(\.remoteCategoryId)) == Set(keys))
+
+        try await target.dbPool.write { db throws in try LibraryCategory(id: "correct", name: "Reading", sortOrder: 1).insert(db) }
+        let choices = Self.backup(bookmarks: imported.chapterBookmarks, mappings: imported.pluginCategoryMappings,
+                                  components: [.chapterBookmarks, .pluginSyncConfiguration])
+        _ = try await ComponentAwareBackupRestoreOperation(dbPool: target.dbPool).restore(choices, mode: .merge)
+        try await target.dbPool.read { db throws in
+            #expect(Set(try ChapterBookmarkStore.bookmarkedChapterKeys(for: media, in: db)) == Set(keys))
+            #expect(Set(try PluginCategoryMappingStore.restoredMappings(pluginId: "p", in: db).map(\.remoteCategoryId)) == Set(keys))
+        }
+    }
+
+    @Test func aRowBeyondTheAllocationBoundIsLeftOutWithoutFailingTheBackup() async throws {
+        let source = try TestDatabase()
+        defer { source.cleanup() }
+        let tooLong = String(repeating: "y", count: PluginSyncBackupPayload.maximumFieldBytes + 1)
+        try await source.dbPool.write { db throws in
+            try LibraryCategory(id: "local", name: "Reading", sortOrder: 1).insert(db)
+            for key in ["ok", tooLong] {
+                _ = try ChapterBookmarkStore.setLocal(ChapterBookmarkID(media: Self.media, chapterKey: key), bookmarked: true,
+                                                      now: Self.date, in: db)
+                _ = try PluginCategoryMappingStore.setMapping(
+                    pluginId: "p", serverScopeId: "installation-only", remoteCategoryId: key, remoteName: "Remote",
+                    itoCategoryId: "local", in: db
+                )
+            }
+        }
+
+        let imported = try await ItoNativeImporter().parse(url: try await Self.export(source))
+
+        #expect(imported.chapterBookmarks.map(\.chapterKey) == ["ok"])
+        #expect(imported.pluginCategoryMappings.map(\.remoteCategoryId) == ["ok"])
+    }
+
+    @Test func aRestoredMappingBesideABoundOneExportsAsTheBoundRow() async throws {
+        let source = try TestDatabase()
+        defer { source.cleanup() }
+        try await source.dbPool.write { db throws in
+            try LibraryCategory(id: "stale", name: "Stale", sortOrder: 1).insert(db)
+            try LibraryCategory(id: "local", name: "Reading", sortOrder: 2).insert(db)
+            // The restored row is written first, so only the bound-first rule can pick the other one.
+            try PluginCategoryMappingStore.restoreMapping(
+                pluginId: "p", remoteCategoryId: "0", remoteName: "Remote", itoCategoryId: "stale", in: db
+            )
+            _ = try PluginCategoryMappingStore.setMapping(
+                pluginId: "p", serverScopeId: "installation-only", remoteCategoryId: "0", remoteName: "Remote",
+                itoCategoryId: "local", in: db
+            )
+        }
+
+        let imported = try await ItoNativeImporter().parse(url: try await Self.export(source))
+
+        #expect(imported.pluginCategoryMappings == [Self.mapping("0", name: "Reading")])
+    }
+
+    @Test func twoBoundScopesForOneRemoteCategoryExportTheCurrentScopesChoice() async throws {
+        let source = try TestDatabase()
+        defer { source.cleanup() }
+        try await source.dbPool.write { db throws in
+            let scope = try Self.seedConsent(in: db)
+            try LibraryCategory(id: "old", name: "Old", sortOrder: 1).insert(db)
+            try LibraryCategory(id: "local", name: "Reading", sortOrder: 2).insert(db)
+            _ = try PluginCategoryMappingStore.setMapping(
+                pluginId: "p", serverScopeId: "former-server", remoteCategoryId: "0", remoteName: "Remote",
+                itoCategoryId: "old", in: db
+            )
+            _ = try PluginCategoryMappingStore.setMapping(
+                pluginId: "p", serverScopeId: scope.serverScopeId, remoteCategoryId: "0", remoteName: "Remote",
+                itoCategoryId: "local", in: db
+            )
+        }
+
+        let imported = try await ItoNativeImporter().parse(url: try await Self.export(source))
+
+        #expect(imported.pluginCategoryMappings == [Self.mapping("0", name: "Reading")])
+    }
+
+    @Test(arguments: [BackupRestoreMode.merge, .wipe])
     func missingComponentsPreserveChoicesAndApprovalsButExplicitEmptyUsesRestoreMode(_ mode: BackupRestoreMode) async throws {
         let database = try TestDatabase()
         defer { database.cleanup() }

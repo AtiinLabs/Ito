@@ -69,6 +69,9 @@ final class PluginSyncSettingsViewModel: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .loading
+    /// How many deliveries have an unknown outcome and wait for the person in Waiting Changes. A read that
+    /// fails shows none here; the Waiting Changes screen itself reports unreadable state.
+    @Published private(set) var unknownCount = 0
     /// Effective outbound topics: plugin support ∩ stored preference ∩ current approval.
     @Published private(set) var sendOn: Set<PluginSyncSendTopic> = []
     /// Effective inbound topics: plugin support ∩ stored preference ∩ current approval.
@@ -163,6 +166,7 @@ final class PluginSyncSettingsViewModel: ObservableObject {
         } else {
             binding = nil
             accountLabel = nil
+            unknownCount = 0
             phase = .unavailable
         }
     }
@@ -196,6 +200,7 @@ final class PluginSyncSettingsViewModel: ObservableObject {
         let configuration: PluginSyncConfiguration
         let accountLabel: String?
         let summary: PluginSyncSummary?
+        let unknownCount: Int
     }
 
     private func snapshot() async throws -> Snapshot {
@@ -204,7 +209,9 @@ final class PluginSyncSettingsViewModel: ObservableObject {
             supportedOutbound: supportedOutbound, supportedInbound: supportedInbound)
         let label = authority.accountLabel(pluginID: pluginID)
         let summary = try await store.summaries().first { $0.pluginID == pluginID }
-        return Snapshot(binding: binding, configuration: configuration, accountLabel: label, summary: summary)
+        let unknownCount = (try? await services.unknownOutcomes(expected: binding))?.count ?? 0
+        return Snapshot(binding: binding, configuration: configuration, accountLabel: label, summary: summary,
+                        unknownCount: unknownCount)
     }
 
     private func apply(_ snapshot: Snapshot) {
@@ -213,6 +220,7 @@ final class PluginSyncSettingsViewModel: ObservableObject {
         sendOn = Set(sendRows.filter { snapshot.configuration.outbound.contains($0.mask) })
         receiveOn = Set(receiveRows.filter { snapshot.configuration.inbound.contains($0.mask) })
         summary = snapshot.summary
+        unknownCount = snapshot.unknownCount
     }
 
     /// Runs one action, then re-reads authoritative state even on failure so a stale binding is never kept.
@@ -231,6 +239,7 @@ final class PluginSyncSettingsViewModel: ObservableObject {
         guard let refreshed else {
             binding = nil
             accountLabel = nil
+            unknownCount = 0
             phase = .unavailable
             return
         }

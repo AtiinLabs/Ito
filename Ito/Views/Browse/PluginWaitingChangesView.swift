@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Every waiting and paused change of one server, with what it changes and why it waits.
-/// Discarding removes changes from Ito's queue only; it never undoes anything the server accepted.
+/// Every waiting and paused change of one server, with what it changes and why it waits, above them the deliveries
+/// whose outcome Ito cannot know. Discarding removes changes from Ito's queue only; it never undoes anything the
+/// server accepted.
 struct PluginWaitingChangesView: View {
     @StateObject private var model: PluginWaitingChangesViewModel
     @State private var confirmingDiscard = false
@@ -18,7 +19,7 @@ struct PluginWaitingChangesView: View {
                     Text("Server access is off, so no changes are waiting.",
                          comment: "Shown on Waiting Changes when the server connection is off")
                 }
-            case .loading where model.paused.isEmpty && model.waiting.isEmpty:
+            case .loading where model.paused.isEmpty && model.waiting.isEmpty && model.unknown.isEmpty:
                 Section { ProgressView() }
             default:
                 content
@@ -47,6 +48,18 @@ struct PluginWaitingChangesView: View {
     private var content: some View {
         if case .failed(let failure) = model.phase {
             Section { Text(message(for: failure)) }
+        }
+        if !model.unknown.isEmpty {
+            Section {
+                ForEach(model.unknown) { outcome in
+                    PluginUnknownOutcomeRow(
+                        outcome: outcome,
+                        isEnabled: model.canResolveUnknown(outcome),
+                        resolve: { resolution in Task { await model.resolveUnknown(outcome, resolution) } })
+                }
+            } header: {
+                Text("Needs a Check · \(model.unknown.count)", comment: "Section header: deliveries whose result Ito can't know. The number is how many.")
+            }
         }
         if !model.paused.isEmpty {
             Section {
@@ -80,7 +93,7 @@ struct PluginWaitingChangesView: View {
                      comment: "Footer explaining what discarding a queued change does")
             }
         }
-        if model.paused.isEmpty && model.waiting.isEmpty, model.phase == .ready {
+        if model.paused.isEmpty && model.waiting.isEmpty && model.unknown.isEmpty, model.phase == .ready {
             Section {
                 Text("Nothing is waiting to be sent.", comment: "Shown when no sync changes are queued")
             }
@@ -95,6 +108,81 @@ struct PluginWaitingChangesView: View {
             return String(localized: "Couldn't retry the paused changes.", comment: "Shown when retrying paused sync changes failed.")
         case .discardFailed:
             return String(localized: "Couldn't discard the paused changes.", comment: "Shown when discarding paused sync changes failed.")
+        case .resolveFailed:
+            return String(localized: "Ito couldn't finish that. What still needs a check is listed below.",
+                          comment: "Shown when releasing a delivery whose result is unknown did not finish. The list below is refreshed")
+        case .outcomeChanged:
+            return String(localized: "The server or the list changed, so Ito didn't act on that. Review the list and try again.",
+                          comment: "Shown when the server or the item changed after Waiting Changes loaded and the person's choice was not applied")
+        }
+    }
+}
+
+/// One delivery whose outcome Ito can't know. The person checks the server first; Ito never claims the earlier
+/// request was undone. Titles are library data; the sentences around them come from structured facts.
+private struct PluginUnknownOutcomeRow: View {
+    let outcome: PluginSyncUnknownOutcome
+    let isEnabled: Bool
+    let resolve: (PluginSyncUnknownResolution) -> Void
+    @State private var confirmingDiscard = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title = outcome.title {
+                Text(verbatim: title).font(.headline)
+                Text("\(outcome.waitingCount) waiting",
+                     comment: "Needs a Check row: how many changes for this series are waiting. The placeholder is a number, which needs plural forms.")
+                    .font(.footnote).foregroundColor(.secondary)
+                Text("Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes.",
+                     comment: "Explanation on a Needs a Check row for one series")
+                    .font(.footnote).foregroundColor(.secondary)
+                Button {
+                    resolve(.sendAgain)
+                } label: {
+                    Text("Send Again", comment: "Button that keeps this series' waiting changes and sends them again")
+                        .frame(minHeight: 44, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                .disabled(!isEnabled)
+                Button(role: .destructive) {
+                    confirmingDiscard = true
+                } label: {
+                    Text("Discard Waiting Changes", comment: "Destructive button that drops this series' waiting changes")
+                        .frame(minHeight: 44, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                .disabled(!isEnabled)
+            } else {
+                Text("A server action", comment: "Needs a Check row title for an action on the whole server rather than one series")
+                    .font(.headline)
+                Text("Ito can't tell whether the server finished an action it asked for. Sync for this server waits until you've checked the server.",
+                     comment: "Explanation on the Needs a Check row for a server-wide action whose result is unknown")
+                    .font(.footnote).foregroundColor(.secondary)
+                Button {
+                    resolve(.discard)
+                } label: {
+                    Text("I've Checked the Server", comment: "Button that lets sync continue after the person checked the server")
+                        .frame(minHeight: 44, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                .disabled(!isEnabled)
+            }
+        }
+        .padding(.vertical, 4)
+        .confirmationDialog(
+            Text("Discard \(outcome.waitingCount) waiting changes?",
+                 comment: "Confirmation title. The number is how many of this series' waiting changes will be discarded."),
+            isPresented: $confirmingDiscard, titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                resolve(.discard)
+            } label: {
+                Text("Discard Waiting Changes", comment: "Destructive button that drops this series' waiting changes")
+            }
+            Button(String(localized: "Cancel", comment: "Dismisses the discard confirmation"), role: .cancel) {}
+        } message: {
+            Text("They won't be sent. Ito doesn't change anything on the server, and the server keeps whatever it already has.",
+                 comment: "Confirmation detail for discarding a series' waiting changes after an unknown delivery")
         }
     }
 }

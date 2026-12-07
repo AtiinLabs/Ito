@@ -222,6 +222,8 @@ struct SourceView: View {
                     || showsListingUnavailable
                     || showsFilterUnavailable
                     || viewModel.showArchivedPluginDeleteConfirmation
+                    || showsServerAccess
+                    || showsSyncSettings
             )
     }
 

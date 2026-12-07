@@ -358,4 +358,39 @@ extension PluginSyncService: PluginSyncReviewServicing {
         }
         return categories.map { PluginRemoteCategory(id: $0.id, name: $0.name) }
     }
+
+    // MARK: - Unknown outcomes
+
+    func unknownOutcomes(expected: PluginOriginBinding) async throws -> [PluginSyncUnknownOutcome] {
+        try authority.checkBinding(expected)
+        let pluginID = expected.pluginID
+        let leases = try await gate.unknownLeases(pluginID: pluginID, expectedScope: expected.scope)
+        return try await dbPool.read { db in
+            var series: [PluginSyncUnknownOutcome] = []
+            var serverWide: [PluginSyncUnknownOutcome] = []
+            for lease in leases {
+                guard let entry = lease.entry else {
+                    serverWide.append(PluginSyncUnknownOutcome(id: lease.token, title: nil, waitingCount: 0))
+                    continue
+                }
+                let mediaKind = PluginSyncMerge.mediaKind(entry.mediaKind)
+                let canonical = lease.canonicalMediaID
+                    ?? MediaIdentity(pluginId: pluginID, itemId: entry.mediaKey, mediaKind: mediaKind).canonicalMediaId
+                let media = MediaIdentity(pluginId: pluginID, canonicalMediaId: canonical, mediaKind: mediaKind)
+                let title = try PluginSyncLocalState.item(media: media, in: db)?.title ?? entry.mediaKey
+                series.append(PluginSyncUnknownOutcome(id: lease.token, title: title, waitingCount: lease.waitingCount))
+            }
+            series.sort { ($0.title ?? "").localizedStandardCompare($1.title ?? "") == .orderedAscending }
+            return series + serverWide
+        }
+    }
+
+    func resolveUnknown(expected: PluginOriginBinding, outcomeID: String,
+                        resolution: PluginSyncUnknownResolution) async throws {
+        try authority.checkBinding(expected)
+        // The person checked the server. Nothing here claims the earlier request was undone.
+        try await gate.resolveUnknownLease(pluginID: expected.pluginID, expectedScope: expected.scope,
+                                           token: outcomeID, keepWaiting: resolution == .sendAgain)
+        wake()
+    }
 }

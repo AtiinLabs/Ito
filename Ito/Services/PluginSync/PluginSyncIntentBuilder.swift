@@ -4,11 +4,14 @@ import ito_runner
 
 /// The single transactional hook every local mutation path uses. It records a local revision for
 /// every bound entry (even with sync off, so inbound fences see the edit) and enqueues the outbound
-/// marker only when the topic is effectively approved for the current server/account. The caller
-/// invokes `didCommit()` after its transaction to wake delivery; nothing here backfills history.
+/// marker only when the topic is approved for the current server/account. While the plugin's support
+/// has not been read yet (a cold cache) the marker is still recorded from the durable approval alone;
+/// delivery re-checks support before anything is sent, so nothing is lost and nothing is sent
+/// unsupported. The caller invokes `didCommit()` after its transaction to wake delivery; nothing here
+/// backfills history.
 nonisolated final class PluginSyncIntentBuilder: Sendable {
     /// Live, synchronous snapshot of the captured binding plus the plugin's advertised support, or nil
-    /// when the plugin has no current consent or no known support.
+    /// when the plugin has no current consent or its support has not been read yet.
     typealias Authorization = @Sendable (String) -> PluginSyncAuthorization?
     private let authorization: Authorization
     private let wake: @Sendable () -> Void
@@ -50,7 +53,7 @@ nonisolated final class PluginSyncIntentBuilder: Sendable {
         }
         return try PluginSyncStore.enqueue(
             context: context, topic: topic, unitKey: unitKey, requestedRead: requestedRead,
-            readOrigin: readOrigin, now: now, authorization: authorization(media.pluginId), in: db
+            readOrigin: readOrigin, now: now, authorization: authorization(media.pluginId), supportUnverified: true, in: db
         )
     }
 }

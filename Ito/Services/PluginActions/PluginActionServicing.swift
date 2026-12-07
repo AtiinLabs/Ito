@@ -10,6 +10,8 @@ import ito_runner
     /// Fences first, then cancels and drains presentations/transports. Never claims server rollback.
     func retire(pluginID: String) async
     func cancelAll() async
-    /// Only explicit terminal server evidence tied to this lease may reopen unknown work.
-    func reconcileUnknown(lease: PluginDeliveryLease, terminalEvidence: PluginTransportSettlement) async throws
+    /// Person-attested release of the server-wide barrier an asynchronous (`Started`) or unconfirmed action left
+    /// uncertain, after the person checked the server. It does not say the request finished and never undoes it.
+    /// Throws `PluginActionFailure.scopeChanged` when the server or account changed; no-op without a barrier.
+    func acknowledgeUnknownOutcome(pluginID: String) async throws
 }
