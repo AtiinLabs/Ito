@@ -29,6 +29,8 @@ struct SourceView: View {
     @State private var showsServerAccess = false
     @State private var showsSyncSettings = false
     @State private var showsManagement = false
+    /// Read again whenever consent, the server or the account may have changed; the menu never reads it live.
+    @State private var platformOffers = PluginPlatformOffers.none
 
     init(viewModel: SourceViewModel, viewFactory: AppViewFactory) {
         self._viewModel = StateObject(wrappedValue: viewModel)
@@ -65,38 +67,35 @@ struct SourceView: View {
                                 Label("Source settings", systemImage: "gear")
                             }
                         }
-                        if let platformViews = viewFactory.platformViews {
-                            let offers = platformViews.offers(pluginID: viewModel.plugin.id)
-                            if offers.any {
-                                Divider()
-                                Button {
-                                    showsServerAccess = true
-                                } label: {
-                                    Label(
-                                        String(localized: "Server Access", comment: "Source menu item that reviews or changes the source's server connection."),
-                                        systemImage: "server.rack"
-                                    )
-                                }
+                        if platformOffers.serverAccess {
+                            Divider()
+                            Button {
+                                showsServerAccess = true
+                            } label: {
+                                Label(
+                                    String(localized: "Server Access", comment: "Source menu item that reviews or changes the source's server connection."),
+                                    systemImage: "server.rack"
+                                )
                             }
-                            if offers.pages {
-                                Button {
-                                    showsManagement = true
-                                } label: {
-                                    Label(
-                                        String(localized: "Manage Server", comment: "Source menu item that opens the source's server management pages."),
-                                        systemImage: "slider.horizontal.3"
-                                    )
-                                }
+                        }
+                        if platformOffers.pages {
+                            Button {
+                                showsManagement = true
+                            } label: {
+                                Label(
+                                    String(localized: "Manage Server", comment: "Source menu item that opens the source's server management pages."),
+                                    systemImage: "slider.horizontal.3"
+                                )
                             }
-                            if offers.sync {
-                                Button {
-                                    showsSyncSettings = true
-                                } label: {
-                                    Label(
-                                        String(localized: "Sync Settings", comment: "Source menu item that opens what Ito syncs with the source's server."),
-                                        systemImage: "arrow.triangle.2.circlepath"
-                                    )
-                                }
+                        }
+                        if platformOffers.sync {
+                            Button {
+                                showsSyncSettings = true
+                            } label: {
+                                Label(
+                                    String(localized: "Sync Settings", comment: "Source menu item that opens what Ito syncs with the source's server."),
+                                    systemImage: "arrow.triangle.2.circlepath"
+                                )
                             }
                         }
                         if !viewModel.hasActiveSearch {
@@ -115,7 +114,10 @@ struct SourceView: View {
                 }
             }
             .sheet(isPresented: $viewModel.showSettings, onDismiss: {
-                Task { await viewModel.reloadAfterSettingsChange() }
+                Task {
+                    await viewModel.reloadAfterSettingsChange()
+                    refreshPlatformOffers()
+                }
             }) {
                 if let destination = viewModel.settingsDestination {
                     viewFactory.makePluginSettingsView(destination: destination)
@@ -138,6 +140,7 @@ struct SourceView: View {
                 let searchNeededSignIn = viewModel.searchFailureNeedsLogin
                 Task {
                     await viewModel.retry()
+                    refreshPlatformOffers()
                     if searchNeededSignIn {
                         viewModel.performSearch(query: viewModel.searchQuery)
                     }
@@ -150,7 +153,7 @@ struct SourceView: View {
             .sheet(item: $webPage) { page in
                 SourceHomeWebView(page: page)
             }
-            .sheet(isPresented: $showsServerAccess) {
+            .sheet(isPresented: $showsServerAccess, onDismiss: refreshPlatformOffers) {
                 if let platformViews = viewFactory.platformViews {
                     platformViews.consentSheet(pluginID: viewModel.plugin.id) { showsServerAccess = false }
                 }
@@ -202,7 +205,9 @@ struct SourceView: View {
             }
             .task {
                 await viewModel.loadIfNeeded()
+                refreshPlatformOffers()
             }
+            .onChange(of: showsManagement) { _ in refreshPlatformOffers() }
             .paneLifecycle(
                 owner: viewModel,
                 onAppear: {},
@@ -413,6 +418,10 @@ struct SourceView: View {
             EmptyView()
         }
         .hidden()
+    }
+
+    private func refreshPlatformOffers() {
+        platformOffers = viewFactory.platformViews?.offers(pluginID: viewModel.plugin.id) ?? .none
     }
 
     private var managementNavigation: some View {

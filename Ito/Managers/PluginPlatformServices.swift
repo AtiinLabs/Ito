@@ -200,9 +200,13 @@ final class PluginPlatformServices {
         await actions.cancelAll()
     }
 
-    /// What one plugin offers in the source screen, from its binary features alone.
+    /// What one plugin offers in the source screen: its binary features, plus the user's consent for the
+    /// current server and account where a surface needs it.
     func offers(pluginID: String) -> PluginPlatformOffers {
-        PluginPlatformOffers(features: pluginManager.features(for: pluginID))
+        let authority = siteAuthority
+        return PluginPlatformOffers(features: pluginManager.features(for: pluginID)) { use in
+            (try? authority.captureBinding(pluginID: pluginID, use: use)) != nil
+        }
     }
 
     /// The sync topics the plugin supports for its current server, read from the plugin. Nil without consent
@@ -213,19 +217,22 @@ final class PluginPlatformServices {
     }
 }
 
-/// Which 1.9 surfaces a source offers. Each still needs the user's consent for its server.
+/// Which 1.9 surfaces a source offers. Server Access follows the plugin's features alone; pages and sync also
+/// need the user's consent for the current server and account.
 nonisolated struct PluginPlatformOffers: Equatable, Sendable {
+    let serverAccess: Bool
     let sync: Bool
     let pages: Bool
-    let actions: Bool
 
-    init(features: PluginFeatures) {
-        sync = !features.isDisjoint(with: [.syncPush, .syncPull])
-        pages = features.contains(.pages)
-        actions = features.contains(.actions)
+    init(features: PluginFeatures, isConsented: (OriginUse) -> Bool) {
+        let advertisesSync = !features.isDisjoint(with: [.syncPush, .syncPull])
+        serverAccess = advertisesSync || !features.isDisjoint(with: [.pages, .actions])
+        sync = advertisesSync && isConsented(.sync)
+        pages = features.contains(.pages) && isConsented(.pages)
     }
 
-    var any: Bool { sync || pages || actions }
+    /// A source that offers nothing, as before its features or consent are known.
+    static let none = PluginPlatformOffers(features: []) { _ in false }
 }
 
 /// Read-only server facts for a series, from the sync service.
