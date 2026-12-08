@@ -6855,7 +6855,7 @@
       }
     },
     "Volume %@" : {
-      "comment" : "Review row: the volume number. The placeholder is the number."
+      "comment" : "Review row: the volume number. The placeholder is the number.\nSeries page 'Up next' card: a whole volume the source gave no chapter number for, such as Volume 2."
     },
     "Wait a moment, then download this again." : {
       "comment" : "Series details: detail asking the user to repeat a download that was not queued because an earlier request was still being queued."

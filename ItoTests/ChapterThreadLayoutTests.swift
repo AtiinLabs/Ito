@@ -95,4 +95,9 @@ final class ChapterThreadLayoutTests: XCTestCase {
         XCTAssertEqual(ChapterThreadLayout.numberLabel(for: Anime.Episode(key: "f", title: nil)), "Episode —")
         XCTAssertEqual(ChapterThreadLayout.numberLabel(for: Manga.Chapter(key: "g", title: nil)), "Chapter —")
     }
+
+    func testNumberLabelNamesAWholeVolumeWithoutAChapterNumber() {
+        XCTAssertEqual(ChapterThreadLayout.numberLabel(for: Manga.Chapter(key: "v", volume: 2)), "Volume 2")
+        XCTAssertEqual(ChapterThreadLayout.numberLabel(for: Manga.Chapter(key: "w", volume: 2, chapter: 7)), "Chapter 7")
+    }
 }
