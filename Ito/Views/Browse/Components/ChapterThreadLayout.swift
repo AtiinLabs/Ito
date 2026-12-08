@@ -56,17 +56,26 @@ enum ChapterThreadLayout {
         }
     }
 
-    /// The number a unit is shown by, such as "Chapter 12" or "Episode 3". A unit without a number shows a dash.
+    /// The number a unit is shown by, such as "Chapter 12", "Episode 3", or "Volume 2" for a whole volume the source
+    /// gives no chapter number. A unit without either number shows a dash.
     static func numberLabel<C: ChapterDisplayable>(for chapter: C) -> String {
         let isEpisode = chapter is Anime.Episode
         guard let number = chapter.chapterNumber else {
+            if !isEpisode, let volume = chapter.volumeNumber {
+                let text = Self.text(volume)
+                return String(localized: "Volume \(text)", comment: "Series page 'Up next' card: a whole volume the source gave no chapter number for, such as Volume 2.")
+            }
             return isEpisode
                 ? String(localized: "Episode —", comment: "Series page 'Up next' card: an episode the source gave no number for.")
                 : String(localized: "Chapter —", comment: "Series page 'Up next' card: a chapter the source gave no number for.")
         }
-        let text = number.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(number)) : String(number)
+        let text = Self.text(number)
         return isEpisode
             ? String(localized: "Episode \(text)", comment: "Series page 'Up next' card: an episode number, such as Episode 3.")
             : String(localized: "Chapter \(text)", comment: "Series page 'Up next' card: a chapter number, such as Chapter 12.")
+    }
+
+    private static func text(_ number: Float) -> String {
+        number.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(number)) : String(number)
     }
 }

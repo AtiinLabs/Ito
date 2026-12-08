@@ -4096,7 +4096,8 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 /* History: volume and chapter title */
 "Vol. %@ · %@" = "Vol. %1$@ · %2$@";
 
-/* Review row: the volume number. The placeholder is the number. */
+/* Review row: the volume number. The placeholder is the number.
+Series page 'Up next' card: a whole volume the source gave no chapter number for, such as Volume 2. */
 "Volume %@" = "Volume %@";
 
 /* Series details: detail asking the user to repeat a download that was not queued because an earlier request was still being queued. */
