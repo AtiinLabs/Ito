@@ -102,6 +102,14 @@ struct PluginCallErrorTests {
         ))
     }
 
+    @Test func anEnvelopeViolationNeverExposesTheExportOrRule() {
+        let error = PluginCallError(.envelopeContractViolation(export: "run_action_v1", reason: .unsupported))
+
+        #expect(error == PluginCallError(.catalogContractViolation(
+            function: "get_manga_list", violation: .init(.duplicateKey)
+        )))
+    }
+
     @Test func aPluginReportedContractViolationIsAnIncompatibilityWhateverItsReason() {
         let error = PluginCallError(.pluginFailed(
             function: "get_manga_list", reason: "duplicate.key", category: .contractViolation
@@ -162,6 +170,15 @@ struct PluginCallErrorTests {
         ))
         // Not `.crashed`: a timed-out call must never make screens retire the runner.
         #expect(net.kind != .crashed && webview.kind != .crashed)
+    }
+
+    @Test func anOperationTimeoutWarnsThatTheRemoteOutcomeIsUnknown() {
+        let error = PluginCallError(.exportTimedOut(function: "run_action_v1"))
+
+        #expect(error == PluginCallError(
+            kind: .host,
+            message: "The source took too long to respond. It may have changed the server. Check its status before trying again."
+        ))
     }
 
     @Test func errorsThatDidNotComeFromTheRunnerPassThrough() {

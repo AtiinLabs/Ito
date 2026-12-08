@@ -273,6 +273,8 @@ extension UpdateManager: LibraryUpdateServing {
 struct LibraryExportArtifact {
     let document: BackupDocument
     let defaultFilename: String
+    /// Chapter bookmarks and category mappings the backup left out because their keys are too long.
+    var omittedPluginSyncRows = 0
 }
 
 @MainActor
@@ -285,7 +287,8 @@ extension BackupManager: LibraryExportServing {
         let fileURL = try await createBackupFile()
         return LibraryExportArtifact(
             document: BackupDocument(url: fileURL),
-            defaultFilename: fileURL.lastPathComponent
+            defaultFilename: fileURL.lastPathComponent,
+            omittedPluginSyncRows: lastExportReport?.omittedPluginSyncRowCount ?? 0
         )
     }
 }

@@ -227,12 +227,12 @@ struct PluginCookieJarV2Tests {
     // MARK: Sign-in
 
     @MainActor
-    @Test func theSignInKeepsFullMetadataOfTheSitesCookiesOnly() throws {
+    @Test func theSignInKeepsFullMetadataOfTheSitesCookiesOnly() async throws {
         let jar = jar()
         let target = try #require(PluginSignInTarget(pluginID: "a", pluginName: "A", siteURL: "https://www.example.com/"))
         let model = PluginSignInViewModel(target: target, cookieJar: jar, evictRunner: { _ in })
 
-        #expect(model.finish(with: [
+        #expect(await model.finish(with: [
             try cookie("sid", secure: true, httpOnly: true, sameSite: .sameSiteLax),
             try cookie("tracker", domain: ".tracker.test"), try cookie("suffix", domain: ".co.uk")
         ]))

@@ -233,12 +233,14 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
         try restoreSourceMappings(plan, db: db, outcomes: &outcomes)
         try restorePreferences(plan, db: db, outcomes: &outcomes)
         try restoreReadProgress(plan, db: db, outcomes: &outcomes)
+        try restoreChapterBookmarks(plan, db: db, outcomes: &outcomes)
         try restoreTrackerLinks(plan, db: db, outcomes: &outcomes)
         try restoreUpdateBadges(plan, db: db, outcomes: &outcomes)
         try restoreRepositories(plan, db: db, outcomes: &outcomes)
         try restoreImporterAliases(plan, db: db, outcomes: &outcomes)
         try restorePluginIdentity(plan, db: db, outcomes: &outcomes)
         try restorePluginSettings(plan, db: db, outcomes: &outcomes)
+        try restorePluginSyncConfiguration(plan, db: db, outcomes: &outcomes)
         try restoreUnscopedMediaState(plan, db: db, outcomes: &outcomes)
         try restoreSavedThumbnails(plan, db: db, outcomes: &outcomes)
         try restoreDownloadPresets(plan, db: db, outcomes: &outcomes)
@@ -330,6 +332,11 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
             local: local
         )
         try validateAutomaticDownloadRules(backup: backup, represented: represented, library: library)
+        try PluginSyncBackupPayload.validate(
+            bookmarks: backup.chapterBookmarks,
+            configurations: backup.pluginSyncConfigurations,
+            mappings: backup.pluginCategoryMappings
+        )
         try validateCredentialPayloads(backup.legacyStateArchives)
 
         return RestorePlan(
@@ -445,6 +452,10 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
             !backup.downloadPresets.isEmpty
         case .automaticDownloadRules:
             !backup.automaticDownloadRules.isEmpty
+        case .chapterBookmarks:
+            !backup.chapterBookmarks.isEmpty
+        case .pluginSyncConfiguration:
+            !backup.pluginSyncConfigurations.isEmpty || !backup.pluginCategoryMappings.isEmpty
         case .legacyStateArchive:
             !backup.legacyStateArchives.isEmpty
         }
@@ -1001,6 +1012,25 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
         library: LibraryPlan,
         trackerLinks: [TrackerLinkRecord]
     ) throws {
+        if represented.contains(.chapterBookmarks) {
+            // SQLite compares keys byte for byte; Swift strings would merge canonically equivalent chapter keys.
+            var targets = Set<[[UInt8]]>()
+            for row in backup.chapterBookmarks {
+                let identity = remappedIdentity(
+                    pluginId: row.pluginId, canonicalMediaId: row.canonicalMediaId,
+                    mediaKind: row.mediaKind, library: library
+                )
+                let target = [
+                    Array(identity.pluginId.utf8), Array(identity.canonicalMediaId.utf8),
+                    Array(identity.mediaKind.rawValue.utf8), Array(row.chapterKey.utf8)
+                ]
+                guard targets.insert(target).inserted else {
+                    throw rejection(.mediaIdentityCollision(
+                        pluginId: identity.pluginId, canonicalMediaId: identity.canonicalMediaId
+                    ))
+                }
+            }
+        }
         if represented.contains(.readProgressAndResume) {
             try requireUniqueMediaTargets(
                 backup.readProgressKeys.map {
@@ -1993,7 +2023,12 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
         guard plan.represented.contains(.pluginSettings) else {
             return
         }
+        try PluginOriginConsentStore.clearApprovalsForRestore(in: db)
+        var edited = Set<PluginSettingKey>()
         if plan.mode == .wipe {
+            for record in try PluginSettingRecord.fetchAll(db) {
+                edited.insert(PluginSettingKey(pluginId: record.pluginId, key: record.key))
+            }
             outcomes[.pluginSettings]?.replaced += try PluginSettingRecord.deleteAll(db)
         }
         for record in plan.backup.pluginSettings.sorted(by: pluginSettingSort) {
@@ -2001,6 +2036,9 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
                 "pluginId": record.pluginId,
                 "key": record.key
             ]
+            if try PluginSettingRecord.fetchOne(db, key: key) == nil {
+                edited.insert(PluginSettingKey(pluginId: record.pluginId, key: record.key))
+            }
             try mergeScalarRecord(
                 record,
                 existing: PluginSettingRecord.fetchOne(db, key: key),
@@ -2008,6 +2046,93 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
                 db: db,
                 outcomes: &outcomes
             )
+        }
+        for key in edited.sorted(by: { ($0.pluginId, $0.key) < ($1.pluginId, $1.key) }) {
+            try PluginOriginConsentStore.settingEdited(pluginID: key.pluginId, key: key.key, explicit: true, in: db)
+        }
+    }
+
+    private func restoreChapterBookmarks(
+        _ plan: RestorePlan, db: Database, outcomes: inout [BackupComponent: MutableOutcome]
+    ) throws {
+        guard plan.represented.contains(.chapterBookmarks) else { return }
+        if plan.mode == .wipe {
+            try db.execute(sql: "DELETE FROM chapterBookmark")
+            outcomes[.chapterBookmarks]?.replaced += db.changesCount
+        }
+        for row in plan.backup.chapterBookmarks {
+            let identity = remappedIdentity(
+                pluginId: row.pluginId, canonicalMediaId: row.canonicalMediaId,
+                mediaKind: row.mediaKind, library: plan.library
+            )
+            let exists = try Bool.fetchOne(db, sql: """
+                SELECT EXISTS(SELECT 1 FROM chapterBookmark
+                WHERE pluginId=? AND canonicalMediaId=? AND mediaKind=? AND chapterKey=?)
+                """, arguments: [identity.pluginId, identity.canonicalMediaId, identity.mediaKind.rawValue, row.chapterKey]) == true
+            if exists {
+                outcomes[.chapterBookmarks]?.skipped += 1
+            } else {
+                try db.execute(sql: """
+                    INSERT INTO chapterBookmark(pluginId, canonicalMediaId, mediaKind, chapterKey, createdAt)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [
+                        identity.pluginId, identity.canonicalMediaId, identity.mediaKind.rawValue, row.chapterKey, row.createdAt
+                    ])
+                outcomes[.chapterBookmarks]?.inserted += 1
+            }
+        }
+    }
+
+    private func restorePluginSyncConfiguration(
+        _ plan: RestorePlan, db: Database, outcomes: inout [BackupComponent: MutableOutcome]
+    ) throws {
+        guard plan.represented.contains(.pluginSyncConfiguration) else { return }
+        try PluginOriginConsentStore.clearApprovalsForRestore(in: db)
+        if plan.mode == .wipe {
+            for pluginId in try String.fetchAll(db, sql: "SELECT pluginId FROM pluginSyncConfig") {
+                try PluginSyncStore.discardPending(pluginID: pluginId, outboundTopics: .supported, in: db)
+            }
+            for table in ["pluginSyncConfig", "pluginCategoryMapping"] {
+                try db.execute(sql: "DELETE FROM \(table)")
+                outcomes[.pluginSyncConfiguration]?.replaced += db.changesCount
+            }
+        }
+        for row in plan.backup.pluginSyncConfigurations {
+            let existing = try BackupPluginSyncConfiguration.fetchOne(db, key: row.pluginId)
+            if let existing {
+                if existing == row {
+                    outcomes[.pluginSyncConfiguration]?.skipped += 1
+                } else {
+                    outcomes[.pluginSyncConfiguration]?.preservedLocal += 1
+                }
+            } else {
+                try db.execute(sql: """
+                    INSERT INTO pluginSyncConfig(pluginId, outboundMask, inboundMask, updatedAt) VALUES (?, ?, ?, ?)
+                    """, arguments: [
+                        row.pluginId, PluginSyncOutboundTopics(storedMask: row.outboundMask).rawValue,
+                        PluginSyncInboundTopics(storedMask: row.inboundMask).rawValue, plan.createdAt
+                    ])
+                outcomes[.pluginSyncConfiguration]?.inserted += 1
+            }
+        }
+        let categories = Dictionary(grouping: try LibraryCategory.fetchAll(db).filter { !$0.isSystemCategory }, by: \.name)
+        for row in plan.backup.pluginCategoryMappings {
+            guard let matches = categories[row.localCategoryName], matches.count == 1, let category = matches.first else {
+                outcomes[.pluginSyncConfiguration]?.unresolved += 1
+                continue
+            }
+            let existing = try PluginCategoryMapping.fetchAll(db, sql: """
+                SELECT * FROM pluginCategoryMapping WHERE pluginId=? AND remoteCategoryId=?
+                """, arguments: [row.pluginId, row.remoteCategoryId])
+            guard existing.isEmpty else {
+                outcomes[.pluginSyncConfiguration]?.preservedLocal += 1
+                continue
+            }
+            try PluginCategoryMappingStore.restoreMapping(
+                pluginId: row.pluginId, remoteCategoryId: row.remoteCategoryId,
+                remoteName: row.remoteName, itoCategoryId: category.id, in: db
+            )
+            outcomes[.pluginSyncConfiguration]?.inserted += 1
         }
     }
 

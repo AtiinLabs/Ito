@@ -119,7 +119,7 @@ final class PluginManagerSearchExecutor: SearchPluginExecuting {
                 id: plugin.id,
                 name: plugin.info.name,
                 kinds: Set(plugin.info.supportedKinds),
-                siteURL: plugin.info.url
+                siteURL: pluginManager.resolvedLinkBaseURL(for: plugin.id)
             )
         }
     }
@@ -151,7 +151,17 @@ final class PluginManagerSearchExecutor: SearchPluginExecuting {
         )
 
         if let link {
-            return try await open(link, plugin: plugin, kind: kind, runner: runner, context: context, operation: operation)
+            let originAuthority = pluginManager.siteAuthority
+            let binding: PluginOriginBinding?
+            if pluginManager.features(for: plugin.id).contains(.userOrigin) {
+                guard let originAuthority, let url = URL(string: link.url),
+                      let captured = try? originAuthority.captureBinding(pluginID: plugin.id, use: .linkHandling),
+                      originAuthority.allowsServerURL(url, binding: captured, allowQuery: true) else { return [] }
+                binding = captured
+            } else { binding = nil }
+            let result = try await open(link, plugin: plugin, kind: kind, runner: runner, context: context, operation: operation)
+            if let binding { try originAuthority?.checkBinding(binding) }
+            return result
         }
 
         let searchContext = context.networkContext(operation)

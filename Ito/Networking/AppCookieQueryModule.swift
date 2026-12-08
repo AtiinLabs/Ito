@@ -12,7 +12,7 @@ nonisolated final class AppCookieQueryModule: CookieQueryModule, @unchecked Send
     }
 
     private let pluginID: String
-    private let declaredSites: Set<String>
+    private let declaredSites: PluginSiteScope
     private let cookieJar: PluginCookieJar
     private let contexts: PluginNetworkContexts
     private let trustIsCurrent: @Sendable () -> Bool
@@ -21,12 +21,12 @@ nonisolated final class AppCookieQueryModule: CookieQueryModule, @unchecked Send
     private var invocations: Set<Invocation> = []
 
     /// - Parameters:
-    ///   - websiteURL: the manifest's website; its https origin is the only partition.
+    ///   - declaredSites: live HTTPS partitions resolved by the host's site authority.
     ///   - synchronize: brings WebKit-side cookies into the jar before it is read. The app passes
     ///     `SourceWebsiteContexts.synchronizeCookies(for:)`; with no web view in use it has nothing to do.
     init(
         pluginID: String,
-        websiteURL: String?,
+        declaredSites: PluginSiteScope,
         cookieJar: PluginCookieJar,
         contexts: PluginNetworkContexts,
         trustIsCurrent: @escaping @Sendable () -> Bool,
@@ -35,7 +35,7 @@ nonisolated final class AppCookieQueryModule: CookieQueryModule, @unchecked Send
         }
     ) {
         self.pluginID = pluginID
-        self.declaredSites = AppNetModule.siteOrigins(declaredBy: websiteURL)
+        self.declaredSites = declaredSites
         self.cookieJar = cookieJar
         self.contexts = contexts
         self.trustIsCurrent = trustIsCurrent

@@ -91,15 +91,20 @@ struct DurableStateSchemaTests {
             "backupRestoreJournal": .init(columns: ["operationId", "status", "reportPayload", "updatedAt"], primaryKey: ["operationId"], nullable: []),
             "firstRunSetup": .init(columns: ["id", "completedAt"], primaryKey: ["id"], nullable: []),
             "pluginImageCacheEpoch": .init(columns: ["id", "epoch"], primaryKey: ["id"], nullable: []),
-            "pluginCompletionScope": .init(columns: ["pluginId", "epoch"], primaryKey: ["pluginId"], nullable: []),
+            "pluginCompletionScope": .init(
+                columns: ["pluginId", "epoch", "serverScopeId", "serverIdentity", "accountGeneration"],
+                primaryKey: ["pluginId"], nullable: ["serverScopeId", "serverIdentity", "accountGeneration"]
+            ),
             "pluginCompletionOutbox": .init(
                 columns: [
                     "id", "pluginId", "canonicalMediaId", "mediaKey", "unitKey", "kind",
                     "originatingEpoch", "revision", "status", "pauseReason", "attemptCount",
-                    "createdAt", "nextAttemptAt", "lastAttemptAt", "lastErrorCategory"
+                    "createdAt", "nextAttemptAt", "lastAttemptAt", "lastErrorCategory",
+                    "serverScopeId", "intentSequence", "claimToken", "retireAfterSettlement"
                 ],
                 primaryKey: ["id"],
-                nullable: ["originatingEpoch", "pauseReason", "lastAttemptAt", "lastErrorCategory"]
+                nullable: ["originatingEpoch", "pauseReason", "lastAttemptAt", "lastErrorCategory",
+                           "serverScopeId", "intentSequence", "claimToken"]
             ),
             "downloadedChapter": .init(
                 columns: [
@@ -216,7 +221,43 @@ struct DurableStateSchemaTests {
                 columns: ["pluginId", "mediaKind", "canonicalMediaId", "selection", "updatedAt"],
                 primaryKey: ["pluginId", "mediaKind", "canonicalMediaId"],
                 nullable: []
-            )
+            ),
+            "chapterBookmark": .init(columns: ["pluginId", "canonicalMediaId", "mediaKind", "chapterKey", "createdAt"],
+                primaryKey: ["pluginId", "canonicalMediaId", "mediaKind", "chapterKey"], nullable: []),
+            "pluginSyncConfig": .init(columns: ["pluginId", "outboundMask", "inboundMask", "updatedAt"],
+                primaryKey: ["pluginId"], nullable: []),
+            "pluginCategoryMapping": .init(
+                columns: ["id", "pluginId", "serverScopeId", "remoteCategoryId", "remoteName", "itoCategoryId"],
+                primaryKey: ["id"], nullable: ["serverScopeId"]),
+            "pluginDeliveryEntry": .init(
+                columns: ["pluginId", "serverScopeId", "mediaKind", "mediaKey", "nextSequence", "generation",
+                          "localRevision", "mode", "snapshotToken"],
+                primaryKey: ["pluginId", "serverScopeId", "mediaKind", "mediaKey"], nullable: ["snapshotToken"]),
+            "pluginDeliveryLease": .init(
+                columns: ["pluginId", "serverScopeId", "resourceKey", "token", "owner", "epoch", "entryGeneration",
+                          "state", "instanceId", "mediaKind", "mediaKey"],
+                primaryKey: ["pluginId", "serverScopeId", "resourceKey"], nullable: ["mediaKind", "mediaKey"]),
+            "pluginSyncOutbox": .init(
+                columns: ["id", "pluginId", "serverScopeId", "canonicalMediaId", "mediaKind", "mediaKey", "topic",
+                          "unitKey", "originatingEpoch", "intentSequence", "revision", "requestedRead", "readOrigin",
+                          "status", "pauseReason", "attemptCount", "createdAt", "nextAttemptAt", "lastAttemptAt",
+                          "lastErrorCategory", "claimToken", "retireAfterSettlement"],
+                primaryKey: ["id"], nullable: ["requestedRead", "readOrigin", "pauseReason", "lastAttemptAt",
+                                              "lastErrorCategory", "claimToken"]),
+            "pluginSyncBaseline": .init(
+                columns: ["pluginId", "serverScopeId", "mediaKind", "mediaKey", "unitKey", "field", "value",
+                          "acknowledgedSequence", "observedAt"],
+                primaryKey: ["pluginId", "serverScopeId", "mediaKind", "mediaKey", "unitKey", "field"], nullable: []),
+            "pluginSyncTombstone": .init(columns: ["pluginId", "serverScopeId", "mediaKind", "mediaKey", "removedAt"],
+                primaryKey: ["pluginId", "serverScopeId", "mediaKind", "mediaKey"], nullable: []),
+            "pluginSyncCursor": .init(columns: ["pluginId", "serverScopeId", "cursorKey", "watermark", "updatedAt"],
+                primaryKey: ["pluginId", "serverScopeId", "cursorKey"], nullable: []),
+            "pluginSyncEntryBinding": .init(
+                columns: ["pluginId", "serverScopeId", "mediaKind", "mediaKey", "unitKey", "canonicalMediaId", "boundAt"],
+                primaryKey: ["pluginId", "serverScopeId", "mediaKind", "mediaKey", "unitKey"], nullable: []),
+            "pluginOriginConsent": .init(columns: ["pluginId", "serverScopeId", "serverIdentity", "accountGeneration", "usesMask", "insecureAcknowledged", "revision", "approvedOutboundMask", "approvedInboundMask"], primaryKey: ["pluginId"], nullable: []),
+            "pluginOriginDeclaration": .init(columns: ["pluginId", "baseKind", "settingId", "defaultURL", "accountSettingIds", "accountControlPolicy", "lastConsentedIdentity"], primaryKey: ["pluginId"], nullable: ["settingId", "lastConsentedIdentity"]),
+            "pluginOriginCleanup": .init(columns: ["pluginId", "serverScopeId", "serverIdentity", "accountGeneration", "epoch", "clearCookies"], primaryKey: ["pluginId", "serverScopeId"], nullable: ["serverIdentity"])
         ]
         let preexistingTables: Set<String> = [
             "libraryCategory", "libraryItem", "itemCategoryLink", "readingHistory", "themeCache",

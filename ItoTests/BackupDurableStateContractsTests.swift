@@ -183,18 +183,27 @@ struct BackupDurableStateContractsTests {
                     reason: "unresolved",
                     createdAt: date
                 )
+            ],
+            chapterBookmarks: [
+                BackupChapterBookmark(
+                    pluginId: "plugin",
+                    canonicalMediaId: "media",
+                    mediaKind: .manga,
+                    chapterKey: "chapter",
+                    createdAt: date
+                )
+            ],
+            pluginSyncConfigurations: [
+                BackupPluginSyncConfiguration(pluginId: "plugin", outboundMask: 1, inboundMask: 0)
             ]
         )
 
+        // These components exist only as explicit capability rows, never inferred from older row-level data.
+        let neverInferred: Set<BackupComponent> = [.savedLibraryThumbnails, .downloadPresets, .automaticDownloadRules]
         #expect(backup.representedPreferenceKeys == ["row-level-key", "z-key"])
-        #expect(backup.representedComponents == BackupComponent.allCases.filter {
-            $0 != .savedLibraryThumbnails && $0 != .downloadPresets && $0 != .automaticDownloadRules
-        })
+        #expect(backup.representedComponents == BackupComponent.allCases.filter { !neverInferred.contains($0) })
         for component in BackupComponent.allCases {
-            let expected: BackupRepresentation = component == .savedLibraryThumbnails || component == .downloadPresets
-                || component == .automaticDownloadRules
-                ? .unrepresented
-                : .representedNonempty
+            let expected: BackupRepresentation = neverInferred.contains(component) ? .unrepresented : .representedNonempty
             #expect(backup.representation(of: component) == expected)
         }
     }

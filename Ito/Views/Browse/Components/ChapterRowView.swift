@@ -1,7 +1,7 @@
 import SwiftUI
 import ito_runner
 
-public struct ChapterRowView<C: ChapterDisplayable>: View {
+public struct ChapterRowView<C: ChapterDisplayable, MenuContent: View>: View {
     let chapter: C
     let isRead: Bool
     let onTap: () -> Void
@@ -15,12 +15,14 @@ public struct ChapterRowView<C: ChapterDisplayable>: View {
     let thread: ChapterThreadStep?
     /// The language that tells this upload apart from a duplicate of its chapter. Nil when nothing needs telling apart.
     let uploadLanguage: String?
+    /// Whether this chapter is bookmarked on this device.
+    let isBookmarked: Bool
+    /// The menu beside the row and its context menu, built by the caller so it can carry the chapter's download actions. Nil draws neither.
+    let menu: MenuContent?
+    /// Selection mode: nil outside it, otherwise whether this row is selected. A selecting row has no menu, so a tap only selects.
+    let selection: Bool?
 
     @State private var isPressed = false
-
-    public init(chapter: C, isRead: Bool, marksText: Bool = false, onTap: @escaping () -> Void) {
-        self.init(chapter: chapter, isRead: isRead, marksText: marksText, downloadState: nil, onTap: onTap)
-    }
 
     init(
         chapter: C,
@@ -30,6 +32,9 @@ public struct ChapterRowView<C: ChapterDisplayable>: View {
         isSavedOnly: Bool = false,
         thread: ChapterThreadStep? = nil,
         uploadLanguage: String? = nil,
+        isBookmarked: Bool = false,
+        menu: MenuContent?,
+        selection: Bool? = nil,
         onTap: @escaping () -> Void
     ) {
         self.chapter = chapter
@@ -39,40 +44,62 @@ public struct ChapterRowView<C: ChapterDisplayable>: View {
         self.isSavedOnly = isSavedOnly
         self.thread = thread
         self.uploadLanguage = uploadLanguage
+        self.isBookmarked = isBookmarked
+        self.menu = menu
+        self.selection = selection
         self.onTap = onTap
     }
 
     public var body: some View {
-        Button(action: onTap) {
-            HStack(alignment: .center, spacing: 12) {
-                if let thread {
-                    ChapterThreadMark(step: thread)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    chapterTitle
-                    chapterSubtitle
-                    if isSavedOnly {
-                        Text(
-                            "Saved only · not in current list",
-                            comment: "Caption on a chapter row: this saved copy is not in the source's current chapter list, but it can still be read from this device."
-                        )
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 0) {
+            Button(action: onTap) {
+                HStack(alignment: .center, spacing: 12) {
+                    if let selection {
+                        Image(systemName: selection ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(selection ? Color.accentColor : Color.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    if let thread {
+                        ChapterThreadMark(step: thread)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        chapterTitle
+                        chapterSubtitle
+                        if isSavedOnly {
+                            Text(
+                                "Saved only · not in current list",
+                                comment: "Caption on a chapter row: this saved copy is not in the source's current chapter list, but it can still be read from this device."
+                            )
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if isBookmarked {
+                        Image(systemName: "bookmark.fill")
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text("Bookmarked", comment: "VoiceOver label for the bookmark mark on a chapter row that is bookmarked on this device."))
+                    }
+                    trailingIcon
+                    if let downloadState {
+                        ChapterDownloadIndicator(state: downloadState)
                     }
                 }
-                Spacer()
-                trailingIcon
-                if let downloadState {
-                    ChapterDownloadIndicator(state: downloadState)
-                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .background(isPressed ? Color(.systemFill) : Color.clear)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .background(isPressed ? Color(.systemFill) : Color.clear)
-            .contentShape(Rectangle())
+            .buttonStyle(PressRecordingButtonStyle(isPressed: $isPressed))
+            .disabled(chapter.isPaywalled && selection == nil)
+            .accessibilityValue(accessibilityValue)
+            .accessibilityAddTraits(selection == true ? .isSelected : [])
+            if let menu, selection == nil {
+                ChapterRowActionsMenu(menu: menu)
+                    .padding(.trailing, 8)
+            }
         }
-        .buttonStyle(PressRecordingButtonStyle(isPressed: $isPressed))
-        .disabled(chapter.isPaywalled)
-        .accessibilityValue(accessibilityValue)
+        .modifier(ChapterRowContextMenu(menu: selection == nil ? menu : nil))
     }
 
     /// The row's spoken value: its thread role first, then the download state where there is one.
@@ -162,6 +189,42 @@ public struct ChapterRowView<C: ChapterDisplayable>: View {
              Image(systemName: "play.circle.fill")
                         .font(.title3)
                         .foregroundStyle(Color.accentColor)
+        }
+    }
+}
+
+extension ChapterRowView where MenuContent == EmptyView {
+    public init(chapter: C, isRead: Bool, marksText: Bool = false, onTap: @escaping () -> Void) {
+        self.init(chapter: chapter, isRead: isRead, marksText: marksText, downloadState: nil, menu: nil, onTap: onTap)
+    }
+}
+
+/// The per-chapter actions button: a 44-point target beside the row's tap target, so the two never nest.
+private struct ChapterRowActionsMenu<MenuContent: View>: View {
+    let menu: MenuContent
+
+    var body: some View {
+        Menu {
+            menu
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Chapter actions", comment: "VoiceOver label for the button that opens actions for one chapter on a series' chapter list."))
+    }
+}
+
+/// Attaches the row's menu as its context menu only when there is one.
+private struct ChapterRowContextMenu<MenuContent: View>: ViewModifier {
+    let menu: MenuContent?
+
+    func body(content: Content) -> some View {
+        if let menu {
+            content.contextMenu { menu }
+        } else {
+            content
         }
     }
 }

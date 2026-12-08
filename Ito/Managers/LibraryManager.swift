@@ -106,6 +106,9 @@ public class LibraryManager: ObservableObject {
     private var publicationOrder = LibraryPublicationOrder()
     /// Told when removed series take their new-chapter badges with them.
     private weak var updateManager: UpdateManager?
+    private var syncIntents: PluginSyncIntentBuilder?
+
+    func configureSync(intents: PluginSyncIntentBuilder) { syncIntents = intents }
 
     public convenience init(dbPool: DatabasePool) {
         self.init(
@@ -286,30 +289,13 @@ public class LibraryManager: ObservableObject {
 
     private func removeItemsDurably(_ select: @escaping @Sendable (Database) throws -> [LibraryItem]) async throws {
         let publicationClock = publicationClock
+        let syncIntents = syncIntents
         let (publication, removedMedia) = try await dbPool.write { db in
             var removedMedia: [MediaIdentity] = []
             for existing in try select(db) {
-                try existing.delete(db)
+                try Self.deleteLibraryRecords(existing, in: db)
                 let media = existing.mediaIdentity
-                try UpdateBadgeRecord
-                    .filter(Column("pluginId") == media.pluginId)
-                    .filter(Column("canonicalMediaId") == media.canonicalMediaId)
-                    .filter(Column("mediaKind") == media.mediaKind.rawValue)
-                    .deleteAll(db)
-                try LibrarySnapshotStateRecord
-                    .filter(Column("pluginId") == media.pluginId)
-                    .filter(Column("canonicalMediaId") == media.canonicalMediaId)
-                    .filter(Column("mediaKind") == media.mediaKind.rawValue)
-                    .deleteAll(db)
-                // A remembered scanlator choice is for a series in the Library.
-                try SeriesEditionPreferenceRecord
-                    .filter(Column("pluginId") == media.pluginId)
-                    .filter(Column("canonicalMediaId") == media.canonicalMediaId)
-                    .filter(Column("mediaKind") == media.mediaKind.rawValue)
-                    .deleteAll(db)
-                // So is its automatic rule: released with its owners in this transaction. A running attempt ends
-                // through the commit's job check and the download center's absence cancel.
-                try OfflineChapterStore.removeSubscription(for: media, in: db)
+                try syncIntents?.record(media: media, topic: .library, now: Date(), in: db)
                 removedMedia.append(media)
             }
             let publication = try Self.makePublication(
@@ -320,7 +306,34 @@ public class LibraryManager: ObservableObject {
             return (publication, removedMedia)
         }
         apply(publication)
+        syncIntents?.didCommit()
         updateManager?.forgetBadges(for: removedMedia)
+    }
+
+    /// Deletes a saved series and everything keyed to it being in the Library. Shared by the user's removal and
+    /// the confirmed Match-server-state removal, which must not enqueue anything.
+    nonisolated static func deleteLibraryRecords(_ existing: LibraryItem, in db: Database) throws {
+        try existing.delete(db)
+        let media = existing.mediaIdentity
+        try UpdateBadgeRecord
+            .filter(Column("pluginId") == media.pluginId)
+            .filter(Column("canonicalMediaId") == media.canonicalMediaId)
+            .filter(Column("mediaKind") == media.mediaKind.rawValue)
+            .deleteAll(db)
+        try LibrarySnapshotStateRecord
+            .filter(Column("pluginId") == media.pluginId)
+            .filter(Column("canonicalMediaId") == media.canonicalMediaId)
+            .filter(Column("mediaKind") == media.mediaKind.rawValue)
+            .deleteAll(db)
+        // A remembered scanlator choice is for a series in the Library.
+        try SeriesEditionPreferenceRecord
+            .filter(Column("pluginId") == media.pluginId)
+            .filter(Column("canonicalMediaId") == media.canonicalMediaId)
+            .filter(Column("mediaKind") == media.mediaKind.rawValue)
+            .deleteAll(db)
+        // So is its automatic rule: released with its owners in this transaction. A running attempt ends
+        // through the commit's job check and the download center's absence cancel.
+        try OfflineChapterStore.removeSubscription(for: media, in: db)
     }
 
     // MARK: - Saved Details Snapshot
@@ -481,6 +494,7 @@ public class LibraryManager: ObservableObject {
             mediaKind: media.mediaKind
         )
         let publicationClock = publicationClock
+        let syncIntents = syncIntents
         let mutation = try await dbPool.write { db in
             var occupants: [String: LibraryItem] = [:]
             for id in candidateIDs {
@@ -514,6 +528,7 @@ public class LibraryManager: ObservableObject {
                         categoryId: uncategorized.id
                     ).insert(db)
                 }
+                try syncIntents?.record(media: media, topic: .library, now: Date(), in: db)
             }
             let publication = try Self.makePublication(
                 db,
@@ -523,6 +538,7 @@ public class LibraryManager: ObservableObject {
             return (publication, storedItem.id)
         }
         apply(mutation.0)
+        syncIntents?.didCommit()
         return mutation.1
     }
 
@@ -598,12 +614,18 @@ public class LibraryManager: ObservableObject {
 
     public func renameCategory(id: String, to name: String) async throws {
         let publicationClock = publicationClock
+        let syncIntents = syncIntents
         let publication = try await dbPool.write { db in
             guard var category = try LibraryCategory.fetchOne(db, key: id) else {
                 throw LibraryCategory.recordNotFound(key: ["id": id])
             }
             category.name = name
             try category.update(db)
+            for link in try ItemCategoryLink.filter(Column("categoryId") == id).fetchAll(db) {
+                if let item = try LibraryItem.fetchOne(db, key: link.itemId) {
+                    try syncIntents?.record(media: item.mediaIdentity, topic: .categories, now: Date(), in: db)
+                }
+            }
             return try Self.makePublication(
                 db,
                 clock: publicationClock,
@@ -611,10 +633,12 @@ public class LibraryManager: ObservableObject {
             )
         }
         apply(publication)
+        syncIntents?.didCommit()
     }
 
     func deleteCategoryDurably(id: String) async throws {
         let publicationClock = publicationClock
+        let syncIntents = syncIntents
         let publication = try await dbPool.write { db in
             guard let category = try LibraryCategory.fetchOne(db, key: id),
                   !category.isSystemCategory else {
@@ -624,6 +648,7 @@ public class LibraryManager: ObservableObject {
                     changedLibrary: false
                 )
             }
+            let affected = try ItemCategoryLink.filter(Column("categoryId") == id).fetchAll(db)
             try category.delete(db)
 
             if let systemID = try LibraryCategory
@@ -638,6 +663,11 @@ public class LibraryManager: ObservableObject {
                     try ItemCategoryLink(itemId: item.id, categoryId: systemID).insert(db)
                 }
             }
+            for link in affected {
+                if let item = try LibraryItem.fetchOne(db, key: link.itemId) {
+                    try syncIntents?.record(media: item.mediaIdentity, topic: .categories, now: Date(), in: db)
+                }
+            }
             return try Self.makePublication(
                 db,
                 clock: publicationClock,
@@ -645,10 +675,12 @@ public class LibraryManager: ObservableObject {
             )
         }
         apply(publication)
+        syncIntents?.didCommit()
     }
 
     func toggleCategoryDurably(forItemID itemID: String, categoryID: String) async throws {
         let publicationClock = publicationClock
+        let syncIntents = syncIntents
         let publication = try await dbPool.write { db in
             let systemCategory = try LibraryCategory
                 .filter(Column("isSystemCategory") == true)
@@ -674,6 +706,9 @@ public class LibraryManager: ObservableObject {
                     try uncategorizedLink.delete(db)
                 }
             }
+            if let item = try LibraryItem.fetchOne(db, key: itemID) {
+                try syncIntents?.record(media: item.mediaIdentity, topic: .categories, now: Date(), in: db)
+            }
             return try Self.makePublication(
                 db,
                 clock: publicationClock,
@@ -681,6 +716,7 @@ public class LibraryManager: ObservableObject {
             )
         }
         apply(publication)
+        syncIntents?.didCommit()
     }
 
     func reorderCategoriesDurably(userCategoryIDs: [String]) async throws {
@@ -712,6 +748,7 @@ public class LibraryManager: ObservableObject {
 
     func createCategoryAndAssignDurably(name: String, itemID: String) async throws -> String {
         let publicationClock = publicationClock
+        let syncIntents = syncIntents
         let result = try await dbPool.write { db in
             let maxOrder = try Int.fetchOne(
                 db,
@@ -729,6 +766,9 @@ public class LibraryManager: ObservableObject {
                ) {
                 try uncategorizedLink.delete(db)
             }
+            if let item = try LibraryItem.fetchOne(db, key: itemID) {
+                try syncIntents?.record(media: item.mediaIdentity, topic: .categories, now: Date(), in: db)
+            }
             let publication = try Self.makePublication(
                 db,
                 clock: publicationClock,
@@ -737,6 +777,7 @@ public class LibraryManager: ObservableObject {
             return (category.id, publication)
         }
         apply(result.1)
+        syncIntents?.didCommit()
         return result.0
     }
 

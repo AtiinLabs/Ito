@@ -900,7 +900,9 @@ struct AutomaticDownloadRulesBackupTests {
     @Test func b10_v28KeepsEveryCapabilityRowAndItsCheckListMatchesTheEnum() throws {
         let queue = try DatabaseQueue()
         try AppDatabase.makeMigrator().migrate(queue, upTo: "v27")
-        let older = BackupComponent.allCases.filter { $0 != .automaticDownloadRules }
+        // The v27 constraint predates every component introduced by v28 and later.
+        let introducedAfterV27: Set<BackupComponent> = [.automaticDownloadRules, .chapterBookmarks, .pluginSyncConfiguration]
+        let older = BackupComponent.allCases.filter { !introducedAfterV27.contains($0) }
         var before: [String: String] = [:]
         try queue.write { db in
             for (index, component) in older.enumerated() {

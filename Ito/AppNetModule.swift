@@ -72,9 +72,8 @@ actor AppNetModule: NetModule {
     private let contexts: PluginNetworkContexts?
     private let admitContext: @Sendable (NetworkOperationContext) throws -> Void
     private let sleep: @Sendable (TimeInterval) async throws -> Void
-    /// Origins (`https://host[:port]`) of this source's declared site partitions, from the installed plugin's own
-    /// manifest, never from a request or a guest header. Empty means no redirect stays "within site".
-    private let declaredSites: Set<String>
+    /// Live HTTPS partitions from host authority, never from a guest request or header.
+    private let declaredSites: PluginSiteScope
     /// This plugin's host queues, shared with its other transports. Only v3 calls go through it.
     private let scheduler: HostRequestScheduler
 
@@ -86,7 +85,7 @@ actor AppNetModule: NetModule {
     /// meanwhile gets the challenge response as is: concurrent requests never stack challenge pages for the user.
     private var hostsSolvingChallenge: Set<String> = []
 
-    init(pluginID: String, cookieJar: PluginCookieJar, trust: PluginTrustStore, contexts: PluginNetworkContexts? = nil, declaredSites: Set<String> = [], scheduler: HostRequestScheduler? = nil, cloudflare: CloudflareManager?) {
+    init(pluginID: String, cookieJar: PluginCookieJar, trust: PluginTrustStore, contexts: PluginNetworkContexts? = nil, declaredSites: PluginSiteScope = [], scheduler: HostRequestScheduler? = nil, cloudflare: CloudflareManager?) {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 60
@@ -114,7 +113,7 @@ actor AppNetModule: NetModule {
         contexts: PluginNetworkContexts? = nil,
         admitContext: @escaping @Sendable (NetworkOperationContext) throws -> Void = { _ in },
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = AppNetModule.taskSleep,
-        declaredSites: Set<String> = [],
+        declaredSites: PluginSiteScope = [],
         scheduler: HostRequestScheduler? = nil
     ) {
         self.sessions = PluginSessionPool(configuration: Self.uncached(configuration), trust: trust)
@@ -176,6 +175,7 @@ actor AppNetModule: NetModule {
                 try authority?.check()
             }
         }
+        guard declaredSites.transportReady else { throw HostNetworkPolicyOutcome.sourceAuthorizationFailure }
         let cookieGeneration = cookieJar.captureWriteGeneration()
 
         var urlRequest = URLRequest(url: url)
@@ -219,11 +219,15 @@ actor AppNetModule: NetModule {
         let cookieJar = self.cookieJar
         let pluginID = self.pluginID
         let admitContext = self.admitContext
+        let declaredSites = self.declaredSites
         let redirects = AppNetCookieRedirects(
             originalHost: url.host,
             explicitCookies: explicitCookies,
-            storedCookies: { url in Self.storedCookies(for: url, pluginID: pluginID, in: cookieJar) },
+            storedCookies: { url in
+                declaredSites.transportReady ? Self.storedCookies(for: url, pluginID: pluginID, in: cookieJar) : []
+            },
             keep: { response in
+                guard declaredSites.transportReady else { return }
                 Self.keepSetCookies(of: response, pluginID: pluginID, in: cookieJar, generation: cookieGeneration)
             },
             pluginID: pluginID,
@@ -315,6 +319,7 @@ actor AppNetModule: NetModule {
 
                 try Task.checkCancellation()
                 try authority?.check()
+                guard declaredSites.transportReady else { throw HostNetworkPolicyOutcome.sourceAuthorizationFailure }
                 let storedCookies = bypassResult.jarReconciled
                     ? bypassResult.cookies.filter { $0.name == "cf_clearance" }
                     : bypassResult.cookies
@@ -495,7 +500,7 @@ nonisolated private struct FetchOutcome {
 nonisolated struct AppNetRedirectPolicy: Sendable {
     let mode: RedirectModeV3
     let maximumHops: Int
-    let sites: Set<String>
+    let sites: PluginSiteScope
 }
 
 /// Thrown inside the transport when a redirect was refused by the call's redirect policy.
@@ -548,7 +553,7 @@ extension AppNetModule: ProfiledNetModule {
 
     /// The call's constraints with its place in the scheduler. Nil when the request is refused.
     private func profiledCall(for request: NetRequestV3) -> ProfiledCall? {
-        guard Self.rejection(of: request, declaredSites: declaredSites) == nil else { return nil }
+        guard Self.rejection(of: request, declaredSites: declaredSites.origins) == nil else { return nil }
         let policy = request.policy
         let pacing = policy.pacing.map {
             HostPacingPolicy(
@@ -566,7 +571,7 @@ extension AppNetModule: ProfiledNetModule {
     /// Policy refusals, cancellation and system path refusals stay native terminal errors; the wrapper carries
     /// actual usage to the bridge without turning that authority into an ignorable guest response.
     func fetch(request: NetRequestV3, context: NetworkOperationContext) async throws -> NetResponseV3 {
-        if let rejection = Self.rejection(of: request, declaredSites: declaredSites) { return .failed(rejection) }
+        if let rejection = Self.rejection(of: request, declaredSites: declaredSites.origins) { return .failed(rejection) }
         guard let call = profiledCall(for: request) else { return .failed(.invalidRequest) }
         return try await run(request, call: call, ticket: nil, context: context)
     }
@@ -583,7 +588,7 @@ extension AppNetModule: ProfiledNetModule {
         var calls: [ProfiledCall?] = []
         var tickets: [HostTicket?] = []
         for request in requests {
-            rejections.append(Self.rejection(of: request, declaredSites: declaredSites))
+            rejections.append(Self.rejection(of: request, declaredSites: declaredSites.origins))
             let call = profiledCall(for: request)
             calls.append(call)
             tickets.append(call.flatMap { call in URL(string: request.request.url).flatMap { call.pacer.enqueue(for: $0) } })

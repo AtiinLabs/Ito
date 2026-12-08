@@ -382,6 +382,16 @@ struct PluginCompletionOutcomeMappingTests {
             expected: "paused(sourceError,sourceError)"
         ),
         .init(
+            name: "envelopeViolation",
+            error: ItoError.envelopeContractViolation(export: "sync_push_v1", reason: .unsupported),
+            expected: "paused(incompatible,incompatible)"
+        ),
+        .init(
+            name: "exportTimeout",
+            error: ItoError.exportTimedOut(function: "sync_push_v1"),
+            expected: "paused(sourceError,sourceError)"
+        ),
+        .init(
             name: "netWatchdogTimeout",
             error: ItoError.hostCallTimedOut(.net),
             expected: "paused(sourceError,sourceError)"

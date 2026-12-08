@@ -22,6 +22,7 @@ struct AppViewFactory {
     private let settingsDiagnostics: (any PluginSettingsDiagnosing)?
     private let signIn: PluginSignInSheets
     private let pluginTrust: PluginTrustStore?
+    let platform: PluginPlatformServices?
     let categoryHistoryViewFactory: CategoryHistoryViewFactory
     let trackingViewFactory: TrackingViewFactory
     let mediaDetailViewFactory: MediaDetailViewFactory?
@@ -64,6 +65,7 @@ struct AppViewFactory {
         settingsDiagnostics: (any PluginSettingsDiagnosing)? = nil,
         pluginCookies: PluginCookieJar? = nil,
         pluginTrust: PluginTrustStore? = nil,
+        platform: PluginPlatformServices? = nil,
         downloadsOverview: (any DownloadsOverviewServing)? = nil,
         downloadsThumbnails: any DownloadsThumbnailServing = UnavailableDownloadsThumbnails(),
         downloadPresets: DownloadPresetStore? = nil,
@@ -91,10 +93,12 @@ struct AppViewFactory {
         let signIn = PluginSignInSheets(
             pluginCookies: pluginCookies,
             installedPlugin: { pluginManager.installedPlugins[$0] },
+            siteAuthority: platform?.siteAuthority,
             evictRunner: { runnerProvider.evictSourceRunner(for: $0) }
         )
         self.signIn = signIn
         self.pluginTrust = pluginTrust
+        self.platform = platform
         self.downloadsOverview = downloadsOverview
         self.downloadsThumbnails = downloadsThumbnails
         self.downloadPresets = downloadPresets

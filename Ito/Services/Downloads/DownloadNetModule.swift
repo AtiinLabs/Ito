@@ -293,8 +293,8 @@ nonisolated struct DownloadWebviewModule: WebviewModule {
 
 extension PluginRunnerHostModules {
     /// The modules of one download attempt: the bulk transport with Cloudflare refused, and a web view
-    /// that refuses. Both report to the attempt's recorder. `declaredSites` are the source's site origins
-    /// (`AppNetModule.siteOrigins(declaredBy:)`) a v3 `followWithinSite` redirect may reach; empty refuses all.
+    /// that refuses. Both report to the attempt's recorder. `declaredSites` is the live authority for HTTPS
+    /// `followWithinSite` redirects; consent revocation closes it even for existing runners.
     @MainActor
     static func download(
         pluginID: String,
@@ -303,7 +303,7 @@ extension PluginRunnerHostModules {
         gate: any DownloadAdmissionGate,
         recorder: DownloadPolicyRecorder,
         userAgent: WebKitUserAgent,
-        declaredSites: Set<String> = [],
+        declaredSites: PluginSiteScope = [],
         scheduler: HostRequestScheduler? = nil
     ) -> PluginRunnerHostModules {
         let transport = AppNetModule(

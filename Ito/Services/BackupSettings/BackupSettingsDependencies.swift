@@ -12,6 +12,8 @@ struct BackupSettingsManagerSnapshot: Equatable {
 protocol BackupSettingsServing: AnyObject {
     var backupSettingsSnapshot: BackupSettingsManagerSnapshot { get }
     var backupSettingsSnapshotPublisher: AnyPublisher<BackupSettingsManagerSnapshot, Never> { get }
+    /// What the export `createBackupFile()` just returned left out; read right after it returns.
+    var lastExportReport: BackupExportReport? { get }
 
     func createBackupFile() async throws -> URL
     func analyzeMerge(from url: URL) async throws -> [MergeConflict]
@@ -100,6 +102,7 @@ private enum BackupSettingsDependencyUnavailableError: LocalizedError {
 
 @MainActor
 private final class UnavailableBackupSettingsService: BackupSettingsServing {
+    let lastExportReport: BackupExportReport? = nil
     let backupSettingsSnapshot = BackupSettingsManagerSnapshot(
         isExporting: false,
         isRestoring: false,

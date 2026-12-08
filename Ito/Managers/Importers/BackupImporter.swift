@@ -151,6 +151,9 @@ nonisolated public struct ImportedBackup: Sendable {
     public let savedLibraryThumbnails: [LibraryCoverThumbnailRecord]
     public let downloadPresets: [DownloadPresetDefinitionRecord]
     public let automaticDownloadRules: [PortableSubscriptionRule]
+    public let chapterBookmarks: [BackupChapterBookmark]
+    public let pluginSyncConfigurations: [BackupPluginSyncConfiguration]
+    public let pluginCategoryMappings: [BackupPluginCategoryMapping]
     public let migrationReport: MigrationReport?
 
     public var formatVersion: Int? { metadata?.formatVersion }
@@ -185,6 +188,9 @@ nonisolated public struct ImportedBackup: Sendable {
         savedLibraryThumbnails: [LibraryCoverThumbnailRecord] = [],
         downloadPresets: [DownloadPresetDefinitionRecord] = [],
         automaticDownloadRules: [PortableSubscriptionRule] = [],
+        chapterBookmarks: [BackupChapterBookmark] = [],
+        pluginSyncConfigurations: [BackupPluginSyncConfiguration] = [],
+        pluginCategoryMappings: [BackupPluginCategoryMapping] = [],
         migrationReport: MigrationReport? = nil
     ) {
         self.metadata = metadata
@@ -216,6 +222,9 @@ nonisolated public struct ImportedBackup: Sendable {
         self.savedLibraryThumbnails = savedLibraryThumbnails
         self.downloadPresets = downloadPresets
         self.automaticDownloadRules = automaticDownloadRules
+        self.chapterBookmarks = chapterBookmarks
+        self.pluginSyncConfigurations = pluginSyncConfigurations
+        self.pluginCategoryMappings = pluginCategoryMappings
         self.migrationReport = migrationReport
     }
 
@@ -335,6 +344,10 @@ nonisolated public struct ImportedBackup: Sendable {
             !downloadPresets.isEmpty
         case .automaticDownloadRules:
             !automaticDownloadRules.isEmpty
+        case .chapterBookmarks:
+            !chapterBookmarks.isEmpty
+        case .pluginSyncConfiguration:
+            !pluginSyncConfigurations.isEmpty || !pluginCategoryMappings.isEmpty
         case .legacyStateArchive:
             !legacyStateArchives.isEmpty
         }

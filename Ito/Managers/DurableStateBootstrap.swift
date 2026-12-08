@@ -126,6 +126,7 @@ public final class DurableStateBootstrap: ObservableObject {
         let restoreRefresher: BackupRestoreRefresher
         let recentSearchDefaults: UserDefaults
         let completionCoordinator: PluginCompletionCoordinator
+        let platform: PluginPlatformServices
         let downloads: DownloadStack?
         /// The command facade of automatic downloads and the foreground scheduler behind it; nil without an offline store.
         let automaticDownloads: AutomaticDownloads?
@@ -343,6 +344,18 @@ public final class DurableStateBootstrap: ObservableObject {
                 webKitUserAgent: webKitUserAgent
             )
         }()
+        let deliveryGate = PluginDeliveryGate(dbPool: dbPool)
+        let siteAuthority = PluginSiteAuthority(
+            settings: pluginSettings,
+            consents: PluginOriginConsentStore(dbPool: dbPool)
+        ) { pluginID, old, replacement in
+            _ = try await deliveryGate.invalidateScope(expected: old, replacement: replacement) { db, scope in
+                _ = try PluginCategoryMappingStore.deleteBound(
+                    pluginId: pluginID, serverScopeId: scope.serverScopeId, in: db
+                )
+            }
+        }
+        plugins.configureSiteAuthority(siteAuthority)
         let library = LibraryManager(dbPool: dbPool)
         let storage = StorageManager(pluginManager: plugins)
         let appearance = AppearanceManager(settingsStore: settings)
@@ -363,11 +376,30 @@ public final class DurableStateBootstrap: ObservableObject {
             if let refusal = plugin.compatibilityRefusal(supported: plugins.supportedABI) { throw refusal }
             return plugin.url
         }
-        let completionCoordinator = PluginCompletionCoordinator(store: completionStore, executor: completionExecutor)
+        let completionCoordinator = PluginCompletionCoordinator(
+            store: completionStore, executor: completionExecutor, gate: deliveryGate
+        )
         progress.configureCompletionDelivery(store: completionStore) { [weak completionCoordinator] in
             completionCoordinator?.wake()
         }
         plugins.configureCompletionDelivery(coordinator: completionCoordinator)
+        let platform = PluginPlatformServices(
+            dbPool: dbPool,
+            gate: deliveryGate,
+            siteAuthority: siteAuthority,
+            pluginSettings: pluginSettings,
+            pluginManager: plugins,
+            library: library,
+            progress: progress,
+            stagingRoot: PluginPlatformServices.defaultStagingRoot(),
+            locatePlugin: { pluginID in
+                guard let plugin = plugins.installedPlugins[pluginID] else { throw URLError(.fileDoesNotExist) }
+                if let refusal = plugin.compatibilityRefusal(supported: plugins.supportedABI) { throw refusal }
+                return plugin.url
+            },
+            onActionReconciled: { [weak completionCoordinator] in completionCoordinator?.wake() }
+        )
+        platform.observeLibraryUpdates(updates.runFinished)
         #if DEBUG
         let usernameDefaults: UserDefaults
         let legacyTokenStore: LegacyTokenStore
@@ -432,7 +464,8 @@ public final class DurableStateBootstrap: ObservableObject {
             trackerManager: tracker,
             updateManager: updates,
             storageManager: storage,
-            appearanceManager: appearance
+            appearanceManager: appearance,
+            siteAuthority: siteAuthority
         )
         let backup = BackupManager(
             dbPool: dbPool,
@@ -552,6 +585,7 @@ public final class DurableStateBootstrap: ObservableObject {
             restoreRefresher: refresher,
             recentSearchDefaults: usernameDefaults,
             completionCoordinator: completionCoordinator,
+            platform: platform,
             downloads: downloads,
             automaticDownloads: automatic?.0,
             subscriptionScheduler: automatic?.1,
@@ -644,6 +678,7 @@ public final class DurableStateBootstrap: ObservableObject {
             recentSearchDefaults: runtime.recentSearchDefaults,
             browsePluginsDirectory: installedPluginsDirectory,
             completionRecovery: runtime.completionCoordinator,
+            platform: runtime.platform,
             downloads: runtime.downloads,
             automaticDownloads: runtime.automaticDownloads,
             connectivity: NetworkPathConnectivity(observer: networkPath),
@@ -652,6 +687,10 @@ public final class DurableStateBootstrap: ObservableObject {
     }
 
     private func clearRuntime() {
+        if let platform = runtime?.platform {
+            platform.activity.set(false)
+            Task { await platform.stopAll() }
+        }
         completionCoordinator?.suspend()
         completionBarrierObservation = nil
         completionCoordinator = nil
@@ -714,13 +753,22 @@ public final class DurableStateBootstrap: ObservableObject {
     ///   finishes under a background grant; any other suspension cancels it at once.
     private func refreshCompletionActivity(finishingInFlightDownload: Bool = false) {
         guard let completionCoordinator else { return }
+        let platform = runtime?.platform
+        // Actions stay admitted in the background (an upload may be finishing); a restore stops them.
+        let admitsActions = state == .ready && !completionRestoreBlocked
+        platform?.activity.set(admitsActions)
+        if !admitsActions, let platform {
+            Task { await platform.actions.cancelAll() }
+        }
         if state == .ready, completionForeground, !completionRestoreBlocked {
             completionCoordinator.start()
+            platform?.syncCoordinator.start()
             downloadCoordinator?.start()
             subscriptionScheduler?.setActive(true)
             runtime?.automaticDownloads?.sweepAttentionNotifications()
         } else {
             completionCoordinator.suspend()
+            platform?.syncCoordinator.suspend()
             subscriptionScheduler?.setActive(false)
             if finishingInFlightDownload {
                 downloadCoordinator?.suspend(allowingInFlightCompletion: backgroundGranting)

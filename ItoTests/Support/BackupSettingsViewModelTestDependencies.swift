@@ -47,6 +47,7 @@ final class BackupSettingsServiceFake: BackupSettingsServing {
 
     private let snapshotSubject: CurrentValueSubject<BackupSettingsManagerSnapshot, Never>
     var exportResponses: [Response<URL>] = []
+    var lastExportReport: BackupExportReport?
     var analysisResponses: [Response<[MergeConflict]>] = []
     var restoreResponses: [Response<BackupRestoreReport>] = []
     var refreshResponses: [Response<Void>] = []

@@ -245,6 +245,17 @@
         }
       }
     },
+    "%@–%@" : {
+      "comment" : "Mark Previous preview: a run of chapter numbers. The first placeholder is the first chapter number and the second is the last, both already formatted.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@–%2$@"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -912,6 +923,9 @@
         }
       }
     },
+    "%lld need a check" : {
+      "comment" : "Caption under the waiting count: how many deliveries have a result Ito can't know and need the person to check the server. The placeholder is a number, which needs plural forms."
+    },
     "%lld new chapters wait for your decision." : {
       "comment" : "Notification body: how many new chapters of a series wait for the person to decide whether to download them. The placeholder is a count.",
       "extractionState" : "stale",
@@ -1105,6 +1119,9 @@
         }
       }
     },
+    "%lld selected" : {
+      "comment" : "Chapter selection bar: how many chapters are selected. The placeholder is a number, which needs plural forms."
+    },
     "%lld selected positions need another edition or will be skipped." : {
       "comment" : "Aggregate unresolved download positions; count needs plural forms. Does not claim source deletion.",
       "localizations" : {
@@ -1150,6 +1167,20 @@
         }
       }
     },
+    "%lld succeeded, %lld failed. Nothing was undone." : {
+      "comment" : "Banner: counts for a partly finished server action. The first placeholder is the number that succeeded and the second the number that failed; both need plural forms.\nSeries details: counts for a partly finished server action. The first placeholder is the number that succeeded and the second the number that failed; both need plural forms.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld succeeded, %2$lld failed. Nothing was undone."
+          }
+        }
+      }
+    },
+    "%lld titles" : {
+      "comment" : "A count of titles. The number is how many."
+    },
     "%lld titles have new updates, including %@" : {
       "localizations" : {
         "en" : {
@@ -1171,6 +1202,9 @@
           }
         }
       }
+    },
+    "%lld waiting" : {
+      "comment" : "Mark Previous preview: how many read-state changes are waiting to be sent to the server. The placeholder is a number, which needs plural forms.\nNeeds a Check row: how many changes for this series are waiting. The placeholder is a number, which needs plural forms."
     },
     "%lld waiting for your decision" : {
       "comment" : "Automatic downloads: how many new chapters of a rule need the person to decide. The placeholder is a count.",
@@ -1220,6 +1254,16 @@
     "%lld%%" : {
       "comment" : "History: percentage of a novel chapter read"
     },
+    "%u succeeded and %u failed. Changes that succeeded stay in place." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$u succeeded and %2$u failed. Changes that succeeded stay in place."
+          }
+        }
+      }
+    },
     "(%lld)" : {
 
     },
@@ -1262,6 +1306,9 @@
     "A series in the backup matches more than one series in your library, so nothing was merged." : {
 
     },
+    "A server action" : {
+      "comment" : "Needs a Check row title for an action on the whole server rather than one series"
+    },
     "A setting in the backup is damaged or from an unsupported version." : {
 
     },
@@ -1277,8 +1324,17 @@
     "About" : {
 
     },
+    "Account" : {
+      "comment" : "Label for the account on the server"
+    },
+    "Account: %@" : {
+      "comment" : "Account line in a transfer header. The placeholder is the account label on the server."
+    },
     "Acknowledge" : {
 
+    },
+    "Acknowledge that this connection isn't encrypted to connect." : {
+      "comment" : "Message when an unencrypted connection was not acknowledged"
     },
     "Acknowledgment Failed" : {
 
@@ -1286,11 +1342,23 @@
     "Action completed successfully." : {
 
     },
+    "Action couldn't be completed" : {
+
+    },
+    "Action not available" : {
+
+    },
+    "Actions" : {
+
+    },
     "Active" : {
       "comment" : "Automatic downloads: status of a rule that is checking for new chapters"
     },
     "Add" : {
 
+    },
+    "Add Bookmark" : {
+      "comment" : "Chapter menu: bookmark this chapter on this device"
     },
     "Add Preset" : {
       "comment" : "Download presets settings: add a custom preset."
@@ -1304,6 +1372,9 @@
     "Add a repository URL to discover and install plugins." : {
 
     },
+    "Add to Ito library" : {
+      "comment" : "Match Server State change: titles added to Ito's library"
+    },
     "Add to Library" : {
       "comment" : "Featured carousel button: adds the shown series to the library."
     },
@@ -1316,8 +1387,17 @@
     "Add to List..." : {
 
     },
+    "Add to server library" : {
+      "comment" : "Preview row: titles that will be added to the server's library"
+    },
     "Added" : {
 
+    },
+    "Adds only." : {
+      "comment" : "Caption under the bookmarks sync topic: bookmarks are added, never removed"
+    },
+    "Adds only; never removes." : {
+      "comment" : "Caption under the receive library topic: incoming changes add entries and never remove them."
     },
     "Adds this series to the list" : {
 
@@ -1327,6 +1407,9 @@
     },
     "Adjacent prefetch is off while Image Preload is off." : {
       "comment" : "Explains effective restriction without changing configured adjacent amount"
+    },
+    "After you approve, copy the complete return address from the browser and paste it below." : {
+
     },
     "All" : {
       "comment" : "Filter chip: show every list\nHistory filter: every kind of media"
@@ -1361,8 +1444,14 @@
     "Already added" : {
 
     },
+    "Already on the server" : {
+      "comment" : "Preview row: titles the server already has"
+    },
     "Already queued" : {
       "comment" : "Upload row: this upload is already queued for download."
+    },
+    "Already read" : {
+      "comment" : "Mark Previous preview: how many earlier chapters are already read and will keep their state"
     },
     "Already saved" : {
       "comment" : "Upload row: this upload is already saved on this device."
@@ -1391,6 +1480,9 @@
     "Anime" : {
       "comment" : "History filter\nHistory: kind of media"
     },
+    "Another action is running" : {
+
+    },
     "Another upload of a chapter you already have." : {
       "comment" : "Automatic downloads review: a new upload of an existing chapter"
     },
@@ -1413,6 +1505,15 @@
     },
     "Apply" : {
 
+    },
+    "Apply Server State to Ito" : {
+      "comment" : "Destructive button that applies the previewed changes"
+    },
+    "Apply Server State…" : {
+      "comment" : "Destructive button that opens the final confirmation"
+    },
+    "Apply server state to Ito?" : {
+      "comment" : "Title of the final confirmation before Ito's state is changed to match the server"
     },
     "Archived" : {
 
@@ -1498,6 +1599,9 @@
     "Automatic reads right to left, since this series does not specify a mode." : {
 
     },
+    "Automatic refresh paused" : {
+
+    },
     "Automatic update checks are skipped on cellular data and personal hotspots. Refreshing the library by hand always checks." : {
 
     },
@@ -1534,6 +1638,9 @@
     "Backup Error" : {
 
     },
+    "Backup Saved Without Some Items" : {
+      "comment" : "Alert title after a backup was saved but some chapter bookmarks or category mappings could not be included."
+    },
     "Backup State" : {
 
     },
@@ -1550,6 +1657,27 @@
     },
     "Best Match" : {
 
+    },
+    "Bookmark" : {
+      "comment" : "Waiting change kind: chapter bookmark"
+    },
+    "Bookmark not saved" : {
+      "comment" : "Series details: a chapter bookmark could not be saved on this device."
+    },
+    "Bookmark states shown may be out of date. Reopen this series to load them again." : {
+      "comment" : "Series details: detail saying bookmark states on screen may be stale and how to reload them."
+    },
+    "Bookmarked" : {
+      "comment" : "VoiceOver label for the bookmark mark on a chapter row that is bookmarked on this device."
+    },
+    "Bookmarks" : {
+      "comment" : "Sync topic: whether chapter bookmarks are sent to the server."
+    },
+    "Bookmarks not loaded" : {
+      "comment" : "Series details: the chapter bookmarks for this series could not be reloaded."
+    },
+    "Bookmarks unavailable" : {
+      "comment" : "Series details: chapter bookmarks cannot be changed in this build."
     },
     "Brightness" : {
 
@@ -1594,7 +1722,7 @@
       "comment" : "Offline storage total is being measured"
     },
     "Cancel" : {
-
+      "comment" : "Button that dismisses the Mark Previous as Read preview without marking anything\nDismisses a confirmation without revoking\nDismisses the confirmation; nothing is written\nDismisses the discard confirmation\nDismisses the transfer without changing anything\nDismisses the transfer without sending"
     },
     "Cancel Action" : {
 
@@ -1614,11 +1742,23 @@
     "Cancelled" : {
       "comment" : "Series status"
     },
+    "Categories" : {
+      "comment" : "Sync topic: whether library categories are sent to the server."
+    },
+    "Category Mapping" : {
+      "comment" : "Row that opens the screen mapping server categories to Ito categories\nTitle of the screen mapping server categories to Ito categories"
+    },
+    "Category change" : {
+      "comment" : "Waiting change kind: categories"
+    },
     "Certificate Fingerprint (SHA-256)" : {
 
     },
     "Change these limits under Downloads, Automatic Downloads." : {
       "comment" : "Rule sheet: where the limits are changed"
+    },
+    "Changes to Ito" : {
+      "comment" : "Section header listing what Match Server State would change in Ito"
     },
     "Chapter %@" : {
       "comment" : "Latest updated chapter number in a source home shelf.\nReview row: the chapter number. The placeholder is the number.\nSeries page 'Up next' card: a chapter number, such as Chapter 12.\nSubtitle naming the currently read chapter"
@@ -1633,6 +1773,12 @@
           }
         }
       }
+    },
+    "Chapter actions" : {
+      "comment" : "VoiceOver label for the button that opens actions for one chapter on a series' chapter list."
+    },
+    "Chapter bookmarks" : {
+      "comment" : "Backup component for saved chapter bookmarks"
     },
     "Chapter locked" : {
 
@@ -1657,11 +1803,20 @@
         }
       }
     },
+    "Chapters that are already read keep their state." : {
+      "comment" : "Mark Previous preview footer: already-read chapters are not changed"
+    },
     "Chapters to Download" : {
       "comment" : "Rule sheet: header of the section where the person chooses which chapters the rule downloads"
     },
+    "Chapters to mark" : {
+      "comment" : "Mark Previous preview: heading of the list of chapter number ranges that will be marked read"
+    },
     "Check AniList Discord Status" : {
 
+    },
+    "Check Status" : {
+      "comment" : "Banner button: reloads the series so the user can see what the server now holds"
     },
     "Check for Updates" : {
 
@@ -1670,6 +1825,15 @@
 
     },
     "Check on Wi-Fi Only" : {
+
+    },
+    "Check the chapter list, then try again." : {
+      "comment" : "Series details: detail asking the user to check read state after Mark Previous as Read stopped partway."
+    },
+    "Check the connection and refresh to see the server's current state." : {
+
+    },
+    "Check your entries" : {
 
     },
     "Check your internet connection or try again later." : {
@@ -1709,6 +1873,9 @@
     "Choose a category." : {
       "comment" : "Message shown in the Settings detail column when no category is selected"
     },
+    "Choose a file from Files after you continue." : {
+
+    },
     "Choose a library status before adding this series to MangaBaka." : {
 
     },
@@ -1726,8 +1893,14 @@
         }
       }
     },
+    "Choose a section." : {
+
+    },
     "Choose a series to see its details." : {
       "comment" : "Message of the Library detail placeholder shown when no series is selected"
+    },
+    "Choose a smaller file or free up storage on this device." : {
+
     },
     "Choose a source, or manage repositories." : {
       "comment" : "Message shown in the Browse detail column when no source or repositories page is selected"
@@ -1735,11 +1908,17 @@
     "Choose a valid score for your scoring format." : {
 
     },
+    "Choose one of the offered options." : {
+
+    },
     "Choose the Ito plugin that matches \"%@\". This mapping will be remembered for future imports." : {
 
     },
+    "Choose where each server category goes in Ito." : {
+      "comment" : "Instruction at the top of Category Mapping"
+    },
     "Clear" : {
-      "comment" : "Button: clear all history entries"
+      "comment" : "Button that clears the chapter selection\nButton: clear all history entries"
     },
     "Clear All History?" : {
 
@@ -1793,7 +1972,7 @@
 
     },
     "Confirm" : {
-
+      "comment" : "Button that confirms a category mapping restored from a backup against this server"
     },
     "Confirm Merge" : {
 
@@ -1801,8 +1980,23 @@
     "Confirm Source?" : {
 
     },
+    "Connect" : {
+      "comment" : "Button that grants the reviewed server connection"
+    },
+    "Connect does not grant the system Local Network permission. iOS asks for that separately." : {
+      "comment" : "Footer explaining that the connection does not grant the system local network permission"
+    },
+    "Connect this source to its server before choosing what to sync." : {
+      "comment" : "Shown in sync settings when the source has no approved server connection or does not support sync."
+    },
+    "Connect to Server" : {
+      "comment" : "Title for connecting a plugin to its server"
+    },
     "Connected" : {
 
+    },
+    "Connecting never turns on saved Sync choices." : {
+      "comment" : "Caption clarifying that connecting does not enable any previously saved Sync topics"
     },
     "Connecting..." : {
 
@@ -1865,6 +2059,9 @@
     "Copy Logs" : {
 
     },
+    "Copy from" : {
+      "comment" : "Caption above the server address Ito's state will be copied from"
+    },
     "Could not install \"%@\": %@" : {
       "localizations" : {
         "en" : {
@@ -1891,6 +2088,15 @@
     "Couldn't Load Saved Item" : {
 
     },
+    "Couldn't change this setting. Ito reloaded the current server state." : {
+      "comment" : "Shown when a sync topic change was rejected or failed."
+    },
+    "Couldn't confirm the server action" : {
+      "comment" : "Banner: the server's result for an action could not be confirmed"
+    },
+    "Couldn't discard the paused changes." : {
+      "comment" : "Shown when discarding paused sync changes failed."
+    },
     "Couldn't load download presets." : {
       "comment" : "Download presets settings: the stored presets cannot be read, so none are shown."
     },
@@ -1907,6 +2113,9 @@
 
     },
     "Couldn't load this chapter" : {
+
+    },
+    "Couldn't load this from the server." : {
 
     },
     "Couldn't load this page" : {
@@ -1936,8 +2145,23 @@
     "Couldn't open the previous chapter." : {
       "comment" : "Reader: the previous chapter, made for the other reader, could not be opened; the current chapter stays"
     },
+    "Couldn't open this section." : {
+
+    },
+    "Couldn't reach the server" : {
+
+    },
     "Couldn't read the saved scanlator choice" : {
       "comment" : "Series details: reading the scanlators remembered for this series failed this time. The choice itself may be fine."
+    },
+    "Couldn't refresh. Showing what loaded earlier." : {
+
+    },
+    "Couldn't retry the paused changes." : {
+      "comment" : "Shown when retrying paused sync changes failed."
+    },
+    "Couldn't save that choice. Ito reloaded the current mapping." : {
+      "comment" : "Shown when a category mapping change failed"
     },
     "Couldn't save the preset. Try again." : {
       "comment" : "Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept."
@@ -1963,6 +2187,9 @@
     "Create Backup" : {
 
     },
+    "Create Ito Category “%@”" : {
+      "comment" : "Choice that creates an Ito category named after the server category. The placeholder is the name."
+    },
     "Create a Personal Access Token in your %@ settings, then paste it here." : {
 
     },
@@ -1971,6 +2198,9 @@
     },
     "Create a list below to organize your library." : {
 
+    },
+    "Create in Ito" : {
+      "comment" : "Button that creates an Ito category named after the server category and maps to it"
     },
     "Credentials or user information are not allowed in image URLs." : {
 
@@ -2112,11 +2342,35 @@
     "Discard" : {
 
     },
+    "Discard %lld Changes" : {
+      "comment" : "Destructive button that discards the paused changes. The number is how many."
+    },
+    "Discard %lld paused changes?" : {
+      "comment" : "Confirmation title. The number is how many paused changes will be discarded."
+    },
+    "Discard %lld waiting changes?" : {
+      "comment" : "Confirmation title. The number is how many of this series' waiting changes will be discarded."
+    },
+    "Discard Changes" : {
+
+    },
     "Discard Paused Progress…" : {
 
     },
+    "Discard Waiting Changes" : {
+      "comment" : "Destructive button that drops this series' waiting changes"
+    },
     "Discard paused progress?" : {
 
+    },
+    "Discard your changes?" : {
+
+    },
+    "Discarding removes a change from Ito's queue only. It doesn't undo anything the server already accepted." : {
+      "comment" : "Footer explaining what discarding a queued change does"
+    },
+    "Discard…" : {
+      "comment" : "Destructive button that opens the confirmation to discard paused changes"
     },
     "Disconnected" : {
 
@@ -2134,10 +2388,19 @@
 
     },
     "Dismiss" : {
-      "comment" : "Accessibility label of the button that closes the notice about downloads that were cancelled when a series was linked to another source.\nReview sheet: decide not to download these chapters"
+      "comment" : "Accessibility label of the button that closes the notice about downloads that were cancelled when a series was linked to another source.\nBanner button that closes the partly finished server action notice\nReview sheet: decide not to download these chapters"
+    },
+    "Doesn't match the allowed steps." : {
+
+    },
+    "Don't Sync" : {
+      "comment" : "Choice that leaves a server category unmapped"
     },
     "Done" : {
-      "comment" : "Review sheet: close"
+      "comment" : "Button that leaves chapter selection mode\nReview sheet: close"
+    },
+    "Done on the server" : {
+      "comment" : "Series details: a server action finished and the server reported it done."
     },
     "Download" : {
       "comment" : "Backfill sheet: queue the ticked chapters\nChapter menu: save this chapter for offline reading"
@@ -2256,6 +2519,9 @@
     "Downloads" : {
       "comment" : "Downloads action error alert title\nDownloads manager title\nEmpty downloaded series title\nLibrary toolbar: open the downloads manager\nStorage settings offline downloads section"
     },
+    "Downloads aren't deleted. Each list opens in full." : {
+      "comment" : "Footer under the Match Server State change list"
+    },
     "Downloads chapters after your last read one that aren't saved or queued yet. Saved and queued chapters don't count." : {
       "comment" : "Download More prompt footer: what counts toward the number."
     },
@@ -2369,6 +2635,9 @@
     "Enter a number from 0 to 100." : {
       "comment" : "Validation for a personal tracker rating"
     },
+    "Enter a number." : {
+
+    },
     "Enter a whole number between %@ and %@." : {
       "localizations" : {
         "en" : {
@@ -2453,6 +2722,12 @@
 
     },
     "Export Library" : {
+
+    },
+    "Export file ready" : {
+
+    },
+    "Export from" : {
 
     },
     "Extension Incompatible" : {
@@ -2547,6 +2822,12 @@
     "File copy error: The plugin could not be imported." : {
 
     },
+    "File too large or not enough space" : {
+
+    },
+    "Files opens when you continue." : {
+
+    },
     "Filter" : {
       "comment" : "History: filter button"
     },
@@ -2579,6 +2860,12 @@
     },
     "Finished" : {
       "comment" : "Series status: complete"
+    },
+    "Finished in your browser? Refresh to check the server's current state." : {
+
+    },
+    "Finishing cleanup for the previous account. Try again shortly." : {
+      "comment" : "Message while cleanup from a previous account is still running"
     },
     "Follow the source's chapter list" : {
       "comment" : "Automatic downloads: the rule takes the chapters the source lists, whichever group made them"
@@ -2630,8 +2917,14 @@
     "Groups" : {
       "comment" : "Rule sheet: section for the scanlation groups the rule follows"
     },
+    "HTTP · not encrypted" : {
+      "comment" : "Connection security status for a plain HTTP server"
+    },
     "HTTPS to HTTP redirect downgrades are prohibited." : {
 
+    },
+    "HTTPS · encrypted" : {
+      "comment" : "Connection security status for an HTTPS server"
     },
     "Has Saved Chapters" : {
       "comment" : "Library filter: series with at least one chapter saved on this device."
@@ -2671,6 +2964,12 @@
     },
     "How would you like to restore?" : {
 
+    },
+    "I understand this connection isn't encrypted" : {
+      "comment" : "Acknowledgment toggle that must be on before connecting over plain HTTP"
+    },
+    "I've Checked the Server" : {
+      "comment" : "Button that lets sync continue after the person checked the server\nButton. The person states they looked at the server themselves after a request whose outcome Ito could not confirm."
     },
     "ID: %@" : {
       "comment" : "Raw source-provided group ID shown when chooser labels collide."
@@ -2741,6 +3040,12 @@
     "Invalid URL" : {
 
     },
+    "It may not be finished yet. Nothing changed on this iPhone." : {
+      "comment" : "Series details: detail saying a started server action is not complete and did not change this device."
+    },
+    "It may or may not have applied. Server actions stay off until you check the status." : {
+      "comment" : "Banner: an unconfirmed server action blocks further server actions until the status is checked"
+    },
     "Item %lld of %lld" : {
       "comment" : "Accessibility value for the featured carousel: which item is shown out of how many.",
       "localizations" : {
@@ -2758,8 +3063,38 @@
     "Items you read or watch\nwill appear here." : {
 
     },
+    "Ito already matches the server." : {
+      "comment" : "Shown when Match Server State would change nothing"
+    },
+    "Ito already reports chapters you finish to this source. It keeps working whatever these switches say." : {
+      "comment" : "Explains that completion reporting is independent of the sync switches"
+    },
+    "Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet. Check them in Sync Settings › Waiting Changes." : {
+      "comment" : "Shown when Match Server State is blocked by changes with an unknown delivery outcome. Tells the person where to check them: the Waiting Changes screen inside Sync Settings"
+    },
     "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new." : {
       "comment" : "Automatic downloads review: why new chapters need a decision"
+    },
+    "Ito can't tell whether an earlier change to this title finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Sync Settings under Waiting Changes." : {
+
+    },
+    "Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything." : {
+      "comment" : "Explains the Needs a Check notice and the button below it."
+    },
+    "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server." : {
+
+    },
+    "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes." : {
+      "comment" : "Explanation on a Needs a Check row for one series"
+    },
+    "Ito can't tell whether the server applied it. Check the server before trying again." : {
+      "comment" : "Series details: detail saying the outcome of an unfinished server action is unknown."
+    },
+    "Ito can't tell whether the server finished an action it asked for. Sync for this server waits until you've checked the server." : {
+      "comment" : "Explanation on the Needs a Check row for a server-wide action whose result is unknown"
+    },
+    "Ito category" : {
+      "comment" : "Stand-in name for a mapped Ito category whose name isn't loaded yet"
     },
     "Ito checks rules when it opens or when you refresh the Library, at most every %lld hours." : {
       "comment" : "Automatic downloads: footer explaining when rules are checked. The placeholder is the number of hours of the update interval.",
@@ -2790,8 +3125,35 @@
     "Ito could not open the device Settings app. Please try again." : {
 
     },
+    "Ito couldn't check this server connection." : {
+      "comment" : "Generic message when the server connection status can't be read"
+    },
+    "Ito couldn't confirm what the server did. It may still be running or may have finished. Check its current state; Ito doesn't roll back or resend anything on its own." : {
+
+    },
+    "Ito couldn't confirm whether the changes were applied. Review your library before trying again." : {
+      "comment" : "Shown when applying the server state failed and its outcome is unknown"
+    },
+    "Ito couldn't confirm your library was queued. The preview shows the current state." : {
+      "comment" : "Shown when Send My Library failed"
+    },
+    "Ito couldn't finish that. What still needs a check is listed below." : {
+      "comment" : "Shown when releasing a delivery whose result is unknown did not finish. The list below is refreshed"
+    },
+    "Ito couldn't prepare the preview." : {
+      "comment" : "Shown when the library preview can't be read"
+    },
     "Ito couldn't read the browser identity that site verification needs. Try again in a moment." : {
       "comment" : "Error: the app could not read WebKit's user agent, so a site's verification cannot finish. Shown where the source's screen reports a failed load."
+    },
+    "Ito couldn't read the server's categories." : {
+      "comment" : "Shown when the server's category list can't be read"
+    },
+    "Ito couldn't read the server's full state, so nothing can be matched." : {
+      "comment" : "Shown when the server state preview can't be read completely"
+    },
+    "Ito couldn't read the waiting changes." : {
+      "comment" : "Shown when the queue of sync changes can't be read"
     },
     "Ito is still preparing your library. Try again in a moment." : {
 
@@ -2805,14 +3167,35 @@
     "Ito marks this entry %@ when you start episode 1." : {
 
     },
+    "Ito needs your permission to reach this server. Open Server Access to continue." : {
+
+    },
+    "Ito never reads the clipboard on its own. The pasted address isn't shown or saved." : {
+
+    },
     "Ito posts a notification only while it is closed, and only when a background Library update finds something that needs your decision. Turn on background updates in Settings under Library. It never notifies about finished downloads." : {
       "comment" : "Automatic downloads screen: when notifications are posted"
+    },
+    "Ito stopped loading more results." : {
+
+    },
+    "Ito stopped loading more results. This list may be incomplete." : {
+
+    },
+    "Ito suggests matching names but never maps or creates a category until you choose. The server's Default category is never mapped." : {
+      "comment" : "Footer explaining mapping is always an explicit choice"
     },
     "Ito syncs progress for series you are watching or reading on MyAnimeList. Automatic sync only moves progress forward and leaves ratings unchanged; you can edit your rating in the tracker sheet. Ito never deletes entries or changes dates, tags or comments." : {
 
     },
     "Ito updates chapter progress for manga and novels you are reading on MangaBaka. Automatic sync leaves ratings unchanged; you can edit your rating in the tracker sheet. Dates and notes are left as they are. Series data from MangaBaka is licensed CC BY-NC-SA 4.0." : {
 
+    },
+    "Ito will be able to" : {
+      "comment" : "Section header listing the capabilities granted by connecting"
+    },
+    "Ito will make the changes listed here so it matches the server." : {
+      "comment" : "Detail of the final confirmation; the listed changes are shown on the screen behind it"
     },
     "Japan" : {
       "comment" : "Country of origin"
@@ -2824,6 +3207,9 @@
 
     },
     "Keep All Local" : {
+
+    },
+    "Keep Editing" : {
 
     },
     "Keep next unread chapters" : {
@@ -2922,10 +3308,16 @@
 
     },
     "Library" : {
-      "comment" : "Backup component name for library entries"
+      "comment" : "Backup component name for library entries\nSync topic: whether library membership is sent to the server."
     },
     "Library Updates" : {
 
+    },
+    "Library and Categories" : {
+      "comment" : "Sync topic: whether the server's library membership and categories are applied to Ito."
+    },
+    "Library change" : {
+      "comment" : "Waiting change kind: library membership"
     },
     "Library item \"%@\" belongs to \"%@\", not \"%@\"." : {
       "localizations" : {
@@ -2997,8 +3389,14 @@
     "Lists not reordered" : {
 
     },
+    "Load More" : {
+
+    },
     "Load Next Page" : {
 
+    },
+    "Load images from this server" : {
+      "comment" : "Capability: load images served by this server"
     },
     "Load more" : {
 
@@ -3069,6 +3467,9 @@
     "Low to High" : {
 
     },
+    "Lower page position" : {
+      "comment" : "Match Server State change: reading positions moved back"
+    },
     "MainTabView requires a prepared runtime" : {
 
     },
@@ -3078,6 +3479,9 @@
     "Manage Lists" : {
 
     },
+    "Manage Server" : {
+      "comment" : "Source menu item that opens the source's server management pages."
+    },
     "Manage plugin repositories" : {
 
     },
@@ -3086,6 +3490,9 @@
     },
     "Manga" : {
       "comment" : "History filter\nHistory: kind of media\nManga format"
+    },
+    "Manga only. Moves forward only." : {
+      "comment" : "Caption under the page progress sync topic"
     },
     "Manga, Anime, and Novels" : {
 
@@ -3107,6 +3514,45 @@
     },
     "MangaBaka returned an incomplete or mismatched library entry. Try again." : {
 
+    },
+    "Map Category" : {
+      "comment" : "Title of the screen choosing the Ito category for one server category"
+    },
+    "Maps to Ito: %@" : {
+      "comment" : "Category mapping status. The placeholder is the Ito category name."
+    },
+    "Mark Previous as Read" : {
+      "comment" : "Button that marks every earlier chapter as read after the preview\nTitle of the sheet previewing a Mark Previous as Read action"
+    },
+    "Mark Previous as Read…" : {
+      "comment" : "Chapter menu: opens a preview of marking every earlier chapter as read"
+    },
+    "Mark as Read" : {
+      "comment" : "Chapter menu: mark this chapter as read"
+    },
+    "Mark as Unread" : {
+      "comment" : "Chapter menu: mark this chapter as unread"
+    },
+    "Mark chapters unread" : {
+      "comment" : "Match Server State change: chapters marked unread"
+    },
+    "Marked as checked" : {
+
+    },
+    "Marked chapters stay on this iPhone. Change this in sync settings." : {
+      "comment" : "Mark Previous preview footer: read state is not sent to the server because read sync is off"
+    },
+    "Marked read" : {
+      "comment" : "Waiting change kind: chapter marked read"
+    },
+    "Marks read; never unread." : {
+      "comment" : "Caption under the receive read-state topic: incoming changes only mark chapters read."
+    },
+    "Match Server State" : {
+      "comment" : "Title of the screen previewing copying server state into Ito"
+    },
+    "Match Server State…" : {
+      "comment" : "Row that opens the destructive preview of copying server state into Ito"
     },
     "Maximum" : {
 
@@ -3215,6 +3661,21 @@
     "Names can't contain line breaks." : {
       "comment" : "Download preset editor: the name contains a line break, which is not allowed."
     },
+    "Needs a Check" : {
+      "comment" : "Title of a persistent notice: Ito can't tell whether an earlier server request finished."
+    },
+    "Needs a Check · %lld" : {
+      "comment" : "Section header: deliveries whose result Ito can't know. The number is how many."
+    },
+    "Needs a check" : {
+
+    },
+    "Needs a check in Sync Settings › Waiting Changes" : {
+      "comment" : "Mark Previous preview: sending read state waits because an earlier server delivery has an unknown result. Tells the person where to check it: the Waiting Changes screen inside Sync Settings"
+    },
+    "Needs your review" : {
+      "comment" : "Caption under the paused count"
+    },
     "Network" : {
 
     },
@@ -3235,6 +3696,9 @@
     },
     "New Update" : {
 
+    },
+    "New address" : {
+      "comment" : "Label for the server address after the change"
     },
     "New chapter — choose which uploads to download." : {
       "comment" : "Automatic downloads review: a new chapter has several uploads and the person chooses"
@@ -3316,6 +3780,9 @@
     "Next chapter opens in the text reader. Tap to continue" : {
       "comment" : "Reader boundary: the next chapter is text; tapping opens it in the text reader without leaving the series"
     },
+    "Next try %@" : {
+      "comment" : "When a queued change is next attempted. The placeholder is a relative time such as “in 1 min”."
+    },
     "Next unread chapters." : {
       "comment" : "Automatic downloads review: the next unread chapters to keep downloaded"
     },
@@ -3357,6 +3824,9 @@
     },
     "No automatic downloads yet. Open a series in your Library to set one up." : {
       "comment" : "Automatic downloads screen: there are no rules"
+    },
+    "No changes" : {
+
     },
     "No chapters in the current list" : {
       "comment" : "Scanlator choice: a remembered scanlator that the source's current list has no chapters from."
@@ -3436,6 +3906,9 @@
     "No series match this search and filter." : {
       "comment" : "Library: shown when the search text and the saved-chapter filter together match no series."
     },
+    "No server actions" : {
+      "comment" : "Series details: the server offers no action for the chosen chapters."
+    },
     "No source ID" : {
       "comment" : "Distinguishes an ID-less source group from a same-label group with an ID."
     },
@@ -3455,10 +3928,13 @@
 
     },
     "Not Now" : {
-      "comment" : "Automatic downloads alert: leave notifications off"
+      "comment" : "Automatic downloads alert: leave notifications off\nDismisses the server connection review without connecting"
     },
     "Not checked yet" : {
       "comment" : "Automatic downloads: an active rule that has not been checked since it was turned on"
+    },
+    "Not connected." : {
+      "comment" : "Message after the user dismissed the connection review"
     },
     "Not on list" : {
 
@@ -3481,6 +3957,12 @@
     "Not tracked" : {
 
     },
+    "Nothing changed on the server" : {
+      "comment" : "Series details: a server action finished and the server reported that nothing needed to change."
+    },
+    "Nothing has been sent to the server." : {
+
+    },
     "Nothing here yet" : {
       "comment" : "Empty source home. The source returned no featured titles or shelves."
     },
@@ -3493,11 +3975,20 @@
     "Nothing is waiting for your decision." : {
       "comment" : "Review sheet: no chapters wait for the person"
     },
+    "Nothing is waiting to be sent." : {
+      "comment" : "Shown when no sync changes are queued"
+    },
     "Nothing new to download" : {
       "comment" : "Series details: a download preset found every chapter in its range already saved or queued, or none to download."
     },
     "Nothing to download." : {
       "comment" : "Download preview: no chapter would be queued."
+    },
+    "Nothing to show." : {
+
+    },
+    "Nothing was changed. Try again." : {
+      "comment" : "Series details: detail saying no server action ran because the list of actions did not load."
     },
     "Nothing was queued yet. The chapters wait for room in the queue or on the disk." : {
       "comment" : "Automatic downloads: the queue or the space for automatic downloads is full, so approved chapters wait"
@@ -3555,6 +4046,9 @@
     "Off" : {
       "comment" : "Automatic downloads: status of a series whose rule is turned off"
     },
+    "Off in sync settings" : {
+      "comment" : "Mark Previous preview: sending read state to the server is turned off in sync settings"
+    },
     "Official" : {
       "comment" : "Discord status: chapter from the official release"
     },
@@ -3567,11 +4061,29 @@
     "Oldest First" : {
 
     },
+    "On" : {
+      "comment" : "Mark Previous preview: sending read state to the server is turned on"
+    },
+    "On the Server" : {
+      "comment" : "Title of the list of actions the server offers for chapters; they run on the server, not on this iPhone"
+    },
+    "On this server" : {
+
+    },
     "One Shot" : {
       "comment" : "Manga format: single chapter"
     },
+    "One-Time Transfers" : {
+      "comment" : "Section header for explicit one-time sync actions"
+    },
     "Ongoing" : {
 
+    },
+    "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent." : {
+      "comment" : "Footer explaining exactly what Send My Library queues"
+    },
+    "Only new changes are queued; no history is backfilled. Send My Library sends library membership only, never earlier read history." : {
+      "comment" : "Footer under sync status explaining that turning a topic on doesn't back-fill history"
     },
     "Only the uploads the source shows by default are listed. Others may exist." : {
       "comment" : "Scanlator sheet: the source lists only its visible uploads, so other uploads may exist even when this list is complete."
@@ -3583,6 +4095,9 @@
       "comment" : "Automatic downloads: the rule takes chapters of the chosen groups. The placeholder is the list of group names."
     },
     "Open" : {
+
+    },
+    "Open Authorization Page" : {
 
     },
     "Open Saved Details" : {
@@ -3599,6 +4114,15 @@
     },
     "Open This Upload" : {
       "comment" : "Reader consent alert button: opens the one upload from another translation group, for this reading only"
+    },
+    "Open in Browser" : {
+
+    },
+    "Open in your browser?" : {
+
+    },
+    "Open links to this server" : {
+      "comment" : "Capability: open links that point to this server"
     },
     "Open the series to change the groups." : {
       "comment" : "Rule sheet: groups can only be changed from the series screen"
@@ -3623,6 +4147,12 @@
     },
     "Opening the saved copy…" : {
       "comment" : "Downloaded versions sheet: the chosen saved copy is being opened"
+    },
+    "Opens %@ in your browser over an unencrypted connection. Ito doesn't sign you in or receive anything back." : {
+
+    },
+    "Opens %@ in your browser. Ito doesn't sign you in or receive anything back." : {
+
     },
     "Opens in the page reader." : {
       "comment" : "Reader chapter list: hint for a chapter that opens in the page reader"
@@ -3660,11 +4190,14 @@
     "Other uploads in this range" : {
       "comment" : "Download preview section: uploads of chapters in the range that were not chosen for download, such as another group's upload of the same chapter or an extra upload from a selected group."
     },
+    "Outside the allowed range." : {
+
+    },
     "Packages" : {
 
     },
     "Page %lld" : {
-      "comment" : "Accessibility label of a manga page; number is its position in the chapter\nHistory: the page a chapter was left on"
+      "comment" : "Accessibility label of a manga page; number is its position in the chapter\nHistory: the page a chapter was left on\nWaiting change kind: reading position. The number is the page."
     },
     "Page %lld of %lld" : {
       "localizations" : {
@@ -3676,6 +4209,12 @@
         }
       }
     },
+    "Page Progress" : {
+      "comment" : "Sync topic: whether the current page position is sent to the server."
+    },
+    "Page progress" : {
+      "comment" : "Waiting change kind: reading position"
+    },
     "Paginating..." : {
 
     },
@@ -3685,11 +4224,17 @@
     "Part of the backup is damaged or from an unsupported version." : {
 
     },
+    "Partly completed" : {
+
+    },
+    "Partly done on the server" : {
+      "comment" : "Banner: a server action finished for some chapters and failed for others\nSeries details: a server action finished for some chapters and failed for others."
+    },
     "Pause" : {
       "comment" : "Rule sheet: pause the rule"
     },
     "Paused" : {
-      "comment" : "Automatic downloads: status of a rule the person paused"
+      "comment" : "Automatic downloads: status of a rule the person paused\nMark Previous preview: sending read state to the server is paused\nSync status row: changes that stopped and need review"
     },
     "Paused after a restore" : {
       "comment" : "Chapter download status: the queue came from a restored backup. Retry to download again."
@@ -3705,6 +4250,36 @@
     },
     "Paused read progress was recorded before this source's server or account settings changed. It is sent to the server and account configured now. Nothing is sent until you confirm." : {
 
+    },
+    "Paused · %lld" : {
+      "comment" : "Section header: paused changes. The number is how many."
+    },
+    "Paused: not found on the server" : {
+      "comment" : "Why a change is paused"
+    },
+    "Paused: sign in again" : {
+      "comment" : "Why a change is paused"
+    },
+    "Paused: stopped after %lld failed tries" : {
+      "comment" : "Why a change is paused. The number is how many tries failed."
+    },
+    "Paused: stopped after repeated failures" : {
+      "comment" : "Why a change is paused"
+    },
+    "Paused: the server address isn't confirmed" : {
+      "comment" : "Why a change is paused"
+    },
+    "Paused: the server settings changed" : {
+      "comment" : "Why a change is paused"
+    },
+    "Paused: the source is unavailable" : {
+      "comment" : "Why a change is paused"
+    },
+    "Paused: the source needs an update" : {
+      "comment" : "Why a change is paused"
+    },
+    "Paused: the source reported an error" : {
+      "comment" : "Why a change is paused"
     },
     "Personal Access Token" : {
 
@@ -3806,6 +4381,9 @@
     "Preserved local" : {
 
     },
+    "Preview" : {
+      "comment" : "Section header above the counts of what will be sent"
+    },
     "Previous" : {
       "comment" : "Featured carousel control: shows the previous item."
     },
@@ -3814,6 +4392,9 @@
     },
     "Previous Page" : {
 
+    },
+    "Previous address" : {
+      "comment" : "Label for the server address before the change"
     },
     "Previous chapter is from another group. Tap to continue" : {
       "comment" : "Reader boundary: the previous chapter belongs to a different translation group; tapping asks to open that one upload"
@@ -3978,8 +4559,14 @@
     "Read Progress Sync" : {
 
     },
+    "Read State" : {
+      "comment" : "Sync topic: whether chapter read state is sent to the server.\nSync topic: whether the server's read state is applied to Ito."
+    },
     "Read progress and resume" : {
 
+    },
+    "Read state not saved" : {
+      "comment" : "Series details: a chapter could not be marked read or unread on this device."
     },
     "Read to the End" : {
       "comment" : "History: the chapter was read to the end"
@@ -4004,6 +4591,9 @@
     },
     "Reading Mode" : {
 
+    },
+    "Reading completion" : {
+      "comment" : "Name of the separate feature that reports finished chapters to the source"
     },
     "Reading fonts" : {
 
@@ -4031,6 +4621,12 @@
     "Ready" : {
 
     },
+    "Receive from Server" : {
+      "comment" : "Section header for the sync topics Ito applies from the server"
+    },
+    "Receives this from the server" : {
+      "comment" : "VoiceOver hint on a sync switch that applies data from the server to Ito"
+    },
     "Recent Searches" : {
 
     },
@@ -4049,6 +4645,9 @@
     "Refresh Sources" : {
       "comment" : "Button that refreshes every repository's source list, so a source can be checked against newer builds. Not the same as refreshing chapters."
     },
+    "Refresh Status" : {
+
+    },
     "Refresh this source's home before opening its catalog." : {
       "comment" : "A listing link was selected while its source runner was unavailable."
     },
@@ -4063,6 +4662,9 @@
     },
     "Releasing" : {
       "comment" : "Series status: still airing or publishing"
+    },
+    "Reload this page, then try the action again." : {
+
     },
     "Reloading plugin settings…" : {
 
@@ -4100,6 +4702,9 @@
     "Remove %@?" : {
 
     },
+    "Remove Bookmark" : {
+      "comment" : "Chapter menu: remove this chapter's bookmark on this device"
+    },
     "Remove Library and Downloads" : {
       "comment" : "Removes the series from the Library and deletes its saved chapters and queued downloads"
     },
@@ -4109,8 +4714,14 @@
     "Remove Repository" : {
 
     },
+    "Remove bookmarks" : {
+      "comment" : "Match Server State change: bookmarks removed"
+    },
     "Remove from History" : {
 
+    },
+    "Remove from Ito library" : {
+      "comment" : "Match Server State change: titles removed from Ito's library"
     },
     "Remove from Library" : {
 
@@ -4181,6 +4792,9 @@
     "Repository added" : {
 
     },
+    "Required" : {
+
+    },
     "Required runtime services are unavailable. Retry to prepare them again." : {
 
     },
@@ -4232,11 +4846,23 @@
     "Restore report was already acknowledged." : {
 
     },
+    "Restored from a backup: %@. Not active until you confirm." : {
+      "comment" : "Category mapping status for a mapping restored from a backup. The placeholder is the Ito category name."
+    },
+    "Restored from a backup: %@. The server no longer lists this category." : {
+      "comment" : "Category mapping status for a restored mapping the server no longer lists. The placeholder is the Ito category name."
+    },
     "Restored — review to turn on" : {
       "comment" : "Automatic downloads: status of a rule that came back from a backup and stays paused until the person reviews it"
     },
     "Restores network and prefetch defaults only. Credentials, cookies, site data and reading state are kept." : {
       "comment" : "Exact scope of network settings reset"
+    },
+    "Result may have been applied" : {
+
+    },
+    "Result not confirmed" : {
+
     },
     "Resume" : {
       "comment" : "Rule sheet: enable a rule the person paused"
@@ -4247,6 +4873,9 @@
     "Retry" : {
       "comment" : "Downloads manager: retry selected jobs\nDownloads queue: retry a failed or paused job"
     },
+    "Retry %lld Failed" : {
+      "comment" : "Banner button: runs the server action again for the chapters that failed. The placeholder is the number that failed, which needs plural forms."
+    },
     "Retry Download" : {
       "comment" : "Chapter menu"
     },
@@ -4255,6 +4884,12 @@
     },
     "Retry Install" : {
 
+    },
+    "Retry Loading Actions" : {
+
+    },
+    "Retry Paused" : {
+      "comment" : "Button that retries the paused changes"
     },
     "Retry Reload" : {
 
@@ -4268,6 +4903,9 @@
     "Retry with Current Account…" : {
 
     },
+    "Return address" : {
+
+    },
     "Return to this source's home layout." : {
 
     },
@@ -4277,8 +4915,14 @@
     "Review" : {
       "comment" : "Automatic downloads screen: open the chapters of a rule that wait for the person's decision"
     },
+    "Review Again" : {
+      "comment" : "Reloads the preview after a problem"
+    },
     "Review New Chapters" : {
       "comment" : "Rule sheet: opens the chapters that wait for the person's decision"
+    },
+    "Review Server Change" : {
+      "comment" : "Title for reviewing a changed server address before connecting"
     },
     "Review Unread Chapters to Download" : {
       "comment" : "Rule sheet: opens the list of unread chapters the person may download now"
@@ -4292,6 +4936,15 @@
     "Review this rule before turning it on." : {
       "comment" : "Automatic downloads: a rule that came back from a backup or a source change must be reviewed before it runs"
     },
+    "Revoke Access" : {
+      "comment" : "Destructive confirmation button that revokes server access"
+    },
+    "Revoke Access…" : {
+      "comment" : "Destructive button that revokes server access; opens a confirmation"
+    },
+    "Revoke access to this server?" : {
+      "comment" : "Title of the confirmation before revoking server access"
+    },
     "Right to Left" : {
       "comment" : "Reading mode"
     },
@@ -4301,11 +4954,20 @@
     "Run" : {
 
     },
+    "Run server actions" : {
+      "comment" : "Capability: run actions on this server"
+    },
+    "Same host, different path. Review this as a new server." : {
+      "comment" : "Warning shown when only the path of a server address changed"
+    },
     "Save" : {
       "comment" : "Download preset editor: save the preset."
     },
     "Save Changes" : {
       "comment" : "Rule sheet: save the edited rule"
+    },
+    "Save to Files…" : {
+
     },
     "Saved" : {
 
@@ -4555,8 +5217,17 @@
     "Secure credential verification failed." : {
 
     },
+    "Security" : {
+      "comment" : "Label for the connection security status"
+    },
     "See All" : {
       "comment" : "Opens the full source catalog listing for a home shelf."
+    },
+    "Select" : {
+      "comment" : "Button that starts selecting chapters for server actions"
+    },
+    "Select All" : {
+      "comment" : "Button that selects every chapter shown in the list"
     },
     "Select Audio Track" : {
 
@@ -4590,11 +5261,41 @@
     "Selection limit reached." : {
 
     },
+    "Send" : {
+      "comment" : "Queues the previewed library titles for the server"
+    },
+    "Send Again" : {
+      "comment" : "Button that keeps this series' waiting changes and sends them again"
+    },
+    "Send My Library" : {
+      "comment" : "Title of the one-time library back-fill preview"
+    },
+    "Send My Library needs Library turned on under Send to Server." : {
+      "comment" : "Footer explaining why Send My Library is disabled"
+    },
+    "Send My Library…" : {
+      "comment" : "Row that opens the one-time library back-fill preview"
+    },
     "Send paused progress to the current account?" : {
 
     },
+    "Send read state to server" : {
+      "comment" : "Mark Previous preview: row saying whether marking chapters read is sent to the server"
+    },
+    "Send to" : {
+      "comment" : "Caption above the server address a library will be sent to"
+    },
     "Send to Current Account" : {
 
+    },
+    "Send to Server" : {
+      "comment" : "Section header for the sync topics Ito sends to the server"
+    },
+    "Sends this to the server" : {
+      "comment" : "VoiceOver hint on a sync switch that sends data from Ito to the server"
+    },
+    "Separate from Sync" : {
+      "comment" : "Section header for features that don't depend on the sync switches"
     },
     "Sepia" : {
       "comment" : "Reader background theme"
@@ -4611,8 +5312,56 @@
     "Serif" : {
       "comment" : "Reading font: generic serif face"
     },
+    "Server" : {
+      "comment" : "Label for the server address being connected"
+    },
+    "Server Access" : {
+      "comment" : "Source menu item that reviews or changes the source's server connection.\nTitle for the current server connection status"
+    },
+    "Server Actions" : {
+      "comment" : "Button in the chapter selection bar that lists the actions the server offers for the selected chapters"
+    },
+    "Server Actions…" : {
+      "comment" : "Chapter menu: opens the actions the server offers for this chapter. They run on the server, not on this iPhone."
+    },
+    "Server Categories" : {
+      "comment" : "Section header listing the server's categories"
+    },
     "Server URL (e.g. ws://127.0.0.1:3000)" : {
 
+    },
+    "Server access is off, so no changes are waiting." : {
+      "comment" : "Shown on Waiting Changes when the server connection is off"
+    },
+    "Server access is off. Review and connect again to use this server." : {
+      "comment" : "Banner shown after server access was revoked"
+    },
+    "Server access is off. Review and connect again." : {
+      "comment" : "Message when server access is off and must be reviewed again"
+    },
+    "Server access is off. Review it to map categories." : {
+      "comment" : "Shown on Category Mapping when the server connection is off"
+    },
+    "Server access is off. Review it to match the server." : {
+      "comment" : "Shown in Match Server State when the server connection is off"
+    },
+    "Server access is off. Review it to send your library." : {
+      "comment" : "Shown in Send My Library when the server connection is off"
+    },
+    "Server action didn't finish" : {
+      "comment" : "Series details: a server action returned no result."
+    },
+    "Server actions aren't available" : {
+      "comment" : "Series details: a server action cannot run because this series is not linked to the server."
+    },
+    "Server actions not loaded" : {
+      "comment" : "Series details: the actions the server offers could not be loaded."
+    },
+    "Server or account changed" : {
+
+    },
+    "Server result not confirmed" : {
+      "comment" : "Series details: the server's result for an action could not be confirmed."
     },
     "Set" : {
 
@@ -4632,6 +5381,12 @@
     "Settings unavailable" : {
 
     },
+    "Shared or saved from this iPhone." : {
+
+    },
+    "Share…" : {
+
+    },
     "Show" : {
       "comment" : "History: which kinds of media to list"
     },
@@ -4640,6 +5395,9 @@
     },
     "Show less" : {
 
+    },
+    "Show management pages" : {
+      "comment" : "Capability: browse this server's management pages"
     },
     "Show more" : {
 
@@ -4668,7 +5426,13 @@
     "Sign in to MangaBaka again." : {
 
     },
+    "Sign in to this server" : {
+      "comment" : "Capability: sign in to this server"
+    },
     "Sign in to this source to continue." : {
+
+    },
+    "Signing in through" : {
 
     },
     "Site Data" : {
@@ -4704,6 +5468,9 @@
     "Some chapters have uploads from more than one scanlator." : {
       "comment" : "Download preview warning: several scanlators uploaded the same numbered chapter."
     },
+    "Some chapters may not be marked" : {
+      "comment" : "Series details: Mark Previous as Read stopped before every earlier chapter was marked. Earlier ones may already be marked."
+    },
     "Some filter options couldn't be loaded." : {
 
     },
@@ -4728,6 +5495,9 @@
     "Some website data could not be removed. Try again." : {
 
     },
+    "Something went wrong. Refresh to see the server's current state." : {
+
+    },
     "Sort" : {
 
     },
@@ -4742,6 +5512,9 @@
     },
     "Source" : {
 
+    },
+    "Source Actions" : {
+      "comment" : "VoiceOver label of the menu of actions the source's server offers for this series"
     },
     "Source Settings" : {
 
@@ -4776,6 +5549,9 @@
     "Source settings changed" : {
       "comment" : "Chapter download status: the source's settings or account changed after the chapter was queued. Retry to download again."
     },
+    "Source sync preferences" : {
+      "comment" : "Backup component for sync choices and category mappings, not permission to sync"
+    },
     "Source unavailable" : {
       "comment" : "Chapter download status: the source is not installed or could not load. Retry to download again."
     },
@@ -4809,8 +5585,11 @@
     "Started" : {
 
     },
+    "Started on the server" : {
+      "comment" : "Series details: the server accepted a server action as work that is still running."
+    },
     "Status" : {
-
+      "comment" : "Section header for waiting and paused sync counts"
     },
     "Still in library" : {
 
@@ -4896,6 +5675,12 @@
     "Subtitles" : {
       "comment" : "Subtitle button when no subtitle is selected"
     },
+    "Suggested: %@" : {
+      "comment" : "Category mapping suggestion. The placeholder is an Ito category with the same name."
+    },
+    "Suggested: no match in Ito" : {
+      "comment" : "Category mapping status when no Ito category has the same name"
+    },
     "Summer" : {
       "comment" : "Anime season"
     },
@@ -4911,11 +5696,51 @@
     "Sync" : {
 
     },
+    "Sync %@ with %@, account %@." : {
+      "comment" : "Sync screen header. First: plugin name. Second: full server address. Third: account label on that server.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sync %1$@ with %2$@, account %3$@."
+          }
+        }
+      }
+    },
+    "Sync %@ with %@." : {
+      "comment" : "Sync screen header when the server has no account label. First: plugin name. Second: full server address.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sync %1$@ with %2$@."
+          }
+        }
+      }
+    },
     "Sync Local History" : {
 
     },
+    "Sync Now" : {
+      "comment" : "Button that syncs this server immediately"
+    },
+    "Sync Settings" : {
+      "comment" : "Source menu item that opens what Ito syncs with the source's server."
+    },
     "Sync Trackers to Local Library" : {
 
+    },
+    "Sync didn't finish. Ito didn't confirm the server state." : {
+      "comment" : "Shown when a manual sync did not complete."
+    },
+    "Sync is off for this server. Review server access to turn it on." : {
+      "comment" : "Shown on the sync screen when the server connection is off or can't be read"
+    },
+    "Sync library and progress. Only topics you turn on are synced; all start off." : {
+      "comment" : "Capability: sync, with the note that every topic starts off until turned on"
+    },
+    "Sync with Server" : {
+      "comment" : "Title of the screen that configures syncing with a server"
     },
     "Sync your progress automatically with %@." : {
 
@@ -4956,6 +5781,9 @@
     "Text" : {
       "comment" : "Reader settings tab: font size and family"
     },
+    "That doesn't look like this provider's return address." : {
+
+    },
     "The AniList API has been temporarily disabled due to stability issues. This is an external factor and not a bug in the app." : {
 
     },
@@ -4979,6 +5807,9 @@
     },
     "The backup has settings for a source it does not include." : {
 
+    },
+    "The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (%lld)." : {
+      "comment" : "Backup export note. The placeholder is the number of chapter bookmarks and category mappings left out of the saved backup."
     },
     "The backup's format information is damaged or from an unsupported version." : {
 
@@ -5151,6 +5982,9 @@
     "The repository package identifier is invalid." : {
 
     },
+    "The request may have reached the server. It may still be running or may have finished. Check its current state before trying again; Ito doesn't roll back or resend anything on its own." : {
+
+    },
     "The saved chapter list can't be used, so nothing was queued. Wait for the next check." : {
       "comment" : "Automatic downloads: the accepted chapter list cannot be used, so nothing was done"
     },
@@ -5175,13 +6009,52 @@
     "The selected file is not an Ito plugin." : {
 
     },
+    "The server accepted the request and may still be working. It hasn't reported that it finished. Closing this screen doesn't cancel or undo it." : {
+
+    },
+    "The server can't accept the values you entered. Nothing was sent." : {
+
+    },
+    "The server can't use this request." : {
+
+    },
     "The server did not return a valid HTTP response." : {
 
+    },
+    "The server may or may not have applied it. Ito won't try again on its own. Check the server first." : {
+      "comment" : "Series details: detail telling the user an unconfirmed server action may have applied and will not be retried automatically."
+    },
+    "The server or account changed. Nothing was applied." : {
+      "comment" : "Shown when the server changed while matching"
+    },
+    "The server or account changed. Nothing was sent." : {
+      "comment" : "Shown when the server changed while sending the library"
+    },
+    "The server or account changed. Reopen Manage Server to continue." : {
+
+    },
+    "The server or account changed. Review the connection again." : {
+      "comment" : "Message when the server or account changed while reviewing a connection"
     },
     "The server or account settings changed, or are incomplete." : {
 
     },
+    "The server or the list changed, so Ito didn't act on that. Review the list and try again." : {
+      "comment" : "Shown when the server or the item changed after Waiting Changes loaded and the person's choice was not applied"
+    },
+    "The server reported that nothing needed to change." : {
+
+    },
+    "The server reported that this finished, but the server or account changed before Ito could show the result. Reload this page to see the server's current state." : {
+
+    },
+    "The server reported that this finished." : {
+
+    },
     "The server returned a non-success response." : {
+
+    },
+    "The server's answer couldn't be used. Refresh to see its current state." : {
 
     },
     "The setting could not be saved." : {
@@ -5256,6 +6129,9 @@
     "The source stopped unexpectedly. Try again." : {
 
     },
+    "The source took too long to respond. It may have changed the server. Check its status before trying again." : {
+      "comment" : "Error: a plugin operation timed out and a remote write may already have happened"
+    },
     "The source took too long to respond. Try again." : {
       "comment" : "Error: a network request the source made did not finish in time"
     },
@@ -5313,6 +6189,9 @@
     "There are no unread chapters to download." : {
       "comment" : "Backfill sheet: nothing is left to approve"
     },
+    "These actions run on your server. They don't change this iPhone." : {
+      "comment" : "Message above the list of server actions for chapters: the actions run on the server, not on this device"
+    },
     "These aren't counted." : {
       "comment" : "Download preview section footer for Download More: the stored chapters listed above do not count toward the number."
     },
@@ -5328,7 +6207,19 @@
     "These settings can't be used. Check them and try again." : {
       "comment" : "Automatic downloads: the rule's settings were refused"
     },
+    "They won't be sent to %@. Your Ito library keeps its current state." : {
+      "comment" : "Confirmation detail. The placeholder is the full server address."
+    },
+    "They won't be sent. Ito doesn't change anything on the server, and the server keeps whatever it already has." : {
+      "comment" : "Confirmation detail for discarding a series' waiting changes after an unknown delivery"
+    },
     "This action is unsupported by the source." : {
+
+    },
+    "This action isn't available for this server right now." : {
+
+    },
+    "This action needs a kind of input Ito can't show, so it can't run." : {
 
     },
     "This batch may use cellular data or a personal hotspot while the app stays in the foreground. Other downloads and prefetching are not approved." : {
@@ -5336,6 +6227,9 @@
     },
     "This changed since you opened it. It was reloaded, so look again." : {
       "comment" : "Automatic downloads: what the person was reviewing changed, so nothing was done"
+    },
+    "This changes the server's state." : {
+
     },
     "This chapter can't be downloaded." : {
       "comment" : "Series details: the chapter is locked, or its source can't be saved for offline reading."
@@ -5352,8 +6246,14 @@
     "This chapter opens in the other reader." : {
       "comment" : "Reader failure: the chapter is made for the other reader, but this reader has no route to hand it to."
     },
+    "This chapter's bookmark was not changed." : {
+      "comment" : "Series details: detail stating a chapter bookmark was not changed because bookmarks are unavailable."
+    },
     "This choice belongs to the rule. It does not change the groups this series remembers for downloads." : {
       "comment" : "Rule sheet: the rule's group choice is its own copy"
+    },
+    "This connection isn't encrypted. Anyone on the network path can read it." : {
+      "comment" : "Warning shown before connecting over plain HTTP"
     },
     "This control type (%u) is not supported." : {
 
@@ -5382,11 +6282,17 @@
     "This includes chapters from several scanlators." : {
       "comment" : "Download preview warning: the chapters come from more than one scanlator."
     },
+    "This is a temporary export file, not an Ito backup. Sharing or saving it doesn't show that the server keeps a copy. Ito removes its temporary copy when you close this screen." : {
+
+    },
     "This is an ambiguous match. Are you sure you want to link it?" : {
 
     },
     "This is no longer available. It was reloaded." : {
       "comment" : "Automatic downloads: the rule or event the person was reviewing is gone or paused, so nothing was done"
+    },
+    "This is required." : {
+
     },
     "This item may have been imported with an incompatible content key. Search this source to link it to the correct entry." : {
 
@@ -5395,6 +6301,9 @@
       "comment" : "Downloaded versions sheet: the series cannot have saved chapter copies"
     },
     "This page has no valid image address" : {
+
+    },
+    "This page is nested too deeply to open." : {
 
     },
     "This permanently deletes your current library before restoring the backup. This action cannot be undone." : {
@@ -5411,6 +6320,9 @@
     },
     "This plugin will be permanently removed from your device." : {
 
+    },
+    "This plugin's server settings can't be used." : {
+      "comment" : "Message when the plugin declares server settings Ito cannot use"
     },
     "This preset no longer exists." : {
       "comment" : "Download preset editor: the preset was deleted while it was being edited."
@@ -5463,6 +6375,12 @@
     "This series is no longer in your Library." : {
       "comment" : "Automatic downloads: the series was removed from the Library, so a rule cannot be saved"
     },
+    "This series isn't linked to your server yet." : {
+      "comment" : "Series details: detail saying the series has no server link that a server action could use."
+    },
+    "This source can't capture this provider's return address. Finish signing in on the server's own web page, then check the account status here." : {
+
+    },
     "This source can't list more uploads. The chapter list is unchanged." : {
       "comment" : "Scanlator sheet: the source does not offer a list of every upload, so nothing was added to the chapter list."
     },
@@ -5476,6 +6394,9 @@
 
     },
     "This source does not offer settings." : {
+
+    },
+    "This source doesn't offer server management." : {
 
     },
     "This source is no longer installed." : {
@@ -5613,7 +6534,10 @@
 
     },
     "Try Again" : {
-      "comment" : "Backfill sheet: read the unread chapters again\nReview sheet: read the waiting chapters again"
+      "comment" : "Backfill sheet: read the unread chapters again\nButton that reloads the server connection status after an error\nReloads the server's categories\nReview sheet: read the waiting chapters again"
+    },
+    "Try again." : {
+      "comment" : "Series details: detail asking the user to retry a bookmark change that was not saved.\nSeries details: detail asking the user to retry a read-state change that was not saved."
     },
     "Try different search terms or adjust your filters" : {
 
@@ -5675,7 +6599,13 @@
     "Unavailable option" : {
 
     },
+    "Unavailable: turn on a topic first" : {
+      "comment" : "Footer explaining why Sync Now is disabled"
+    },
     "Uncategorized" : {
+
+    },
+    "Unexpected response" : {
 
     },
     "Unknown" : {
@@ -5719,6 +6649,9 @@
     },
     "Unread chapters to download." : {
       "comment" : "Automatic downloads review: unread chapters offered for download"
+    },
+    "Unread chapters to mark" : {
+      "comment" : "Mark Previous preview: how many earlier unread chapters will be marked read"
     },
     "Unread/Unwatched" : {
 
@@ -5855,6 +6788,9 @@
     "Use Selection" : {
       "comment" : "Button on the scanlator sheet: apply the choice and continue with the download."
     },
+    "Use Suggestion" : {
+      "comment" : "Button that maps a server category to the suggested Ito category"
+    },
     "Use a Personal Access Token" : {
 
     },
@@ -5924,6 +6860,15 @@
     "Wait a moment, then download this again." : {
       "comment" : "Series details: detail asking the user to repeat a download that was not queued because an earlier request was still being queued."
     },
+    "Wait for it to finish, then try again." : {
+
+    },
+    "Waiting Changes" : {
+      "comment" : "Title of the screen listing changes waiting to be sent"
+    },
+    "Waiting changes are discarded." : {
+      "comment" : "Confirmation detail: revoking access discards unsent sync changes\nFooter explaining that revoking access discards unsent sync changes"
+    },
     "Waiting for Wi-Fi" : {
       "comment" : "Chapter download status: downloads do not use cellular or other metered networks"
     },
@@ -5977,6 +6922,15 @@
     },
     "Waiting for the device to unlock" : {
       "comment" : "Chapter download status"
+    },
+    "Waiting its turn" : {
+      "comment" : "Why a queued change has not been sent yet"
+    },
+    "Waiting to Send · %lld" : {
+      "comment" : "Section header: changes queued to send. The number is how many."
+    },
+    "Waiting to send" : {
+      "comment" : "Sync status row: changes queued for the server"
     },
     "Waiting — the rule that queued it is paused" : {
       "comment" : "Download state: an automatic download is queued, but its rule is paused, turned off or being reviewed"
@@ -6070,6 +7024,9 @@
     "Wipe and replace" : {
 
     },
+    "Working on the server…" : {
+
+    },
     "Year" : {
 
     },
@@ -6081,6 +7038,9 @@
     },
     "You can have up to %lld presets." : {
       "comment" : "Download preset editor: the maximum number of presets has been reached. The placeholder is that maximum."
+    },
+    "You said you checked the server. Ito can work with it again. This doesn't mean the earlier request finished, and Ito didn't undo it." : {
+
     },
     "You stopped this episode at %@." : {
 
@@ -6105,6 +7065,9 @@
     },
     "Your history couldn't be cleared. Please try again." : {
 
+    },
+    "Your library changed while you were reviewing. Nothing was applied." : {
+      "comment" : "Shown when local changes made the preview out of date"
     },
     "Your list couldn't be created. Please try again." : {
 

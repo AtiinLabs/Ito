@@ -46,7 +46,7 @@ struct PluginCallError: LocalizedError, Equatable {
         case .wasmTrap, .memoryOutOfBounds:
             self.init(kind: .crashed, message: String(localized: "The source stopped unexpectedly. Try again."))
         case .postcardDecodingError, .postcardEncodingError, .controlContractViolation, .catalogContractViolation,
-             .chapterEditionsViolation:
+             .chapterEditionsViolation, .envelopeContractViolation:
             self.init(kind: .incompatible, message: Self.incompatibleMessage)
         case .requiresNewerHost, .unsupportedABI:
             // Only raised while loading, where PluginManager turns them into a PluginIncompatibility; mapped here
@@ -60,6 +60,11 @@ struct PluginCallError: LocalizedError, Equatable {
                 kind: .needsSettings,
                 message: String(localized: "The server or account settings changed, or are incomplete.")
             )
+        case .exportTimedOut:
+            self.init(kind: .host, message: String(
+                localized: "The source took too long to respond. It may have changed the server. Check its status before trying again.",
+                comment: "Error: a plugin operation timed out and a remote write may already have happened"
+            ))
         case .hostCallTimedOut(.net), .hostCallTimedOut(.protectedSource):
             // A watchdog timeout, not a server error the source reported and not a crash: the runner
             // stays usable, so this never asks for a reload.

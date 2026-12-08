@@ -100,6 +100,14 @@ extension BackupComponent {
         case .userImporterAliases: String(localized: "Importer aliases")
         case .pluginIdentityAndAliases: String(localized: "Plugin identities")
         case .pluginSettings: String(localized: "Plugin settings")
+        case .chapterBookmarks: String(
+            localized: "Chapter bookmarks",
+            comment: "Backup component for saved chapter bookmarks"
+        )
+        case .pluginSyncConfiguration: String(
+            localized: "Source sync preferences",
+            comment: "Backup component for sync choices and category mappings, not permission to sync"
+        )
         case .legacyUnscopedMediaState: String(localized: "Unresolved legacy media")
         case .savedLibraryThumbnails: String(localized: "Saved cover thumbnails")
         case .downloadPresets: String(

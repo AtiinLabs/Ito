@@ -1,6 +1,16 @@
 import Foundation
 import GRDB
 
+/// What an export left out. A backup that omits rows is still complete and valid for everything it holds.
+nonisolated public struct BackupExportReport: Equatable, Sendable {
+    /// Chapter bookmarks and category mappings whose keys exceed the portable size limit.
+    public let omittedPluginSyncRowCount: Int
+
+    public init(omittedPluginSyncRowCount: Int = 0) {
+        self.omittedPluginSyncRowCount = omittedPluginSyncRowCount
+    }
+}
+
 nonisolated public struct BackupExportOperation: Sendable {
     public static let currentFormatVersion = 1
 
@@ -37,7 +47,8 @@ nonisolated public struct BackupExportOperation: Sendable {
 
     private static let databaseArtifactSuffixes = ["", "-wal", "-shm", "-journal"]
     private static let destinationSidecarSuffixes = ["-wal", "-shm", "-journal"]
-    static let sanitizedTables: [String] = [
+    static let sanitizedTables: [String] = PluginDeliverySchema.installationLocalTableReasons.keys.sorted()
+        + PluginOriginConsentSchema.installationLocalTableReasons.keys.sorted() + [
         LegacyDefaultsOutcomeRecord.databaseTableName,
         LegacyDefaultsInboxRecord.databaseTableName,
         LegacyStateMigrationRecord.databaseTableName,
@@ -63,7 +74,11 @@ nonisolated public struct BackupExportOperation: Sendable {
         SubscriptionBaselineRecord.databaseTableName
     ]
 
-    static let excludedTableReasons: [String: String] = [
+    static let excludedTableReasons: [String: String] = baseExcludedTableReasons
+        .merging(PluginDeliverySchema.installationLocalTableReasons, uniquingKeysWith: { first, _ in first })
+        .merging(PluginOriginConsentSchema.installationLocalTableReasons, uniquingKeysWith: { first, _ in first })
+
+    private static let baseExcludedTableReasons: [String: String] = [
         LegacyDefaultsOutcomeRecord.databaseTableName:
             "Installation-local migration bookkeeping; rebuilt from migration inputs.",
         LegacyDefaultsInboxRecord.databaseTableName:
@@ -141,6 +156,8 @@ nonisolated public struct BackupExportOperation: Sendable {
         .legacyUnscopedMediaState: [LegacyUnscopedMediaStateRecord.databaseTableName],
         .downloadPresets: [DownloadPresetDefinitionRecord.databaseTableName],
         .automaticDownloadRules: [SeriesSubscriptionRecord.databaseTableName],
+        .chapterBookmarks: ["chapterBookmark"],
+        .pluginSyncConfiguration: ["pluginSyncConfig", "pluginCategoryMapping"],
         .legacyStateArchive: [LegacyStateArchiveRecord.databaseTableName]
     ]
 
@@ -170,7 +187,9 @@ nonisolated public struct BackupExportOperation: Sendable {
         self.publisher = publisher
     }
 
-    public func export(to outputURL: URL) async throws {
+    /// Writes the backup and reports what it had to leave out. Omitted rows never fail the export.
+    @discardableResult
+    public func export(to outputURL: URL) async throws -> BackupExportReport {
         try preflightDestination(outputURL)
         do {
             try await readinessGate()
@@ -196,6 +215,7 @@ nonisolated public struct BackupExportOperation: Sendable {
         try dbPool.backup(to: database)
         try faultHandler(.didCreateSnapshot)
         try Self.selectPortableThumbnails(in: database)
+        let omittedPluginSyncRows = try await database.write { db in try PluginSyncBackupSchema.selectPortableRows(in: db) }
         let expectedCounts = try await database.read { db in
             try expectedDurableCounts(db)
         }
@@ -213,6 +233,7 @@ nonisolated public struct BackupExportOperation: Sendable {
         } else {
             try Self.publish(stagingURL: stagingURL, outputURL: outputURL)
         }
+        return BackupExportReport(omittedPluginSyncRowCount: omittedPluginSyncRows)
     }
 
     private func sanitize(_ database: DatabaseQueue) throws {
@@ -232,6 +253,7 @@ nonisolated public struct BackupExportOperation: Sendable {
                 SET state = 'paused', pauseReason = 'restored', incarnation = 1, configGeneration = 1,
                     nextCheckTicket = 1, lastAttemptAt = NULL, lastAttemptOutcome = NULL, lastSuccessAt = NULL
                 """)
+            try PluginSyncBackupSchema.makeMappingsPortable(in: db)
 
             try db.execute(
                 sql: """
@@ -338,6 +360,7 @@ nonisolated public struct BackupExportOperation: Sendable {
             }
 
             let capabilities = try BackupCapabilityRecord.fetchAll(db)
+            _ = try PluginSyncBackupPayload.read(capabilities: capabilities, in: db)
             let capabilitiesByComponent = Dictionary(
                 capabilities.map { ($0.component, $0.representation) },
                 uniquingKeysWith: { first, _ in first }

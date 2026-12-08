@@ -378,7 +378,7 @@ nonisolated private final class PacingFixture: @unchecked Sendable {
             pluginID: "pacing.test.\(id)",
             cookieJar: PluginCookieJar(keychain: InMemoryPluginSecretKeychain()),
             sleep: { _ in },
-            declaredSites: Set(declared.compactMap { AppNetModule.siteOrigin(of: URL(string: url($0, "/"))!) }),
+            declaredSites: .fixed(Set(declared.compactMap { AppNetModule.siteOrigin(of: URL(string: url($0, "/"))!) })),
             scheduler: scheduler)
     }
 

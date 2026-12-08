@@ -6,8 +6,12 @@ import ito_runner
 @MainActor
 final class MediaDetailDependencyBoundaryTests: XCTestCase {
     func testMediaDetailPresentationFilesContainNoDirectGlobalOrServiceLocatorAccess() throws {
+        // Extension files of the same view and view model are held to the same boundary.
         let view = try source("Ito/Views/Browse/MediaDetailView.swift")
+            + source("Ito/Views/Browse/MediaDetailView+ChapterActions.swift")
         let viewModel = try source("Ito/ViewModels/MediaDetailViewModel.swift")
+            + source("Ito/ViewModels/MediaDetailViewModel+ChapterActions.swift")
+            + source("Ito/ViewModels/MediaDetailViewModel+Resume.swift")
         let forbidden = [
             "ThemeManager.shared",
             "SnackBarManager.shared",
@@ -41,7 +45,7 @@ final class MediaDetailDependencyBoundaryTests: XCTestCase {
         XCTAssertFalse(view.contains("final class MediaDetailViewModel"))
         XCTAssertTrue(viewModel.contains("final class MediaDetailViewModel"))
         XCTAssertEqual(view.components(separatedBy: "@StateObject").count - 1, 1)
-        XCTAssertTrue(view.contains("@StateObject private var viewModel: MediaDetailViewModel<M>"))
+        XCTAssertTrue(view.contains("@StateObject var viewModel: MediaDetailViewModel<M>"))
         XCTAssertTrue(view.contains("StateObject(wrappedValue: viewModel)"))
         XCTAssertFalse(view.contains("@EnvironmentObject"))
     }

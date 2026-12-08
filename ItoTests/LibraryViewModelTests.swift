@@ -424,6 +424,30 @@ final class LibraryViewModelTests: XCTestCase {
         XCTAssertNil(subject.viewModel.exportPresentation)
     }
 
+    func testSavedBackupReportsRowsLeftOutOnlyAfterTheFileIsSaved() async {
+        let subject = makeSubject()
+        subject.viewModel.beginExport()
+        await waitUntil { subject.export.requests == 1 }
+        subject.export.resolve(
+            at: 0,
+            result: .success(
+                LibraryExportArtifact(
+                    document: BackupDocument(url: URL(fileURLWithPath: "/tmp/private/user/library.itobackup")),
+                    defaultFilename: "Ito_Backup.itobackup",
+                    omittedPluginSyncRows: 2
+                )
+            )
+        )
+        await waitUntil { subject.viewModel.exportPresentation != nil }
+        XCTAssertNil(subject.viewModel.alert)
+
+        // The save sheet closes before it reports success, as the view's binding does.
+        subject.viewModel.dismissExportPresentation()
+        subject.viewModel.exporterDidSucceed()
+
+        XCTAssertEqual(subject.viewModel.alert, .exportOmittedRows(2))
+    }
+
     func testDiscordLifecycleSelectionDeduplicationAndCategoryRemoval() {
         let a = category("a", "A")
         let b = category("b", "B")

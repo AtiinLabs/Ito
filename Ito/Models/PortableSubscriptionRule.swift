@@ -94,7 +94,7 @@ nonisolated public struct PortableSubscriptionRule: Sendable, Equatable {
     }
 
     /// Reads one row of a backup's rule table, or nil when any value is missing, mistyped or outside its closed list.
-    init?(row: Row) {
+    init?(row: GRDB.Row) {
         func text(_ column: String) -> String? { String.fromDatabaseValue(row[column] as DatabaseValue) }
         func integer(_ column: String) -> Int? {
             guard case .int64(let value) = (row[column] as DatabaseValue).storage else { return nil }

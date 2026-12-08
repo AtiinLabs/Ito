@@ -25,6 +25,8 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
     public let imports: [String]?
     /// Optional hints for the media kinds served by this package. Absent in older indexes.
     public let kinds: [String]?
+    /// Pre-download hints only. Installed binary features, never manifest hints, authorize calls.
+    public let features: [String]?
 
     public var supportedKinds: [MediaKind] {
         if let kinds {
@@ -54,7 +56,7 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         case archived
         case archivedReason = "archived_reason"
         case archivedDate = "archived_date"
-        case abi, sdk, imports, kinds
+        case abi, sdk, imports, kinds, features
     }
 
     public init(
@@ -62,7 +64,8 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         iconUrl: String?, sha256: String, pluginType: String, archived: Bool?,
         archivedReason: String?, archivedDate: String?,
         abi: Int? = nil, sdk: String? = nil, imports: [String]? = nil,
-        kinds: [String]? = nil
+        kinds: [String]? = nil,
+        features: [String]? = nil
     ) {
         self.id = id
         self.name = name
@@ -79,6 +82,7 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         self.sdk = sdk
         self.imports = imports
         self.kinds = kinds
+        self.features = features
     }
 
     public init(from decoder: Decoder) throws {
@@ -98,6 +102,7 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         self.sdk = try container.decodeIfPresent(String.self, forKey: .sdk)
         self.imports = try container.decodeIfPresent([String].self, forKey: .imports)
         self.kinds = try? container.decodeIfPresent([String].self, forKey: .kinds)
+        self.features = try? container.decodeIfPresent([String].self, forKey: .features)
     }
 }
 

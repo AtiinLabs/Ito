@@ -129,9 +129,15 @@ final class MangaReaderProgressFake: MangaReaderProgressTracking {
     private(set) var savedViewerWrites: [Manga.Viewer] = []
     /// Chapters the progress store reports as read.
     var readChapterKeys: Set<String> = []
+    /// Media and key of each reader-close flush, in order.
+    private(set) var flushRequests: [(media: MediaIdentity, mediaKey: String)] = []
 
     init(events: MangaReaderEventRecorder) {
         self.events = events
+    }
+
+    func flushPageProgress(media: MediaIdentity, mediaKey: String) async throws {
+        flushRequests.append((media: media, mediaKey: mediaKey))
     }
 
     func captureCompletionContext(

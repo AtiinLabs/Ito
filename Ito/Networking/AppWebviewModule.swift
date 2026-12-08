@@ -12,7 +12,7 @@ import ito_runner
     private let contexts: PluginNetworkContexts?
     private let websites: SourceWebsiteContexts
     private let cookieJar: PluginCookieJar?
-    private let declaredSites: Set<String>
+    private let declaredSites: PluginSiteScope
     private var pages: [(operationID: UUID, page: WebviewManager)] = []
     private var unboundPage: WebviewManager?
 #if DEBUG
@@ -21,7 +21,7 @@ import ito_runner
 
     init(
         contexts: PluginNetworkContexts? = nil, websites: SourceWebsiteContexts,
-        cookieJar: PluginCookieJar? = nil, declaredSites: Set<String> = []
+        cookieJar: PluginCookieJar? = nil, declaredSites: PluginSiteScope = []
     ) {
         self.contexts = contexts
         self.websites = websites
@@ -103,7 +103,7 @@ class WebviewManager: NSObject, WKNavigationDelegate {
     private let websites: SourceWebsiteContexts
     private var policyObservation: AnyCancellable?
     private let cookieJar: PluginCookieJar?
-    private let declaredSites: Set<String>
+    private let declaredSites: PluginSiteScope
     private var cookieCoordinator: SourceCookieCoordinator?
     /// Includes preparation: a superseded hydration must never start a later navigation.
     private var loadPreparation: UUID?
@@ -243,7 +243,7 @@ class WebviewManager: NSObject, WKNavigationDelegate {
         scriptEvaluator: ScriptEvaluator? = nil,
         plainScriptDeadline: TimeInterval? = nil,
         cookieJar: PluginCookieJar? = nil,
-        declaredSites: Set<String> = []
+        declaredSites: PluginSiteScope = []
     ) {
         self.authority = authority
         self.websites = websites

@@ -30,6 +30,8 @@ struct PreparedApplicationDependencies {
     let settingsDiagnostics: (any PluginSettingsDiagnosing)?
     let pluginCookies: PluginCookieJar?
     let pluginTrust: PluginTrustStore?
+    /// The 1.9 plugin platform of this runtime; nil in scopes composed without one (tests, previews).
+    let platform: PluginPlatformServices?
     /// Verified offline copies, for reading without a source and for saved-only details.
     let offlineReading: any OfflineChapterReading
     let downloadsOverview: (any DownloadsOverviewServing)?
@@ -67,6 +69,7 @@ struct PreparedApplicationDependencies {
         settingsDiagnostics: (any PluginSettingsDiagnosing)? = nil,
         pluginCookies: PluginCookieJar? = nil,
         pluginTrust: PluginTrustStore? = nil,
+        platform: PluginPlatformServices? = nil,
         offlineReading: any OfflineChapterReading = UnavailableOfflineChapterReading(),
         downloadsOverview: (any DownloadsOverviewServing)? = nil,
         downloadsThumbnails: any DownloadsThumbnailServing = UnavailableDownloadsThumbnails(),
@@ -101,6 +104,7 @@ struct PreparedApplicationDependencies {
         self.settingsDiagnostics = settingsDiagnostics
         self.pluginCookies = pluginCookies
         self.pluginTrust = pluginTrust
+        self.platform = platform
         self.offlineReading = offlineReading
         self.downloadsOverview = downloadsOverview
         self.downloadsThumbnails = downloadsThumbnails
@@ -130,6 +134,7 @@ struct PreparedApplicationDependencies {
         recentSearchDefaults: UserDefaults = .standard,
         browsePluginsDirectory: URL? = nil,
         completionRecovery: (any PluginCompletionRecovering)? = nil,
+        platform: PluginPlatformServices? = nil,
         /// The offline store, worker and download center, composed together or not at all.
         downloads: DownloadStack? = nil,
         /// The commands of automatic downloads, composed with the download stack; none without it.
@@ -184,7 +189,10 @@ struct PreparedApplicationDependencies {
                 downloadPresets: downloads?.presets,
                 connectivity: connectivity ?? UnavailableConnectivity(),
                 historyManager: historyManager,
-                automaticDownloads: automaticDownloads ?? UnavailableAutomaticDownloads()
+                automaticDownloads: automaticDownloads ?? UnavailableAutomaticDownloads(),
+                chapterBookmarks: platform?.bookmarks,
+                pluginActions: platform?.actions,
+                serverState: platform.map { PluginSyncMediaDetailServerState(service: $0.syncService) }
             ),
             mangaReader: .production(
                 readProgressManager: readProgressManager,
@@ -289,6 +297,7 @@ struct PreparedApplicationDependencies {
             ),
             pluginCookies: pluginManager.pluginSettingsStore.cookies,
             pluginTrust: pluginManager.pluginSettingsStore.trust,
+            platform: platform,
             offlineReading: downloads?.store ?? UnavailableOfflineChapterReading(),
             downloadsOverview: downloads.map { LiveDownloadsOverview(center: $0.center, store: $0.store) },
             downloadsThumbnails: LibraryDownloadsThumbnails(covers: covers),
@@ -602,6 +611,7 @@ final class AppScope {
             settingsDiagnostics: preparedDependencies.settingsDiagnostics,
             pluginCookies: preparedDependencies.pluginCookies,
             pluginTrust: preparedDependencies.pluginTrust,
+            platform: preparedDependencies.platform,
             downloadsOverview: preparedDependencies.downloadsOverview,
             downloadsThumbnails: preparedDependencies.downloadsThumbnails,
             downloadPresets: preparedDependencies.downloadPresets,
@@ -633,6 +643,7 @@ final class AppScope {
         recentSearchDefaults: UserDefaults = .standard,
         browsePluginsDirectory: URL? = nil,
         completionRecovery: (any PluginCompletionRecovering)? = nil,
+        platform: PluginPlatformServices? = nil,
         downloads: DownloadStack? = nil,
         automaticDownloads: (any AutomaticDownloadServing)? = nil,
         connectivity: (any ConnectivityServing)? = nil,
@@ -661,6 +672,7 @@ final class AppScope {
                 recentSearchDefaults: recentSearchDefaults,
                 browsePluginsDirectory: browsePluginsDirectory,
                 completionRecovery: completionRecovery,
+                platform: platform,
                 downloads: downloads,
                 automaticDownloads: automaticDownloads,
                 connectivity: connectivity,

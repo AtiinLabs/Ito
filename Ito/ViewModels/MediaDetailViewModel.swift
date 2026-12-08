@@ -88,6 +88,10 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
     let downloadedAlternatives: DownloadedAlternativeSelector<M>
     /// The series' rule of automatic downloads: its entry row and its sheets.
     let automaticRule: SubscriptionRuleModel
+    /// Server-side chapter actions: what the server offers, selection mode and their results.
+    let serverActions: MediaDetailServerActions
+    /// Which series the shown chapter bookmarks were loaded for; reloads are serialized and fenced.
+    let bookmarkReload = MediaDetailBookmarkReload()
     let snapshots: MediaDetailSnapshotRefresher
     private let presentationLogger: any PresentationEventLogging
 
@@ -152,6 +156,7 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
 
         let identity = MediaIdentity(pluginId: pluginID, canonicalMediaId: media.key, mediaKind: media.mediaKind)
         automaticRule = SubscriptionRuleModel(service: dependencies.automaticDownloads, identity: identity, title: media.title)
+        serverActions = MediaDetailServerActions(service: dependencies.pluginActions, state: dependencies.serverState)
         let libraryState = dependencies.library.state
         isSaved = libraryState.isSaved(media: identity)
         isOffline = dependencies.connectivity.isOffline
@@ -169,6 +174,7 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
         automaticRule.objectWillChange
             .sink { [weak self] in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        cancellables.formUnion(wireChapterActions())
         // A relink moves the screen to another series; the rule follows it.
         Self.seriesIdentities(of: $media, pluginID: pluginID)
             .dropFirst()
@@ -254,29 +260,6 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
         let identity = mediaIdentity
         return dependencies.progress.lastReadChapter(for: identity) != nil
             || !dependencies.progress.readChapterNumbers(for: identity).isEmpty
-    }
-
-    /// What Resume opens; a known lock on it is a boundary, not a reason to skip ahead.
-    var resumeChapter: M.Chapter? {
-        guard let candidate = resumeTarget?.chapter, !candidate.isPaywalled else { return nil }
-        return candidate
-    }
-
-    /// Whether Resume starts a finished series over.
-    var isResumeRereading: Bool {
-        resumeTarget?.isRereading == true
-    }
-
-    var resumeTarget: MediaDetailResumeTarget<M.Chapter>? {
-        MediaDetailResumeTarget(
-            chapters: media.chapterList ?? [],
-            lastReadKey: dependencies.progress.lastReadChapter(for: mediaIdentity),
-            fallbackGroup: historyScanlator,
-            fallbackGroupID: historyScanlatorID,
-            useGroupIDs: dependencies.settings.askBeforeSwitchingGroups,
-            isCompleted: media.isCompleted,
-            isRead: isRead
-        )
     }
 
     func isRead(_ chapter: M.Chapter) -> Bool {
@@ -612,6 +595,7 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
             }
             relinkPresentation = nil
             logFinished(kind: .relink, operationID: operationID, outcome: .succeeded)
+            Task { [weak self] in await self?.bindServerEntry(loaded: hydrated) }
         } catch is CancellationError {
             publishRelinkCancellation(operationID: operationID)
         } catch {
@@ -699,6 +683,9 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
                 if let snapshotToken {
                     await self?.refreshSavedSnapshot(snapshotToken, with: updated, requestedKey: requestedKey)
                 }
+                // Read live from the current source, so the series may be tied to its server.
+                // The pull may take the network, so it never holds the load or a pull-to-refresh open.
+                Task { [weak self] in await self?.bindServerEntry(loaded: updated) }
             } catch is CancellationError {
                 self?.publishDetailCancellation(operationID: operationID)
             } catch {

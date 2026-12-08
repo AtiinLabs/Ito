@@ -10,6 +10,21 @@ struct MainTabView: View {
             messageCenter: appScope.messageCenter
         )
         .environment(\.sourceCoverRequests, appScope.viewFactory.sourceCoverRequests)
+        .modifier(PluginActionPresentationAttachment(presenter: appScope.dependencies.platform?.actionPresenter))
+    }
+}
+
+/// Attaches the runtime's single action presenter once, above every tab's navigation.
+private struct PluginActionPresentationAttachment: ViewModifier {
+    let presenter: PluginActionNativePresenter?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let presenter {
+            content.pluginActionPresentationRoot(presenter: presenter)
+        } else {
+            content
+        }
     }
 }
 

@@ -178,6 +178,14 @@ nonisolated public final class PluginSettingsStore: ObservableObject, @unchecked
 
     @discardableResult
     public func set(pluginId: String, key: String, value: String) -> Bool {
+        setValue(pluginId: pluginId, key: key, value: value, explicit: false)
+    }
+
+    func setByUser(pluginId: String, key: String, value: String) -> Bool {
+        setValue(pluginId: pluginId, key: key, value: value, explicit: true)
+    }
+
+    private func setValue(pluginId: String, key: String, value: String, explicit: Bool) -> Bool {
         lock.withLock {
             do {
                 let canonicalId = try prepareLocked(pluginId: pluginId)
@@ -189,6 +197,7 @@ nonisolated public final class PluginSettingsStore: ObservableObject, @unchecked
                         value: Data(value.utf8),
                         updatedAt: clock()
                     ).save(db)
+                    try PluginOriginConsentStore.settingEdited(pluginID: canonicalId, key: key, explicit: explicit, in: db)
                 }
                 publishSuccess()
                 return true
@@ -201,6 +210,14 @@ nonisolated public final class PluginSettingsStore: ObservableObject, @unchecked
 
     @discardableResult
     public func remove(pluginId: String, key: String) -> Bool {
+        removeValue(pluginId: pluginId, key: key, explicit: false)
+    }
+
+    func removeByUser(pluginId: String, key: String) -> Bool {
+        removeValue(pluginId: pluginId, key: key, explicit: true)
+    }
+
+    private func removeValue(pluginId: String, key: String, explicit: Bool) -> Bool {
         lock.withLock {
             do {
                 let canonicalId = try prepareLocked(pluginId: pluginId)
@@ -210,6 +227,7 @@ nonisolated public final class PluginSettingsStore: ObservableObject, @unchecked
                         db,
                         key: ["pluginId": canonicalId, "key": key]
                     )
+                    try PluginOriginConsentStore.settingEdited(pluginID: canonicalId, key: key, explicit: explicit, in: db)
                 }
                 publishSuccess()
                 return true
@@ -242,6 +260,26 @@ nonisolated public final class PluginSettingsStore: ObservableObject, @unchecked
             return false
         }
         return remove(pluginId: pluginId, key: key)
+    }
+
+    /// Fence account work before Keychain mutation. Even a failed secret edit cannot leave old work authorized.
+    private func fenceExplicitSecretEdit(pluginId: String, key: String) -> Bool {
+        do {
+            try dbPool.write { db in
+                try PluginOriginConsentStore.settingEdited(pluginID: pluginId, key: key, explicit: true, in: db)
+            }
+            return true
+        } catch { return false }
+    }
+
+    func setSecretByUser(pluginId: String, key: String, value: String) -> Bool {
+        guard fenceExplicitSecretEdit(pluginId: pluginId, key: key) else { return false }
+        return setSecret(pluginId: pluginId, key: key, value: value)
+    }
+
+    func removeSecretByUser(pluginId: String, key: String) -> Bool {
+        guard fenceExplicitSecretEdit(pluginId: pluginId, key: key) else { return false }
+        return removeSecret(pluginId: pluginId, key: key)
     }
 
     public func registerInstalledPlugin(manifestId: String, filenameId: String) throws {

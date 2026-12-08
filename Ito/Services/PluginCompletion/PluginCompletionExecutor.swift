@@ -1,6 +1,13 @@
 import Foundation
 import ito_runner
 
+/// How one completion attempt ended, with whether its transport definitively finished. A scoped
+/// completion settles through the shared delivery gate with this evidence; the legacy lane ignores it.
+nonisolated struct PluginCompletionDelivery: Sendable {
+    let outcome: PluginCompletionOutcome
+    let transport: PluginTransportSettlement
+}
+
 /// Delivers one completion intent to its source and reports how it ended. The dispatcher calls
 /// `beginAttempt` before this and `finish` after it; an executor never touches the queue itself.
 ///
@@ -8,6 +15,22 @@ import ito_runner
 /// stops delivery is a real outcome, so a stuck attempt cannot loop without backoff.
 nonisolated protocol PluginCompletionExecuting: Sendable {
     func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome
+    /// The outcome plus transport evidence. The default is conservative: only an acknowledged or
+    /// unsupported delivery is treated as finished. `permit` is the shared gate's dispatch check, run
+    /// before every guest request; throwing refuses unsent work and says nothing about sent work.
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery
+}
+
+extension PluginCompletionExecuting {
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
+        let outcome = await execute(intent: intent)
+        switch outcome {
+        case .acknowledged, .unsupported: return .init(outcome: outcome, transport: .definitive)
+        default: return .init(outcome: outcome, transport: .unknown)
+        }
+    }
 }
 
 /// Why an attempt could not reach the plugin at all. Fixed cases only: no remote text, URL or
@@ -21,10 +44,16 @@ nonisolated enum PluginCompletionExecutionFailure: Error, Equatable, Sendable {
     case unverifiableConfiguration
 }
 
-/// The production executor. Every attempt gets its own runner: a fresh WASM instance with an
-/// ephemeral network session, the settings captured with the intent as in-memory defaults, and
-/// host modules that cannot touch live settings, cookies, logs or UI. Nothing is cached, and
-/// nothing of a runner or its session outlives the attempt.
+/// A failure after the sandbox existed, carrying what the transport proved.
+private nonisolated struct PluginCompletionSentFailure: Error, Sendable {
+    let underlying: any Error
+    let transport: PluginTransportSettlement
+}
+
+/// The production executor. Every attempt gets its own runner through the shared operation
+/// factory: a fresh WASM instance with an ephemeral network session, the settings captured with
+/// the intent as in-memory defaults, and host modules that cannot touch live settings, cookies,
+/// logs or UI. Nothing is cached, and nothing of a runner or its session outlives the attempt.
 nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sendable {
     private let store: PluginCompletionStore
     private let locatePlugin: @MainActor @Sendable (String) throws -> URL
@@ -63,21 +92,30 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
     }
 
     func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome {
+        await executeDelivery(intent: intent, permit: {}).outcome
+    }
+
+    func executeDelivery(intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
         do {
-            let delivered = try await deliver(intent)
-            return delivered ? .acknowledged : .unsupported
+            let (delivered, transport) = try await deliver(intent, permit: permit)
+            return .init(outcome: delivered ? .acknowledged : .unsupported, transport: transport)
+        } catch let failure as PluginCompletionSentFailure {
+            return .init(outcome: Self.outcome(forFailure: failure.underlying), transport: failure.transport)
         } catch {
-            return Self.outcome(forFailure: error)
+            // Nothing reached a sandbox, so nothing was sent.
+            return .init(outcome: Self.outcome(forFailure: error), transport: .definitive)
         }
     }
 
-    private func deliver(_ intent: PluginCompletionIntent) async throws -> Bool {
+    private func deliver(_ intent: PluginCompletionIntent,
+                         permit: @escaping @Sendable () throws -> Void) async throws -> (Bool, PluginTransportSettlement) {
         try Task.checkCancellation()
         let pluginURL = try await locate(intent.pluginId)
         try Task.checkCancellation()
         let snapshot = try await captureSnapshot(for: intent)
         try Task.checkCancellation()
-        return try await run(snapshot, from: pluginURL)
+        return try await run(snapshot, from: pluginURL, permit: permit)
     }
 
     private func locate(_ pluginID: String) async throws -> URL {
@@ -110,7 +148,11 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
         }
     }
 
-    private func run(_ snapshot: PluginCompletionSnapshot, from pluginURL: URL) async throws -> Bool {
+    private func run(
+        _ snapshot: PluginCompletionSnapshot,
+        from pluginURL: URL,
+        permit: @escaping @Sendable () throws -> Void
+    ) async throws -> (Bool, PluginTransportSettlement) {
         let intent = snapshot.intent
         // An unverified origin never falls back to the current configuration.
         guard let frozenScope = intent.originatingEpoch else {
@@ -119,165 +161,53 @@ nonisolated final class PluginCompletionExecutor: PluginCompletionExecuting, Sen
         // One operation per delivered intent: the settings read and the completion share its ID and scope.
         let operation = PluginNetworkOperation(purpose: .trackerWrite, operationID: UUID())
         let contexts = self.contexts
-        let context: () -> NetworkOperationContext = {
+        let context: @Sendable () -> NetworkOperationContext = {
             contexts.context(pluginID: intent.pluginId, operation, frozenScope: frozenScope)
         }
-        let defaults = PluginCompletionDefaults(settings: snapshot.settings)
         let network = makeNetModule(intent.pluginId)
-        defer { network.invalidate() }
-
-        do {
-            let delivered = try await mark(intent, defaults: defaults, network: network, from: pluginURL, context: context)
-            // A source may swallow its cut-off transfer and report anything, even success, so no
-            // result counts once the trusted certificates changed. Delivery is idempotent, so
-            // pausing until the source is checked again is safe.
-            guard network.isTrustCurrent else { throw PluginCompletionExecutionFailure.configurationChanged }
-            return delivered
-        } catch {
-            // Whatever the source made of its cancelled transfer, pause rather than retry an
-            // unchanged intent.
-            if !network.isTrustCurrent { throw PluginCompletionExecutionFailure.configurationChanged }
-            throw error
-        }
-    }
-
-    private func mark(
-        _ intent: PluginCompletionIntent,
-        defaults: PluginCompletionDefaults,
-        network: PluginCompletionNetModule,
-        from pluginURL: URL,
-        context: () -> NetworkOperationContext
-    ) async throws -> Bool {
-        var runner = try await load(pluginURL, defaults: defaults, network: network)
-        let schemaRead = try await readSchemaDefaults(from: runner, into: defaults, context: context)
-        if !schemaRead {
-            // The plugin crashed describing its settings, so that instance may be broken. Deliver
-            // with a fresh one, as the app's own runner does, without the schema defaults.
-            runner = try await load(pluginURL, defaults: defaults, network: network)
-        }
-        try Task.checkCancellation()
-
+        let sandbox = try await PluginOperationSandboxFactory.build(
+            settings: snapshot.settings, pluginURL: pluginURL, network: network,
+            context: context,
+            validate: {
+                guard network.isTrustCurrent else {
+                    throw PluginCompletionExecutionFailure.configurationChanged
+                }
+                try permit()
+            }
+        )
+        defer { sandbox.retire() }
         let kind: MediaKind
         switch intent.kind {
         case .manga: kind = .manga
         case .novel: kind = .novel
         case .anime: kind = .anime
         }
-        return try await runner.markCompleted(
-            kind: kind, mediaKey: intent.mediaKey, unitKey: intent.unitKey, context: context()
-        )
-    }
-
-    private func load(
-        _ pluginURL: URL,
-        defaults: PluginCompletionDefaults,
-        network: PluginCompletionNetModule
-    ) async throws -> ItoRunner {
-        let runner = ItoRunner()
-        await runner.setNetModule(network)
-        await runner.setStdModule(PluginCompletionStdModule())
-        await runner.setDefaultsModule(defaults)
-        await runner.setHtmlModule(DefaultHtmlModule())
-        await runner.setWebviewModule(PluginCompletionWebviewModule())
-        _ = try await runner.loadBundle(from: pluginURL)
-        return runner
-    }
-
-    /// Adds the schema's defaults to the sandbox so an unset key reads as the reader shows it.
-    /// False when the plugin crashed describing its settings. Any other failure only leaves the
-    /// plugin without defaults.
-    private func readSchemaDefaults(
-        from runner: ItoRunner,
-        into defaults: PluginCompletionDefaults,
-        context: () -> NetworkOperationContext
-    ) async throws -> Bool {
         do {
-            let surface = try await runner.getSettingsSurface(context: context())
-            let stored = await MainActor.run { surface?.storedDefaults ?? [:] }
-            defaults.useSchemaDefaults(stored)
-            return true
-        } catch let error as ItoError {
-            return !Self.isCrash(error)
-        } catch is CancellationError {
-            throw CancellationError()
+            let delivered = try await sandbox.runner.markCompleted(
+                kind: kind, mediaKey: intent.mediaKey, unitKey: intent.unitKey,
+                context: sandbox.context()
+            )
+            // A source may swallow its cut-off transfer and report anything, even success, so no
+            // result counts once the trusted certificates changed. Delivery is idempotent, so
+            // pausing until the source is checked again is safe.
+            let evidence = sandbox.transportSettlement
+            try sandbox.checkCurrent()
+            return (delivered, evidence)
         } catch {
-            return true
+            // Whatever the source made of its cancelled transfer, pause rather than retry an
+            // unchanged intent.
+            let evidence = sandbox.settlement(after: error)
+            if !network.isTrustCurrent {
+                throw PluginCompletionSentFailure(
+                    underlying: PluginCompletionExecutionFailure.configurationChanged, transport: evidence
+                )
+            }
+            throw PluginCompletionSentFailure(underlying: error, transport: evidence)
         }
     }
 
-    private static func isCrash(_ error: ItoError) -> Bool {
-        switch error {
-        case .wasmTrap, .memoryOutOfBounds:
-            return true
-        default:
-            return false
-        }
-    }
-
-    /// How a failed attempt is recorded. Only network and server failures retry on their own;
-    /// everything the user or the source must fix pauses, and cancellation leaves the intent as
-    /// it was.
+    /// How a failed attempt is recorded; see `PluginDeliveryOutcomeMapper`.
     static func outcome(forFailure error: any Error) -> PluginCompletionOutcome {
-        if Task.isCancelled || error is CancellationError { return .cancelled }
-        switch error {
-        case let error as ItoError:
-            return outcome(for: error)
-        case let failure as PluginCompletionExecutionFailure:
-            switch failure {
-            case .sourceUnavailable: return .paused(.sourceUnavailable, .sourceUnavailable)
-            case .configurationChanged: return .paused(.configurationChanged, .configurationChanged)
-            case .unverifiableConfiguration: return .paused(.unknownOrigin, .unknownOrigin)
-            }
-        case is PluginIncompatibility:
-            return .paused(.incompatible, .incompatible)
-        default:
-            return .paused(.sourceError, .sourceError)
-        }
-    }
-
-    private static func outcome(for error: ItoError) -> PluginCompletionOutcome {
-        switch error {
-        case .pluginFailed(_, _, let category):
-            switch category {
-            case .unsupported: return .unsupported
-            case .needsSetup: return .paused(.configurationChanged, .configurationChanged)
-            case .unauthorized, .needsLogin: return .paused(.credentials, .credentials)
-            case .notFound: return .paused(.missingRemote, .missingRemote)
-            case .network: return .retryable(.network)
-            case .server: return .retryable(.server)
-            case .other: return .paused(.sourceError, .sourceError)
-            case .contractViolation: return .paused(.incompatible, .incompatible)
-            }
-        case .requiresNewerHost, .unsupportedABI, .postcardDecodingError, .postcardEncodingError,
-             .controlContractViolation, .catalogContractViolation, .chapterEditionsViolation:
-            return .paused(.incompatible, .incompatible)
-        case .hostModuleError(let domain, _):
-            // The plugin needs a capability a headless completion deliberately lacks.
-            return domain == "webview" || domain == "js"
-                ? .paused(.incompatible, .incompatible)
-                : .paused(.sourceError, .sourceError)
-        case .networkPolicy(let outcome):
-            switch outcome {
-            case .deferred:
-                // A transient path condition: backoff and the retry limit apply.
-                return .retryable(.network)
-            case .sourceAuthorizationFailure:
-                return .paused(.configurationChanged, .configurationChanged)
-            case .foregroundPermissionRequired, .hardUserBlocked:
-                // Headless delivery cannot get foreground permission; pausing never drops data.
-                return .paused(.sourceError, .sourceError)
-            }
-        case .hostCallTimedOut(.net), .hostCallTimedOut(.protectedSource):
-            // The remote write may have completed before the watchdog fired. Do not replay it automatically.
-            return .paused(.sourceError, .sourceError)
-        case .hostCallTimedOut(.webview):
-            // Headless delivery has no web view; a web view outcome is never retried on its own.
-            return .paused(.incompatible, .incompatible)
-        case .reloadDuringActiveExport, .pluginReloaded:
-            // Unreachable while every attempt loads fresh runners. Fail closed rather than retry.
-            return .paused(.sourceError, .sourceError)
-        case .wasmTrap, .memoryOutOfBounds:
-            return .paused(.sourceError, .sourceError)
-        }
+        PluginDeliveryOutcomeMapper.outcome(forFailure: error)
     }
 }

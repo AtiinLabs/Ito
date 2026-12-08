@@ -34,6 +34,10 @@ lists (empty when no presets exist). Earlier builds reject these backups with `u
 do for `savedLibraryThumbnails`. Backups from earlier versions have no such component and restore with local
 presets untouched. Release notes must say that backups from this version need this version or later.
 
+Backups also carry chapter bookmarks and source sync preferences. Category mappings are restored by list name and
+must be reviewed before connecting them to a server; sync permissions never travel. Older backups leave these
+components untouched. Backups made by this version require this version or later.
+
 Snapshot freshness remains installation-local. Restored details do not prove current catalog
 completeness. Backups still exclude downloaded chapter media, inventory pointers, queues, source
 epochs and runtime permissions.

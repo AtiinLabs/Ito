@@ -163,9 +163,9 @@ struct HomeShelfItem: Identifiable {
         self.entry = entry
         id = entry.catalogIdentity
         switch entry {
-        case .manga(let media): title = media.title; cover = validWebURL(media.cover)
-        case .anime(let media): title = media.title; cover = validWebURL(media.cover)
-        case .novel(let media): title = media.title; cover = validWebURL(media.cover)
+        case .manga(let media): title = media.title; cover = validCoverURL(media.cover)
+        case .anime(let media): title = media.title; cover = validCoverURL(media.cover)
+        case .novel(let media): title = media.title; cover = validCoverURL(media.cover)
         }
         self.rank = rank
         self.rating = rating
@@ -234,6 +234,12 @@ private func uniqueFeatured(_ items: [FeaturedCard]) -> [FeaturedCard] {
 
 private func validWebURL(_ text: String?) -> URL? {
     guard let text, let url = URL(string: text), url.host != nil, ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+    return url
+}
+
+private func validCoverURL(_ text: String?) -> URL? {
+    guard let text, let url = URL(string: text), url.host != nil,
+          ["http", "https", "ito"].contains(url.scheme?.lowercased() ?? "") else { return nil }
     return url
 }
 
