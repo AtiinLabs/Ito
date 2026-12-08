@@ -43,9 +43,7 @@ final class TestDatabase {
             .appendingPathComponent("ItoTests-template-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         let templateURL = directoryURL.appendingPathComponent("ItoLibrary.sqlite")
-        let queue = try DatabaseQueue(path: templateURL.path)
-        try AppDatabase.makeMigrator().migrate(queue)
-        try queue.close()
+        try AppDatabase.migrate(databaseAt: templateURL.path)
         return templateURL
     }
 
