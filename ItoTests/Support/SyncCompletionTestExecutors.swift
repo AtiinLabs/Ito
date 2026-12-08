@@ -60,12 +60,15 @@ nonisolated final class SyncGatedCompletion: PluginCompletionExecuting, @uncheck
 /// reports a refused host call as an ordinary network failure.
 nonisolated final class SyncPermitCompletion: PluginCompletionExecuting, @unchecked Sendable {
     var beforePermit: (@Sendable () async -> Void)?
+    /// Replaces the whole delivery: the script drives the permit itself and returns the delivery's result.
+    var script: (@Sendable (@escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery)?
 
     func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome { .acknowledged }
 
     func executeDelivery(intent: PluginCompletionIntent,
                          permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
         if let beforePermit { await beforePermit() }
+        if let script { return await script(permit) }
         do {
             try permit()
             return .init(outcome: .acknowledged, transport: .definitive)
@@ -73,4 +76,15 @@ nonisolated final class SyncPermitCompletion: PluginCompletionExecuting, @unchec
             return .init(outcome: .retryable(.network), transport: .definitive)
         }
     }
+}
+
+/// What a scripted lane saw from its permit: refused first, then permitted once its owner resumed.
+nonisolated final class SyncPermitProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var first = false
+    private var second = false
+    var firstRefused: Bool { lock.withLock { first } }
+    var secondPermitted: Bool { lock.withLock { second } }
+    func recordFirst(refused: Bool) { lock.withLock { first = refused } }
+    func recordSecond(permitted: Bool) { lock.withLock { second = permitted } }
 }

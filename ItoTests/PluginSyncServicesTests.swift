@@ -33,6 +33,8 @@ private nonisolated final class SyncSpyTransport: PluginSyncTransport, @unchecke
     var prePush: (@Sendable () async -> Void)?
     /// Behaves like the runner: a refused host call surfaces as the guest's own network failure.
     var enforcePermit = false
+    /// Replaces the whole push: the script drives the permit itself and returns the transport's result.
+    var pushScript: (@Sendable (@escaping @Sendable () throws -> Void) async -> PluginSyncPushResult)?
     func info(binding: PluginOriginBinding) async throws -> SyncInfo? { infoValue }
     func categories(binding: PluginOriginBinding) async throws -> [RemoteCategory]? { nil }
 
@@ -40,6 +42,7 @@ private nonisolated final class SyncSpyTransport: PluginSyncTransport, @unchecke
               permit: @escaping @Sendable () throws -> Void) async -> PluginSyncPushResult {
         lock.withLock { _pushes.append(request) }
         if let prePush { await prePush() }
+        if let pushScript { return await pushScript(permit) }
         if enforcePermit {
             do { try permit() } catch {
                 return .init(response: nil, failure: URLError(.networkConnectionLost), transport: .definitive)
@@ -764,6 +767,22 @@ struct PluginSyncRecoveryTests {
         #expect(try await fixture.gate.settle(lease: claim.lease, transport: .unknown, now: fixture.now) == .blockedUnknown)
     }
 
+    /// A store holding one scoped completion for chapter c1, ready for a coordinator to deliver.
+    private func queuedCompletionStore(_ fixture: SyncFixture) async throws -> PluginCompletionStore {
+        let scope = fixture.scope
+        let media = fixture.media
+        let key = fixture.mediaKey
+        try await fixture.database.dbPool.write { db in
+            try PluginCompletionStore.enqueue(
+                context: PluginCompletionContext(media: media, mediaKey: key, originatingEpoch: scope.epoch,
+                                                 serverScopeId: scope.serverScopeId),
+                unitKey: "c1", now: Date(), in: db)
+        }
+        return PluginCompletionStore(dbPool: fixture.database.dbPool,
+                                     secrets: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()),
+                                     tokens: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()))
+    }
+
     @Test func coldSupportCacheStillRecordsTheEditAndDeliveryRechecksSupport() async throws {
         let fixture = try SyncFixture()
         defer { fixture.database.cleanup() }
@@ -911,18 +930,7 @@ struct PluginSyncRecoveryTests {
     @Test func suspendLetsALeaseHoldingCompletionLaneSettleInsteadOfCancellingIt() async throws {
         let fixture = try SyncFixture()
         defer { fixture.database.cleanup() }
-        let scope = fixture.scope
-        let media = fixture.media
-        let key = fixture.mediaKey
-        try await fixture.database.dbPool.write { db in
-            try PluginCompletionStore.enqueue(
-                context: PluginCompletionContext(media: media, mediaKey: key, originatingEpoch: scope.epoch,
-                                                 serverScopeId: scope.serverScopeId),
-                unitKey: "c1", now: Date(), in: db)
-        }
-        let store = PluginCompletionStore(dbPool: fixture.database.dbPool,
-                                          secrets: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()),
-                                          tokens: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()))
+        let store = try await queuedCompletionStore(fixture)
         let executor = SyncGatedCompletion()
         let coordinator = PluginCompletionCoordinator(
             store: store, executor: executor, scheduler: SystemPluginCompletionScheduler(),
@@ -1017,21 +1025,61 @@ struct PluginSyncRecoveryTests {
         #expect(try await fixture.claimSync() != nil)
     }
 
+    @Test func aRefusalFollowedByASentRequestKeepsTheTransportsAmbiguousOutcome() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        _ = try await fixture.record(.read, unit: "c1", read: true, origin: .manual)
+        let coordinator = PluginSyncCoordinator(
+            dbPool: fixture.database.dbPool, gate: fixture.gate, authorizations: fixture.authority,
+            executor: fixture.executor, scheduler: FixtureClockScheduler(date: fixture.now), connectivity: SyncReachable())
+        let probe = SyncPermitProbe()
+        fixture.transport.pushScript = { permit in
+            await MainActor.run { coordinator.suspend() }
+            probe.recordFirst(refused: (try? permit()) == nil)
+            await MainActor.run { coordinator.start() }
+            // The owner resumed: this request is permitted, so it may have reached the server.
+            probe.recordSecond(permitted: (try? permit()) != nil)
+            return .init(response: nil, failure: URLError(.networkConnectionLost), transport: .unknown)
+        }
+        coordinator.start()
+        await coordinator.waitUntilIdle()
+        coordinator.suspend()
+        #expect(probe.firstRefused)
+        #expect(probe.secondPermitted)
+        // Not a definitive cancel: the possibly sent request leaves the entry waiting on a person's check.
+        #expect(try await fixture.entryMode() == "blockedUnknown")
+        #expect(try await fixture.syncRows().count == 1)
+    }
+
+    @Test func aCompletionRefusalFollowedBySentRequestKeepsTheTransportsAmbiguousOutcome() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let store = try await queuedCompletionStore(fixture)
+        let executor = SyncPermitCompletion()
+        let coordinator = PluginCompletionCoordinator(
+            store: store, executor: executor, scheduler: SystemPluginCompletionScheduler(),
+            connectivity: SyncReachable(), gate: fixture.gate)
+        let probe = SyncPermitProbe()
+        executor.script = { permit in
+            await MainActor.run { coordinator.suspend() }
+            probe.recordFirst(refused: (try? permit()) == nil)
+            await MainActor.run { coordinator.start() }
+            probe.recordSecond(permitted: (try? permit()) != nil)
+            return .init(outcome: .retryable(.network), transport: .unknown)
+        }
+        coordinator.start()
+        await coordinator.waitUntilIdle()
+        coordinator.suspend()
+        #expect(probe.firstRefused)
+        #expect(probe.secondPermitted)
+        #expect(try await fixture.entryMode() == "blockedUnknown")
+        #expect(try await fixture.completionRows().count == 1)
+    }
+
     @Test func aCompletionLaneRefusedBySuspendBeforeItsFirstRequestIsACancelNotAFailedAttempt() async throws {
         let fixture = try SyncFixture()
         defer { fixture.database.cleanup() }
-        let scope = fixture.scope
-        let media = fixture.media
-        let key = fixture.mediaKey
-        try await fixture.database.dbPool.write { db in
-            try PluginCompletionStore.enqueue(
-                context: PluginCompletionContext(media: media, mediaKey: key, originatingEpoch: scope.epoch,
-                                                 serverScopeId: scope.serverScopeId),
-                unitKey: "c1", now: Date(), in: db)
-        }
-        let store = PluginCompletionStore(dbPool: fixture.database.dbPool,
-                                          secrets: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()),
-                                          tokens: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()))
+        let store = try await queuedCompletionStore(fixture)
         let executor = SyncPermitCompletion()
         let coordinator = PluginCompletionCoordinator(
             store: store, executor: executor, scheduler: SystemPluginCompletionScheduler(),

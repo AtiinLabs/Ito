@@ -481,7 +481,8 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
             let task = Task { await executor.executeDelivery(intent: intent, permit: permit) }
             await gate.registerCancellation(lease: claim.lease) { task.cancel() }
             let delivery = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-            if refusal.wasRefused {
+            // Only a flight that never dispatched may be cancelled; a later permitted request's outcome stands.
+            if refusal.wasRefused, !gate.hasDispatched(lease: lease) {
                 receipts = [PluginDeliveryReceipt(row: reference, outcome: .cancelled)]
                 transport = .definitive
                 result = .cancelled

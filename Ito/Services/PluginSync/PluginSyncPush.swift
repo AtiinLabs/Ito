@@ -189,7 +189,10 @@ nonisolated final class PluginSyncPushExecutor: Sendable {
         let task = Task { await transport.push(request, binding: binding, permit: permit) }
         await gate.registerCancellation(lease: lease) { task.cancel() }
         let result = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-        if refusal.wasRefused {
+        // Only a flight that never dispatched may be cancelled: if a later request was permitted (the owner
+        // resumed) and sent, its outcome comes from the transport, never from the earlier refusal. The
+        // ledger still holds the token here; settlement forgets it.
+        if refusal.wasRefused, !gate.hasDispatched(lease: lease) {
             return .init(receipts: plan.items.map { .init(row: $0.row.deliveryReference, outcome: .cancelled) },
                          transport: .definitive)
         }
