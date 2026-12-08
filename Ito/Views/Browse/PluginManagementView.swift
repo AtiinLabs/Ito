@@ -76,7 +76,8 @@ struct PluginManagementView: View {
 
     @ViewBuilder private var detail: some View {
         if let level = model.levels.last {
-            PluginManagementPageList(model: model, level: level, isTop: true, showsBrowserDialog: false)
+            PluginManagementPageList(model: model, level: level, isTop: true, showsBrowserDialog: false,
+                                     showsCheckNotice: !isSplit)
         } else if model.isRefreshing || model.loadState == .loading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

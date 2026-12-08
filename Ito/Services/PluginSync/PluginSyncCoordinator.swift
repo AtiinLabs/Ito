@@ -178,7 +178,11 @@ final class PluginSyncCoordinator: ObservableObject {
 
     private func outstandingPlugins() async throws -> [String] {
         try await dbPool.read { db in
-            try String.fetchAll(db, sql: "SELECT DISTINCT pluginId FROM pluginSyncOutbox WHERE status = 'pending'")
+            // Plugins with rows the host paused as unsupported are included so they resume when support returns.
+            try String.fetchAll(db, sql: """
+                SELECT DISTINCT pluginId FROM pluginSyncOutbox WHERE status = 'pending'
+                    OR (status = 'paused' AND pauseReason = 'incompatible' AND lastErrorCategory IS NULL)
+                """)
         }
     }
 
@@ -195,16 +199,19 @@ final class PluginSyncCoordinator: ObservableObject {
                     authorized[pluginID] = authorization
                 }
             }
-            // Support is now read: markers recorded from approval alone for an unsupported topic are dead.
+            let now = scheduler.now()
+            // Support is now read: rows recorded from approval alone for a topic the plugin does not support
+            // are paused (visible in Waiting Changes, never deleted), and resume when support returns.
             for authorization in authorized.values {
-                let dead = try await dbPool.read { db in
-                    try PluginSyncStore.hasUnsupportedMarkers(authorization, in: db)
+                let drifted = try await dbPool.read { db in
+                    try PluginSyncStore.supportDrifted(authorization, in: db)
                 }
-                if dead {
-                    try await dbPool.write { db in try PluginSyncStore.retireUnsupportedMarkers(authorization, in: db) }
+                if drifted {
+                    try await dbPool.write { db in
+                        try PluginSyncStore.reconcileSupport(authorization, now: now, in: db)
+                    }
                 }
             }
-            let now = scheduler.now()
             let due = try await gate.dueEntries(queue: .sync, now: now, limit: Self.dueBatchLimit,
                                                 authorizations: authorized)
             guard isCurrent(token) else { return .settled }

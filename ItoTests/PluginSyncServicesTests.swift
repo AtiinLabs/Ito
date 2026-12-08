@@ -29,12 +29,22 @@ private nonisolated final class SyncSpyTransport: PluginSyncTransport, @unchecke
     var pulls: [SyncPullRequest] { lock.withLock { _pulls } }
 
     var infoValue: SyncInfo?
+    /// Runs once the lane holds its lease and is about to push, before any permit check.
+    var prePush: (@Sendable () async -> Void)?
+    /// Behaves like the runner: a refused host call surfaces as the guest's own network failure.
+    var enforcePermit = false
     func info(binding: PluginOriginBinding) async throws -> SyncInfo? { infoValue }
     func categories(binding: PluginOriginBinding) async throws -> [RemoteCategory]? { nil }
 
     func push(_ request: SyncPushRequest, binding: PluginOriginBinding,
               permit: @escaping @Sendable () throws -> Void) async -> PluginSyncPushResult {
         lock.withLock { _pushes.append(request) }
+        if let prePush { await prePush() }
+        if enforcePermit {
+            do { try permit() } catch {
+                return .init(response: nil, failure: URLError(.networkConnectionLost), transport: .definitive)
+            }
+        }
         return onPush(request)
     }
 
@@ -94,61 +104,6 @@ private nonisolated final class SyncScriptedCompletion: PluginCompletionExecutin
                          permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
         lock.withLock { _calls += 1 }
         return delivery
-    }
-}
-
-/// Holds every delivery until released and records whether its task was ever cancelled.
-private nonisolated final class SyncGatedCompletion: PluginCompletionExecuting, @unchecked Sendable {
-    private let lock = NSLock()
-    private var started = false
-    private var released = false
-    private var startWaiters: [CheckedContinuation<Void, Never>] = []
-    private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
-    private var cancelled = false
-
-    var sawCancellation: Bool { lock.withLock { cancelled } }
-
-    func execute(intent: PluginCompletionIntent) async -> PluginCompletionOutcome { .acknowledged }
-
-    func executeDelivery(intent: PluginCompletionIntent,
-                         permit: @escaping @Sendable () throws -> Void) async -> PluginCompletionDelivery {
-        let waiters = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
-            started = true
-            defer { startWaiters = [] }
-            return startWaiters
-        }
-        for waiter in waiters { waiter.resume() }
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            let open = lock.withLock { () -> Bool in
-                if released { return true }
-                releaseWaiters.append(continuation)
-                return false
-            }
-            if open { continuation.resume() }
-        }
-        let wasCancelled = Task.isCancelled
-        lock.withLock { cancelled = wasCancelled }
-        return .init(outcome: wasCancelled ? .cancelled : .acknowledged, transport: .definitive)
-    }
-
-    func waitUntilStarted() async {
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            let ready = lock.withLock { () -> Bool in
-                if started { return true }
-                startWaiters.append(continuation)
-                return false
-            }
-            if ready { continuation.resume() }
-        }
-    }
-
-    func release() {
-        let waiters = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
-            released = true
-            defer { releaseWaiters = [] }
-            return releaseWaiters
-        }
-        for waiter in waiters { waiter.resume() }
     }
 }
 
@@ -1000,7 +955,7 @@ struct PluginSyncRecoveryTests {
         coordinator.suspend()
     }
 
-    @Test func readingSupportRetiresMarkersForUnsupportedTopicsSoInboundMergesAreNotDeferred() async throws {
+    @Test func readingSupportPausesMarkersForUnsupportedTopicsAndResumesThemWhenSupportReturns() async throws {
         let fixture = try SyncFixture()
         defer { fixture.database.cleanup() }
         _ = try await fixture.record(.bookmark, unit: "c2")
@@ -1014,16 +969,79 @@ struct PluginSyncRecoveryTests {
             executor: fixture.executor, scheduler: FixtureClockScheduler(date: fixture.now), connectivity: SyncReachable())
         coordinator.start()
         await coordinator.waitUntilIdle()
-        coordinator.suspend()
-        #expect(try await fixture.syncRows().isEmpty)
-        let events = try #require(fixture.transport.pushes.first).events
+        // The unsupported change is kept, visible and discardable, and no longer defers inbound merges.
+        let rows = try await fixture.syncRows()
+        let kept = try #require(rows.first)
+        #expect(rows.count == 1)
+        #expect(kept.topic == .bookmark)
+        #expect(kept.status == .paused)
+        #expect(kept.pauseReason == .incompatible)
         #expect(fixture.transport.pushes.count == 1)
-        #expect(events.count == 1)
+        #expect(try #require(fixture.transport.pushes.first).events.count == 1)
+        let queued = try await fixture.service.queuedChanges(expected: fixture.authorization.binding)
+        #expect(queued.count == 1)
+        #expect(queued.first?.pauseReason == .incompatible)
         let context = fixture.context
         let authorization = fixture.authorization
         let fence = try await fixture.database.dbPool.read { db in
             try PluginSyncStore.captureInbound(context: context, authorization: authorization, in: db)
         }
         #expect(fence != nil)
+        // Support returns: the paused change goes out without any user action.
+        fixture.authority.authorizationValue = fixture.authorization
+        coordinator.wake()
+        await coordinator.waitUntilIdle()
+        coordinator.suspend()
+        #expect(try await fixture.syncRows().isEmpty)
+        #expect(fixture.transport.pushes.count == 2)
+    }
+
+    @Test func aLaneRefusedBySuspendBeforeItsFirstRequestIsACancelNotAFailedAttempt() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        _ = try await fixture.record(.read, unit: "c1", read: true, origin: .manual)
+        let coordinator = PluginSyncCoordinator(
+            dbPool: fixture.database.dbPool, gate: fixture.gate, authorizations: fixture.authority,
+            executor: fixture.executor, scheduler: FixtureClockScheduler(date: fixture.now), connectivity: SyncReachable())
+        fixture.transport.enforcePermit = true
+        // The lane already holds its lease when the app is suspended, before it sends anything.
+        fixture.transport.prePush = { await MainActor.run { coordinator.suspend() } }
+        coordinator.start()
+        await coordinator.waitUntilIdle()
+        let row = try #require(try await fixture.syncRows().first)
+        #expect(row.attemptCount == 0)
+        #expect(row.status == .pending)
+        #expect(row.pauseReason == nil)
+        #expect(row.lastErrorCategory == nil)
+        #expect(try await fixture.entryMode() == "active")
+        #expect(try await fixture.claimSync() != nil)
+    }
+
+    @Test func aCompletionLaneRefusedBySuspendBeforeItsFirstRequestIsACancelNotAFailedAttempt() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let scope = fixture.scope
+        let media = fixture.media
+        let key = fixture.mediaKey
+        try await fixture.database.dbPool.write { db in
+            try PluginCompletionStore.enqueue(
+                context: PluginCompletionContext(media: media, mediaKey: key, originatingEpoch: scope.epoch,
+                                                 serverScopeId: scope.serverScopeId),
+                unitKey: "c1", now: Date(), in: db)
+        }
+        let store = PluginCompletionStore(dbPool: fixture.database.dbPool,
+                                          secrets: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()),
+                                          tokens: PluginSecretStore(keychain: InMemoryPluginSecretKeychain()))
+        let executor = SyncPermitCompletion()
+        let coordinator = PluginCompletionCoordinator(
+            store: store, executor: executor, scheduler: SystemPluginCompletionScheduler(),
+            connectivity: SyncReachable(), gate: fixture.gate)
+        executor.beforePermit = { await MainActor.run { coordinator.suspend() } }
+        coordinator.start()
+        await coordinator.waitUntilIdle()
+        let row = try #require(try await fixture.completionRows().first)
+        #expect(row.attemptCount == 0)
+        #expect(row.status == .pending)
+        #expect(try await fixture.entryMode() == "active")
     }
 }

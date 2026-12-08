@@ -280,6 +280,21 @@ struct PluginActionPresentationTests {
         #expect(awaiting.tone == .warning)
         #expect(awaiting.title != busy.title)
         #expect(awaiting.explanation != busy.explanation)
+        // A barrier is released from Manage Server, an entry's lease from Waiting Changes: different wording.
+        let entry = try #require(PluginActionResultPresentation(failure: PluginActionFailure.awaitingEntryCheck))
+        #expect(entry.tone == .warning)
+        #expect(entry.explanation != awaiting.explanation)
+        #expect(entry.explanation != busy.explanation)
+    }
+
+    @Test func failedActionLoadStillShowsAnUncertainHold() async throws {
+        let service = PluginActionServiceFake()
+        service.offerError = PluginActionFailure.unavailable
+        service.needsCheck = true
+        let model = PluginActionPresentationViewModel(service: service, pluginID: "plugin", query: ActionsQuery(target: .source))
+        await model.load()
+        #expect(model.loadFailed)
+        #expect(model.needsServerCheck)
     }
 
     @Test func releaseConfirmationIsNeutralAndNeverSuggestsAnotherCheck() {

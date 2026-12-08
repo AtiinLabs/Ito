@@ -474,15 +474,22 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
         if let intent = claim.completions.first, let reference = intent.deliveryReference, !Task.isCancelled {
             let executor = executor
             let lease = claim.lease
-            let permit: @Sendable () throws -> Void = {
-                guard gate.permitsDispatch(lease: lease) else { throw CancellationError() }
-            }
+            // A permit refused before anything was sent ends the run as a definitive cancel, not as the
+            // failed attempt the source reports for a refused host call.
+            let refusal = PluginDispatchRefusal()
+            let permit = gate.dispatchPermit(for: lease, refusal: refusal)
             let task = Task { await executor.executeDelivery(intent: intent, permit: permit) }
             await gate.registerCancellation(lease: claim.lease) { task.cancel() }
             let delivery = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-            receipts = [PluginDeliveryReceipt(row: reference, outcome: delivery.outcome)]
-            transport = delivery.transport
-            if case .cancelled = delivery.outcome { result = .cancelled }
+            if refusal.wasRefused {
+                receipts = [PluginDeliveryReceipt(row: reference, outcome: .cancelled)]
+                transport = .definitive
+                result = .cancelled
+            } else {
+                receipts = [PluginDeliveryReceipt(row: reference, outcome: delivery.outcome)]
+                transport = delivery.transport
+                if case .cancelled = delivery.outcome { result = .cancelled }
+            }
         } else if Task.isCancelled {
             result = .cancelled
         }

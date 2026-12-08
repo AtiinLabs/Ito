@@ -45,6 +45,8 @@ final class PluginActionPresentationViewModel: ObservableObject {
             if error is CancellationError { return }
             actions = []
             loadFailed = true
+            // A failed offer must not hide an uncertain hold the person can release.
+            await refreshCheckState()
         }
     }
 

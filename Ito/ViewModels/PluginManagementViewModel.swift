@@ -284,6 +284,7 @@ final class PluginManagementViewModel: ObservableObject {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
+        await refreshCheckState()
         guard pagination != nil else {
             await loadIndex()
             return

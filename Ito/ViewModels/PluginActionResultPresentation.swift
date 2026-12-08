@@ -91,7 +91,10 @@ nonisolated struct PluginActionResultPresentation: Equatable, Sendable {
                       unsettled: true)
         case .awaitingCheck:
             self.init(tone: .warning, title: String(localized: "Needs a check"),
-                      explanation: String(localized: "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server, or in Sync Settings under Waiting Changes."))
+                      explanation: String(localized: "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server."))
+        case .awaitingEntryCheck:
+            self.init(tone: .warning, title: String(localized: "Needs a check"),
+                      explanation: String(localized: "Ito can't tell whether an earlier change to this title finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Sync Settings under Waiting Changes."))
         case .busy:
             self.init(tone: .neutral, title: String(localized: "Another action is running"),
                       explanation: String(localized: "Wait for it to finish, then try again."))

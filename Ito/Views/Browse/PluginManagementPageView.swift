@@ -104,6 +104,8 @@ struct PluginManagementPageList: View {
     let level: PluginManagementViewModel.Level
     let isTop: Bool
     let showsBrowserDialog: Bool
+    /// False where the index column already shows the persistent notice beside this page.
+    var showsCheckNotice = true
 
     private var page: ManagementPage? { level.page }
     private var isBusy: Bool { model.runningActionID != nil || !isTop }
@@ -134,7 +136,7 @@ struct PluginManagementPageList: View {
     // MARK: Status
 
     @ViewBuilder private func statusSection(_ page: ManagementPage) -> some View {
-        let hasStatus = page.subtitle != nil || model.result != nil || model.staleFailure != nil || model.needsServerCheck
+        let hasStatus = page.subtitle != nil || model.result != nil || model.staleFailure != nil || (showsCheckNotice && model.needsServerCheck)
             || model.runningActionID != nil || model.awaitingStatusRefresh || model.isRefreshPaused
         if hasStatus {
             Section {
@@ -149,7 +151,7 @@ struct PluginManagementPageList: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if model.needsServerCheck {
+                if showsCheckNotice && model.needsServerCheck {
                     PluginServerNeedsCheckBanner(isReleasing: model.isReleasingOutcome) {
                         Task { await model.acknowledgeUnknownOutcome() }
                     }

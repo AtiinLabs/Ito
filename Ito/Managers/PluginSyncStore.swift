@@ -71,6 +71,19 @@ nonisolated final class PluginSyncStore: Sendable {
             OR (p.topic = 'read' AND p.status = 'paused' AND \(supersededByCompletion)))
         """
 
+    /// A row the host paused because the source does not (currently) support its topic. Source failures
+    /// pause with a failure category; this one carries none, which is how the two are told apart.
+    private static let hostPausedUnsupported = """
+        p.status = 'paused' AND p.pauseReason = 'incompatible' AND p.lastErrorCategory IS NULL
+        """
+
+    /// Markers (alias `p`) that are neither deliverable nor local intent still waiting: dead markers, and
+    /// rows paused because the source does not support their topic. They stay visible in Waiting Changes
+    /// but never count as pending, so they do not defer an inbound merge.
+    static let inertMarkerPredicate = """
+        (\(deadMarkerPredicate)) OR (p.claimToken IS NULL AND \(hostPausedUnsupported))
+        """
+
     static func entryArguments(_ context: PluginDeliveryContext) -> StatementArguments {
         [context.entry.pluginID, context.scope.serverScopeId, context.entry.mediaKind.rawValue, context.entry.mediaKey]
     }
@@ -236,39 +249,59 @@ nonisolated final class PluginSyncStore: Sendable {
                            in: db)
     }
 
-    /// Topics the plugin does not support for outbound delivery, per its read support. Support is the
-    /// plugin's own declaration, so these can never be delivered however they are approved.
-    private static func unsupportedOutboundTopics(_ authorization: PluginSyncAuthorization) -> [String] {
+    /// Outbound topics the plugin's read support does and does not cover.
+    private static func outboundTopics(_ authorization: PluginSyncAuthorization, supported: Bool) -> [String] {
         PluginSyncTopic.allCases
-            .filter { authorization.supportedOutbound.rawValue & $0.approvalBit == 0 }
+            .filter { (authorization.supportedOutbound.rawValue & $0.approvalBit != 0) == supported }
             .map(\.rawValue)
     }
 
-    /// True when unclaimed markers wait for a topic the plugin turned out not to support. A cold-cache
-    /// enqueue records from approval alone; once support is read such rows can never be selected, yet
-    /// would defer every inbound merge for their series.
-    static func hasUnsupportedMarkers(_ authorization: PluginSyncAuthorization, in db: Database) throws -> Bool {
+    /// True when queued rows disagree with the support just read: unclaimed pending rows for a topic the
+    /// plugin does not support (recorded from approval alone while the cache was cold), or rows an earlier
+    /// read paused as unsupported whose topic is supported again.
+    static func supportDrifted(_ authorization: PluginSyncAuthorization, in db: Database) throws -> Bool {
         guard try PluginCompletionScope.serverScope(pluginID: authorization.binding.pluginID, in: db)
                 == authorization.binding.scope else { return false }
-        for topic in unsupportedOutboundTopics(authorization) {
+        let arguments: (String) -> StatementArguments = {
+            [authorization.binding.pluginID, authorization.binding.scope.serverScopeId, $0]
+        }
+        for topic in outboundTopics(authorization, supported: false) {
             if try Bool.fetchOne(db, sql: """
                 SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ?
-                    AND topic = ? AND claimToken IS NULL)
-                """, arguments: [authorization.binding.pluginID, authorization.binding.scope.serverScopeId, topic]) == true {
-                return true
-            }
+                    AND topic = ? AND claimToken IS NULL AND status = 'pending')
+                """, arguments: arguments(topic)) == true { return true }
+        }
+        for topic in outboundTopics(authorization, supported: true) {
+            if try Bool.fetchOne(db, sql: """
+                SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox AS p WHERE p.pluginId = ? AND p.serverScopeId = ?
+                    AND p.topic = ? AND p.claimToken IS NULL AND \(hostPausedUnsupported))
+                """, arguments: arguments(topic)) == true { return true }
         }
         return false
     }
 
-    /// Retires those markers. A claimed row (a request in flight) is never touched; it settles first.
-    static func retireUnsupportedMarkers(_ authorization: PluginSyncAuthorization, in db: Database) throws {
+    /// Pauses (never deletes) unclaimed pending rows for unsupported topics, so a support read that is
+    /// wrong or transient cannot lose a person's change, and resumes rows this paused once support is back.
+    /// A claimed row (a request in flight) is never touched; it settles first.
+    static func reconcileSupport(_ authorization: PluginSyncAuthorization, now: Date, in db: Database) throws {
         guard try PluginCompletionScope.serverScope(pluginID: authorization.binding.pluginID, in: db)
                 == authorization.binding.scope else { return }
-        for topic in unsupportedOutboundTopics(authorization) {
+        let plugin = authorization.binding.pluginID
+        let scopeID = authorization.binding.scope.serverScopeId
+        for topic in outboundTopics(authorization, supported: false) {
             try db.execute(sql: """
-                DELETE FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ? AND topic = ? AND claimToken IS NULL
-                """, arguments: [authorization.binding.pluginID, authorization.binding.scope.serverScopeId, topic])
+                UPDATE pluginSyncOutbox SET status = 'paused', pauseReason = 'incompatible', lastErrorCategory = NULL,
+                    revision = revision + 1
+                WHERE pluginId = ? AND serverScopeId = ? AND topic = ? AND claimToken IS NULL AND status = 'pending'
+                """, arguments: [plugin, scopeID, topic])
+        }
+        for topic in outboundTopics(authorization, supported: true) {
+            try db.execute(sql: """
+                UPDATE pluginSyncOutbox AS p SET status = 'pending', pauseReason = NULL, attemptCount = 0,
+                    nextAttemptAt = ?, revision = revision + 1
+                WHERE p.pluginId = ? AND p.serverScopeId = ? AND p.topic = ? AND p.claimToken IS NULL
+                    AND \(hostPausedUnsupported)
+                """, arguments: [now, plugin, scopeID, topic])
         }
     }
 
@@ -380,7 +413,7 @@ nonisolated final class PluginSyncStore: Sendable {
         for topic in conflicts {
             if try Bool.fetchOne(db, sql: """
                 SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox AS p WHERE p.pluginId = ? AND p.serverScopeId = ?
-                    AND p.mediaKind = ? AND p.mediaKey = ? AND p.topic = ? AND NOT (\(deadMarkerPredicate)))
+                    AND p.mediaKind = ? AND p.mediaKey = ? AND p.topic = ? AND NOT (\(inertMarkerPredicate)))
                 """, arguments: [context.entry.pluginID, context.scope.serverScopeId, context.entry.mediaKind.rawValue,
                                  context.entry.mediaKey, topic.rawValue]) == true { return false }
         }
@@ -395,7 +428,7 @@ nonisolated final class PluginSyncStore: Sendable {
     private static func hasPending(_ context: PluginDeliveryContext, in db: Database) throws -> Bool {
         let sync = try Bool.fetchOne(db, sql: """
             SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox AS p WHERE p.pluginId = ? AND p.serverScopeId = ?
-                AND p.mediaKind = ? AND p.mediaKey = ? AND NOT (\(deadMarkerPredicate)))
+                AND p.mediaKind = ? AND p.mediaKey = ? AND NOT (\(inertMarkerPredicate)))
             """, arguments: entryArguments(context)) ?? false
         if sync { return true }
         return try Bool.fetchOne(db, sql: """

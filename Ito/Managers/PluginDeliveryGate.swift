@@ -936,8 +936,9 @@ nonisolated final class PluginDispatchLedger: @unchecked Sendable {
     private var inactiveOwners = Set<PluginDeliveryOwner>()
 
     /// `check` runs under the lock, so a concurrent `isPermitted` observes either the whole permit or none.
-    /// While the owner's queue is inactive a flight that has not yet been permitted is refused; one that
-    /// already was keeps going, because its request may be on the wire and must be allowed to settle.
+    /// While the owner's queue is inactive a flight that has not yet been permitted is refused. The
+    /// exemption is per flight, not per request: once any request of a flight was permitted (even a read),
+    /// the flight may send further requests, so one that may be on the wire can settle undisturbed.
     func permit(_ token: String, owner: PluginDeliveryOwner, if check: () -> Bool) -> Bool {
         lock.withLock {
             guard permitted.contains(token) || !inactiveOwners.contains(owner) else { return false }
@@ -961,6 +962,14 @@ nonisolated final class PluginDispatchLedger: @unchecked Sendable {
     func forget(_ token: String) { lock.withLock { _ = permitted.remove(token) } }
 }
 
+/// Set when a flight's permit was refused before it sent anything.
+nonisolated final class PluginDispatchRefusal: @unchecked Sendable {
+    private let lock = NSLock()
+    private var refused = false
+    func note() { lock.withLock { refused = true } }
+    var wasRefused: Bool { lock.withLock { refused } }
+}
+
 extension PluginDeliveryGate {
     /// The coordinator (or runtime) that delivers for `owner` is running (`true`) or suspended, restore-blocked
     /// or torn down (`false`). While inactive, a flight of that owner that has not yet dispatched is
@@ -968,6 +977,25 @@ extension PluginDeliveryGate {
     /// Everything is active by default.
     nonisolated func setDispatchActive(_ active: Bool, for owner: PluginDeliveryOwner) {
         dispatches.setActive(active, for: owner)
+    }
+
+    /// Whether any request of this flight was ever permitted, so it may have transmitted something.
+    nonisolated func hasDispatched(lease: PluginDeliveryLease) -> Bool {
+        dispatches.isPermitted(lease.token)
+    }
+
+    /// The permit closure a lane hands its transport. A refusal made before the flight dispatched anything
+    /// is noted in `refusal`, so the lane can settle it as a definitive cancel instead of the failure the
+    /// guest reports when a host call is refused. A refusal after a dispatch is not noted: that flight
+    /// may have sent, and its outcome comes from the transport.
+    nonisolated func dispatchPermit(for lease: PluginDeliveryLease,
+                                    refusal: PluginDispatchRefusal) -> @Sendable () throws -> Void {
+        { [self] in
+            guard permitsDispatch(lease: lease) else {
+                if !hasDispatched(lease: lease) { refusal.note() }
+                throw CancellationError()
+            }
+        }
     }
 
     /// Install alongside the transport's origin/trust validator. A reservation is not permission

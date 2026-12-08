@@ -306,11 +306,10 @@ import ito_runner
     /// blocking this one; then only the person's release (not waiting) can help, so say so.
     private func refusal(entry: PluginDeliveryContext?, binding: PluginOriginBinding) async -> PluginActionFailure {
         let uncertain = (try? await gate.unknownLeases(pluginID: binding.pluginID, expectedScope: binding.scope)) ?? []
-        let blocking = uncertain.contains { lease in
-            guard let held = lease.entry, let entry else { return true }
-            return held == entry.entry
-        }
-        return blocking ? .awaitingCheck : .busy
+        // The server-wide barrier is released from Manage Server; an entry's lease only from Waiting Changes.
+        if uncertain.contains(where: { $0.entry == nil }) { return .awaitingCheck }
+        if uncertain.contains(where: { held in entry.map { held.entry == $0.entry } ?? true }) { return .awaitingEntryCheck }
+        return .busy
     }
 
     /// Settlement must complete even when this invocation's task is cancelled: GRDB refuses writes from a

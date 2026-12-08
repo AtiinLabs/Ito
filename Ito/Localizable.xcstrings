@@ -3075,10 +3075,13 @@
     "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new." : {
       "comment" : "Automatic downloads review: why new chapters need a decision"
     },
+    "Ito can't tell whether an earlier change to this title finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Sync Settings under Waiting Changes." : {
+
+    },
     "Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything." : {
       "comment" : "Explains the Needs a Check notice and the button below it."
     },
-    "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server, or in Sync Settings under Waiting Changes." : {
+    "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server." : {
 
     },
     "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes." : {

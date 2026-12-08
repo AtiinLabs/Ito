@@ -59,8 +59,10 @@ struct PluginActionServiceTests {
         _ = try await env.invoke(onEntry: true)
         let held = Lease(key: env.entry.entry.resourceKey, state: "uncertain")
         #expect(try await env.leases() == [held])
-        // Every entry lease, certain or not, excludes the server-wide barrier.
-        await #expect(throws: PluginActionFailure.awaitingCheck) { try await env.invoke() }
+        // Every entry lease, certain or not, excludes the server-wide barrier. Only Waiting Changes can release
+        // it, so the refusal must not send the person to Manage Server (which shows nothing for an entry lease).
+        await #expect(throws: PluginActionFailure.awaitingEntryCheck) { try await env.invoke() }
+        #expect(try await env.service.serverNeedsCheck(pluginID: env.id) == false)
 
         try await env.service.acknowledgeUnknownOutcome(pluginID: env.id)
         #expect(try await env.leases() == [held])
@@ -113,6 +115,24 @@ struct PluginActionServiceTests {
         #expect(try await relaunched.serverNeedsCheck(pluginID: env.id) == false)
         await env.service.retire(pluginID: env.id)
         _ = await task.failure
+    }
+
+    @Test func refusalWordingNamesOnlyTheSurfaceThatCanRelease() async throws {
+        let env = try await Env.make()
+        defer { env.cleanup() }
+        env.guests.offers = [Fixtures.mutation]
+        env.guests.script = { _, _ in ActionResult(outcome: .started, effects: []) }
+        // The same entry's own uncertain lease blocks that entry: released from Waiting Changes.
+        _ = try await env.invoke(onEntry: true)
+        await #expect(throws: PluginActionFailure.awaitingEntryCheck) { try await env.invoke(onEntry: true) }
+
+        // An uncertain server barrier blocks everything: released from Manage Server.
+        let barrier = try await Env.make()
+        defer { barrier.cleanup() }
+        barrier.guests.offers = [Fixtures.mutation]
+        barrier.guests.script = { _, _ in ActionResult(outcome: .started, effects: []) }
+        _ = try await barrier.invoke()
+        await #expect(throws: PluginActionFailure.awaitingCheck) { try await barrier.invoke(onEntry: true) }
     }
 
     @Test func anEntrysUncertainLeaseIsNotTheServerBarrier() async throws {

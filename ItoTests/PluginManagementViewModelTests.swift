@@ -192,6 +192,19 @@ struct PluginManagementViewModelTests {
         #expect(env.model.needsServerCheck)
     }
 
+    @Test func pullToRefreshRereadsTheNeedsCheckState() async throws {
+        let env = try Env()
+        await env.model.appear()
+        await env.model.openEntry("downloads")
+        #expect(env.model.needsServerCheck == false)
+        env.actions.barrierUncertain = true
+        await env.model.refresh()
+        #expect(env.model.needsServerCheck)
+        env.actions.barrierUncertain = false
+        await env.model.refresh()
+        #expect(env.model.needsServerCheck == false)
+    }
+
     @Test func checkedReleaseCallsTheServiceThenRereadsTheServer() async throws {
         let env = try Env()
         env.actions.barrierUncertain = true

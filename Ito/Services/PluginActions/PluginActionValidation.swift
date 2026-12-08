@@ -8,6 +8,8 @@ nonisolated enum PluginActionFailure: Error, Equatable, Sendable {
     case confirmedResultNotShown
     /// Refused because an earlier request's outcome is unknown and only the person can release it; not "another action is running".
     case awaitingCheck
+    /// Same, but only an entry's own uncertain lease blocks it, which is released from Sync Settings, not Manage Server.
+    case awaitingEntryCheck
 }
 
 nonisolated enum PluginActionValidation {

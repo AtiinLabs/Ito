@@ -1352,10 +1352,12 @@ Button. The person states they looked at the server themselves after a request w
 /* Automatic downloads review: why new chapters need a decision */
 "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new." = "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new.";
 
+"Ito can't tell whether an earlier change to this title finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Sync Settings under Waiting Changes." = "Ito can't tell whether an earlier change to this title finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Sync Settings under Waiting Changes.";
+
 /* Explains the Needs a Check notice and the button below it. */
 "Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything." = "Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything.";
 
-"Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server, or in Sync Settings under Waiting Changes." = "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server, or in Sync Settings under Waiting Changes.";
+"Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server." = "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server.";
 
 /* Explanation on a Needs a Check row for one series */
 "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes." = "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes.";

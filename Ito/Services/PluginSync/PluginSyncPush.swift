@@ -181,12 +181,18 @@ nonisolated final class PluginSyncPushExecutor: Sendable {
         let lease = claim.lease
         let transport = transport
         let binding = authorization.binding
-        let permit: @Sendable () throws -> Void = {
-            guard gate.permitsDispatch(lease: lease) else { throw CancellationError() }
-        }
+        // A permit refused before anything was sent (suspend, restore, Match) ends the run as a cancel: the
+        // guest reports its own network failure for a refused host call, and counting that as a failed
+        // attempt would back the rows off or pause them for something that never reached the server.
+        let refusal = PluginDispatchRefusal()
+        let permit = gate.dispatchPermit(for: lease, refusal: refusal)
         let task = Task { await transport.push(request, binding: binding, permit: permit) }
         await gate.registerCancellation(lease: lease) { task.cancel() }
         let result = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        if refusal.wasRefused {
+            return .init(receipts: plan.items.map { .init(row: $0.row.deliveryReference, outcome: .cancelled) },
+                         transport: .definitive)
+        }
         if let failure = result.failure {
             return .init(receipts: plan.receipts(forFailure: failure), transport: result.transport)
         }
