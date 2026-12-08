@@ -164,49 +164,74 @@ struct PluginManagementViewModelTests {
         #expect(env.loader.requests.count == 2)
     }
 
-    @Test func checkedReleaseCallsTheServiceThenRereadsTheServer() async throws {
+    @Test func needsCheckComesFromTheDurableStateAndSurvivesADismissedBanner() async throws {
         let env = try Env()
         let start = ActionDescriptor(id: "start", title: "Start", risk: .stateChanging, inputs: [], enabled: true)
+        // A fresh model (as after relaunch) learns of the hold without any in-memory result.
+        env.actions.barrierUncertain = true
+        await env.model.appear()
+        #expect(env.model.needsServerCheck)
+        #expect(env.model.result == nil)
+
+        await env.model.openEntry("downloads")
         env.actions.result = ActionResult(outcome: .started, effects: [])
+        await env.model.invoke(start)
+        env.model.dismissResult()
+        #expect(env.model.result == nil)
+        #expect(env.model.needsServerCheck)
+    }
+
+    @Test func actionThatLeavesAHoldMakesTheNeedStateAppearWithoutReopening() async throws {
+        let env = try Env()
+        let start = ActionDescriptor(id: "start", title: "Start", risk: .stateChanging, inputs: [], enabled: true)
         await env.model.appear()
         await env.model.openEntry("downloads")
+        #expect(env.model.needsServerCheck == false)
+        env.actions.onInvoke = { $0.barrierUncertain = true }
         await env.model.invoke(start)
-        #expect(env.model.result?.offersCheckedRelease == true)
+        #expect(env.model.needsServerCheck)
+    }
+
+    @Test func checkedReleaseCallsTheServiceThenRereadsTheServer() async throws {
+        let env = try Env()
+        env.actions.barrierUncertain = true
+        await env.model.appear()
+        await env.model.openEntry("downloads")
         let reads = env.loader.requests.count
 
         await env.model.acknowledgeUnknownOutcome()
         #expect(env.actions.acknowledged == [env.model.pluginID])
-        #expect(env.model.result?.offersCheckedRelease == false)
+        #expect(env.model.needsServerCheck == false)
         #expect(env.model.result?.tone == .neutral)
         #expect(env.loader.requests.count == reads + 1)
         #expect(env.model.isReleasingOutcome == false)
     }
 
-    @Test func checkedReleaseDoesNothingWhenThereIsNoUnconfirmedResult() async throws {
+    @Test func noReleaseIsPossibleWhenNothingIsHeld() async throws {
         let env = try Env()
-        let run = ActionDescriptor(id: "run", title: "Run", risk: .stateChanging, inputs: [], enabled: true)
+        let run = ActionDescriptor(id: "run", title: "Run", risk: .safe, inputs: [], enabled: true)
+        env.actions.failure = PluginActionFailure.unknownMutationOutcome
         await env.model.appear()
         await env.model.openEntry("downloads")
-        await env.model.acknowledgeUnknownOutcome()
         await env.model.invoke(run)
-        #expect(env.model.result?.offersCheckedRelease == false)
+        // An unconfirmed read-only action leaves no lease, so there is nothing to release.
+        #expect(env.model.needsServerCheck == false)
         await env.model.acknowledgeUnknownOutcome()
         #expect(env.actions.acknowledged.isEmpty)
     }
 
     @Test func refusedReleaseReportsTheChangedServerInsteadOfClaimingARelease() async throws {
         let env = try Env()
-        let start = ActionDescriptor(id: "start", title: "Start", risk: .stateChanging, inputs: [], enabled: true)
-        env.actions.result = ActionResult(outcome: .started, effects: [])
+        env.actions.barrierUncertain = true
         await env.model.appear()
         await env.model.openEntry("downloads")
-        await env.model.invoke(start)
         env.actions.acknowledgeFailure = PluginActionFailure.scopeChanged
+        env.actions.checkFailure = PluginActionFailure.scopeChanged
 
         await env.model.acknowledgeUnknownOutcome()
         #expect(env.actions.acknowledged.isEmpty)
         #expect(env.model.result?.tone == .warning)
-        #expect(env.model.result?.offersCheckedRelease == false)
+        #expect(env.model.needsServerCheck == false)
     }
 
     @Test func openPageEffectNavigatesToTheRestoreStatusPage() async throws {
@@ -406,6 +431,7 @@ struct PluginManagementViewModelTests {
         func invoke(pluginID: String, query: ActionsQuery, actionID: String,
                     entry: PluginDeliveryContext?) async throws -> ActionResult {
             calls.append(Call(actionID: actionID, target: query.target))
+            onInvoke?(self)
             if let failure { throw failure }
             return result
         }
@@ -413,9 +439,17 @@ struct PluginManagementViewModelTests {
         func cancelAll() async {}
         private(set) var acknowledged: [String] = []
         var acknowledgeFailure: Error?
+        var barrierUncertain = false
+        var checkFailure: Error?
+        var onInvoke: (@MainActor (FakeActions) -> Void)?
+        func serverNeedsCheck(pluginID: String) async throws -> Bool {
+            if let checkFailure { throw checkFailure }
+            return barrierUncertain
+        }
         func acknowledgeUnknownOutcome(pluginID: String) async throws {
             if let acknowledgeFailure { throw acknowledgeFailure }
             acknowledged.append(pluginID)
+            barrierUncertain = false
         }
     }
 

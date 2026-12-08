@@ -70,6 +70,8 @@ final class UnavailablePluginActions: PluginActionServicing {
 
     func cancelAll() async {}
 
+    func serverNeedsCheck(pluginID: String) async throws -> Bool { false }
+
     func acknowledgeUnknownOutcome(pluginID: String) async throws {
         throw PluginActionsUnavailableError()
     }

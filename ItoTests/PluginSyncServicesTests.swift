@@ -982,4 +982,48 @@ struct PluginSyncRecoveryTests {
         #expect(try await fixture.baseline(.read, unit: "c1") == 1)
         #expect(try await fixture.entryMode() == "active")
     }
+
+    @Test func suspendedCoordinatorRefusesLeaseHoldingLanesThatHaveNotDispatched() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        let coordinator = PluginSyncCoordinator(
+            dbPool: fixture.database.dbPool, gate: fixture.gate, authorizations: fixture.authority,
+            executor: fixture.executor, scheduler: FixtureClockScheduler(date: fixture.now), connectivity: SyncReachable())
+        coordinator.start()
+        await coordinator.waitUntilIdle()
+        coordinator.suspend()
+        _ = try await fixture.record(.read, unit: "c1", read: true, origin: .manual)
+        let claim = try #require(try await fixture.claimSync())
+        #expect(!fixture.gate.permitsDispatch(lease: claim.lease))
+        coordinator.start()
+        #expect(fixture.gate.permitsDispatch(lease: claim.lease))
+        coordinator.suspend()
+    }
+
+    @Test func readingSupportRetiresMarkersForUnsupportedTopicsSoInboundMergesAreNotDeferred() async throws {
+        let fixture = try SyncFixture()
+        defer { fixture.database.cleanup() }
+        _ = try await fixture.record(.bookmark, unit: "c2")
+        _ = try await fixture.record(.read, unit: "c1", read: true, origin: .manual)
+        // Support, now read, covers read state only.
+        fixture.authority.authorizationValue = PluginSyncAuthorization(
+            binding: fixture.authorization.binding, supportedOutbound: .readState,
+            supportedInbound: fixture.authorization.supportedInbound)
+        let coordinator = PluginSyncCoordinator(
+            dbPool: fixture.database.dbPool, gate: fixture.gate, authorizations: fixture.authority,
+            executor: fixture.executor, scheduler: FixtureClockScheduler(date: fixture.now), connectivity: SyncReachable())
+        coordinator.start()
+        await coordinator.waitUntilIdle()
+        coordinator.suspend()
+        #expect(try await fixture.syncRows().isEmpty)
+        let events = try #require(fixture.transport.pushes.first).events
+        #expect(fixture.transport.pushes.count == 1)
+        #expect(events.count == 1)
+        let context = fixture.context
+        let authorization = fixture.authorization
+        let fence = try await fixture.database.dbPool.read { db in
+            try PluginSyncStore.captureInbound(context: context, authorization: authorization, in: db)
+        }
+        #expect(fence != nil)
+    }
 }

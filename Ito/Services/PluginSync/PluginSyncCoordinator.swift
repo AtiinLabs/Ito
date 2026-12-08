@@ -80,6 +80,7 @@ final class PluginSyncCoordinator: ObservableObject {
     func start() {
         if !isStarted {
             isStarted = true
+            gate.setDispatchActive(true, for: .sync)
             generation &+= 1
             observation = gate.observeChanges { [weak self] in
                 Task { @MainActor in self?.wake() }
@@ -103,6 +104,8 @@ final class PluginSyncCoordinator: ObservableObject {
     /// never treated as rolled back. Cancelled attempts leave their rows pending.
     func suspend() {
         isStarted = false
+        // A lane that already holds a lease keeps running, but may not begin a request it has not sent yet.
+        gate.setDispatchActive(false, for: .sync)
         generation &+= 1
         wakeRequested = false
         observation = nil
@@ -190,6 +193,15 @@ final class PluginSyncCoordinator: ObservableObject {
             for pluginID in try await outstandingPlugins() {
                 if let authorization = try? await authorizations.authorization(pluginID: pluginID) {
                     authorized[pluginID] = authorization
+                }
+            }
+            // Support is now read: markers recorded from approval alone for an unsupported topic are dead.
+            for authorization in authorized.values {
+                let dead = try await dbPool.read { db in
+                    try PluginSyncStore.hasUnsupportedMarkers(authorization, in: db)
+                }
+                if dead {
+                    try await dbPool.write { db in try PluginSyncStore.retireUnsupportedMarkers(authorization, in: db) }
                 }
             }
             let now = scheduler.now()

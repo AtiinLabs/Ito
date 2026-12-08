@@ -269,28 +269,22 @@ struct PluginActionPresentationTests {
         #expect(PluginActionResultPresentation(failure: PluginActionFailure.unknownMutationOutcome)?.suggestsStatusCheck == true)
     }
 
-    @Test func onlyOutcomesThatMayLeaveAServerHoldOfferTheCheckedRelease() throws {
-        func offers(_ outcome: ActionOutcome) -> Bool {
-            PluginActionResultPresentation(result: ActionResult(outcome: outcome, effects: [])).offersCheckedRelease
-        }
-        #expect(offers(.started))
-        #expect(offers(.unknown))
-        #expect(offers(.done) == false)
-        #expect(offers(.noChange) == false)
-        #expect(offers(.partial(succeeded: 1, failed: 1, failures: [])) == false)
-        #expect(PluginActionResultPresentation(failure: PluginActionFailure.unknownMutationOutcome)?.offersCheckedRelease == true)
-        // The plugin confirmed it, so there is no hold to release; the person is told it may have been applied.
+    @Test func confirmedButUnpublishedAndAwaitingCheckAreDistinctFromBusy() throws {
+        // The plugin confirmed it, so the wording is "may have been applied", not "try again".
         let shown = try #require(PluginActionResultPresentation(failure: PluginActionFailure.confirmedResultNotShown))
         #expect(shown.tone == .warning)
-        #expect(shown.offersCheckedRelease == false)
         #expect(shown.suggestsStatusCheck)
-        #expect(PluginActionResultPresentation(failure: PluginActionFailure.scopeChanged)?.offersCheckedRelease == false)
+        // An unknown earlier outcome refuses new work until released; that is not a transient "busy".
+        let awaiting = try #require(PluginActionResultPresentation(failure: PluginActionFailure.awaitingCheck))
+        let busy = try #require(PluginActionResultPresentation(failure: PluginActionFailure.busy))
+        #expect(awaiting.tone == .warning)
+        #expect(awaiting.title != busy.title)
+        #expect(awaiting.explanation != busy.explanation)
     }
 
-    @Test func releaseConfirmationIsNeutralAndNeverOffersAnotherRelease() {
+    @Test func releaseConfirmationIsNeutralAndNeverSuggestsAnotherCheck() {
         let released = PluginActionResultPresentation.releasedAfterCheck
         #expect(released.tone == .neutral)
-        #expect(released.offersCheckedRelease == false)
         #expect(released.suggestsStatusCheck == false)
     }
 

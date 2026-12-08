@@ -448,6 +448,8 @@ public class BackupManager: ObservableObject {
     @Published public private(set) var isExporting: Bool = false
     @Published public private(set) var isRestoring: Bool = false
     @Published public private(set) var lastRestoreReport: BackupRestoreReport?
+    /// What the most recent successful export left out. Read it right after `createBackupFile()` returns.
+    public private(set) var lastExportReport: BackupExportReport?
     @Published public private(set) var committedRefreshPendingOperationId: String?
 
     private let dbPool: DatabasePool
@@ -509,11 +511,12 @@ public class BackupManager: ObservableObject {
             try fileManager.removeItem(at: backupFileURL)
         }
 
-        try await BackupExportOperation(
+        let report = try await BackupExportOperation(
             dbPool: dbPool,
             sourceDatabaseURL: sourceDatabaseURL,
             readinessGate: exportReadiness
         ).export(to: backupFileURL)
+        lastExportReport = report
 
         return backupFileURL
     }

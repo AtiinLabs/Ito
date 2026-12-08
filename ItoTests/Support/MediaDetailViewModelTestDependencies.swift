@@ -658,6 +658,8 @@ final class PluginActionServiceFake: PluginActionServicing {
 
     func retire(pluginID: String) async {}
     func cancelAll() async {}
+    var needsCheck = false
+    func serverNeedsCheck(pluginID: String) async throws -> Bool { needsCheck }
     private(set) var acknowledgedPlugins: [String] = []
     func acknowledgeUnknownOutcome(pluginID: String) async throws {
         acknowledgedPlugins.append(pluginID)

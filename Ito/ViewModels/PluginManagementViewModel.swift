@@ -70,6 +70,9 @@ final class PluginManagementViewModel: ObservableObject {
     @Published private(set) var result: PluginActionResultPresentation?
     @Published private(set) var awaitingStatusRefresh = false
     @Published private(set) var isReleasingOutcome = false
+    /// An earlier request's outcome is unknown and holds this server's actions. Read from the durable gate on
+    /// every appear, refresh and action, so it never depends on a banner that was dismissed.
+    @Published private(set) var needsServerCheck = false
     @Published var browserConfirmation: PluginManagementBrowserConfirmation?
 
     let header: PluginManagementServerHeader?
@@ -143,6 +146,7 @@ final class PluginManagementViewModel: ObservableObject {
         let wasVisible = isVisible
         isVisible = true
         session.setVisible(true)
+        await refreshCheckState()
         guard !wasVisible else {
             scheduleRefresh()
             return
@@ -342,6 +346,7 @@ final class PluginManagementViewModel: ObservableObject {
             shouldReload = result != nil
         }
         runningActionID = nil
+        await refreshCheckState()
         if shouldReload { await applyEffects(effects) } else { scheduleRefresh() }
     }
 
@@ -356,15 +361,28 @@ final class PluginManagementViewModel: ObservableObject {
     /// "I've Checked the Server": releases the hold an unconfirmed or started action left on this server. The
     /// person's attestation is all this records; it does not mean the request finished, and nothing is undone.
     func acknowledgeUnknownOutcome() async {
-        guard result?.offersCheckedRelease == true, !isReleasingOutcome else { return }
+        guard needsServerCheck, !isReleasingOutcome else { return }
         isReleasingOutcome = true
         defer { isReleasingOutcome = false }
         do {
             try await actions.acknowledgeUnknownOutcome(pluginID: session.pluginID)
             result = .releasedAfterCheck
+            needsServerCheck = false
             await refresh()
         } catch {
             if let failure = PluginActionResultPresentation(failure: error) { result = failure }
+            await refreshCheckState()
+        }
+    }
+
+    /// A failed read leaves the last known state; a changed server clears it (the old hold belongs to the old scope).
+    func refreshCheckState() async {
+        do {
+            needsServerCheck = try await actions.serverNeedsCheck(pluginID: session.pluginID)
+        } catch PluginActionFailure.scopeChanged {
+            needsServerCheck = false
+        } catch {
+            return
         }
     }
 

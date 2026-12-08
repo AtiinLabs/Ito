@@ -61,6 +61,10 @@ struct PluginSyncBackupTests {
     }
 
     private static func export(_ database: TestDatabase) async throws -> URL {
+        try await exportWithReport(database).url
+    }
+
+    private static func exportWithReport(_ database: TestDatabase) async throws -> (url: URL, report: BackupExportReport) {
         try await database.dbPool.write { db throws in
             for entry in AppPreferenceCatalogEntry.allCases {
                 try db.execute(sql: "INSERT OR REPLACE INTO appPreference(key,value) VALUES (?,?)",
@@ -68,9 +72,9 @@ struct PluginSyncBackupTests {
             }
         }
         let url = database.databaseURL.deletingLastPathComponent().appendingPathComponent("native.itobackup")
-        try await BackupExportOperation(dbPool: database.dbPool, sourceDatabaseURL: database.databaseURL,
-                                        readinessGate: {}).export(to: url)
-        return url
+        let report = try await BackupExportOperation(dbPool: database.dbPool, sourceDatabaseURL: database.databaseURL,
+                                                     readinessGate: {}).export(to: url)
+        return (url, report)
     }
 
     @Test func exportRoundTripsBookmarksPreferencesAndNameKeyedMappingsWithoutInstallationState() async throws {
@@ -227,10 +231,12 @@ struct PluginSyncBackupTests {
             }
         }
 
-        let imported = try await ItoNativeImporter().parse(url: try await Self.export(source))
+        let (url, report) = try await Self.exportWithReport(source)
+        let imported = try await ItoNativeImporter().parse(url: url)
 
         #expect(imported.chapterBookmarks.map(\.chapterKey) == ["ok"])
         #expect(imported.pluginCategoryMappings.map(\.remoteCategoryId) == ["ok"])
+        #expect(report.omittedPluginSyncRowCount == 2)
     }
 
     @Test func aRestoredMappingBesideABoundOneExportsAsTheBoundRow() async throws {
@@ -249,9 +255,12 @@ struct PluginSyncBackupTests {
             )
         }
 
-        let imported = try await ItoNativeImporter().parse(url: try await Self.export(source))
+        let (url, report) = try await Self.exportWithReport(source)
+        let imported = try await ItoNativeImporter().parse(url: url)
 
         #expect(imported.pluginCategoryMappings == [Self.mapping("0", name: "Reading")])
+        // A superseded restored duplicate is not data the backup lost.
+        #expect(report.omittedPluginSyncRowCount == 0)
     }
 
     @Test func twoBoundScopesForOneRemoteCategoryExportTheCurrentScopesChoice() async throws {

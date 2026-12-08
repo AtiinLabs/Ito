@@ -3,6 +3,7 @@ import Foundation
 
 enum BackupSettingsAlert: Equatable, Identifiable {
     case exportFailed(String)
+    case exportOmittedRows(Int)
     case importFailed(String)
     case mergeCheckFailed(String)
     case restoreFailed(String)
@@ -14,6 +15,11 @@ enum BackupSettingsAlert: Equatable, Identifiable {
         switch self {
         case .exportFailed:
             String(localized: "Export Failed")
+        case .exportOmittedRows:
+            String(
+                localized: "Backup Saved Without Some Items",
+                comment: "Alert title after a backup was saved but some chapter bookmarks or category mappings could not be included."
+            )
         case .importFailed:
             String(localized: "Import Failed")
         case .mergeCheckFailed:
@@ -33,6 +39,11 @@ enum BackupSettingsAlert: Equatable, Identifiable {
              .restoreFailed(let message),
              .acknowledgmentFailed(let message):
             message
+        case .exportOmittedRows(let count):
+            String(
+                localized: "The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (\(count)).",
+                comment: "Backup export note. The placeholder is the number of chapter bookmarks and category mappings left out of the saved backup."
+            )
         }
     }
 }
@@ -105,6 +116,8 @@ final class BackupSettingsViewModel: ObservableObject {
     /// the outcome is logged when a late completion arrives, or as cancelled once the next
     /// operation starts or the screen goes away.
     private var dismissedExportOperation: Operation?
+    /// Rows the prepared export left out, reported once the save sheet completes.
+    private var preparedExportOmittedRows = 0
     private var operationTask: Task<Void, Never>?
     private var presentationGeneration: UInt64 = 0
     private var isPresentationActive = true
@@ -246,7 +259,8 @@ final class BackupSettingsViewModel: ObservableObject {
         let task = Task { @MainActor [weak self, service] in
             do {
                 let url = try await service.createBackupFile()
-                self?.publishPreparedExport(url, operation: operation)
+                let omittedRows = service.lastExportReport?.omittedPluginSyncRowCount ?? 0
+                self?.publishPreparedExport(url, omittedRows: omittedRows, operation: operation)
             } catch {
                 self?.publishOperationFailure(
                     error,
@@ -285,8 +299,12 @@ final class BackupSettingsViewModel: ObservableObject {
             return
         }
         dismissedExportOperation = nil
+        let omittedRows = preparedExportOmittedRows
+        preparedExportOmittedRows = 0
         switch result {
         case .success:
+            // The file is saved and valid; the note says what the portable form could not carry.
+            if omittedRows > 0 { alert = .exportOmittedRows(omittedRows) }
             logFinishedOnce(operation, outcome: .succeeded)
         case .failure(let error):
             alert = .exportFailed(Self.message(for: error))
@@ -297,6 +315,7 @@ final class BackupSettingsViewModel: ObservableObject {
     private func finishDismissedExportAsCancelled() {
         guard let operation = dismissedExportOperation else { return }
         dismissedExportOperation = nil
+        preparedExportOmittedRows = 0
         logFinishedOnce(operation, outcome: .cancelled)
     }
 
@@ -594,13 +613,14 @@ final class BackupSettingsViewModel: ObservableObject {
         return operation
     }
 
-    private func publishPreparedExport(_ url: URL, operation: Operation) {
+    private func publishPreparedExport(_ url: URL, omittedRows: Int, operation: Operation) {
         guard canPublishTransient(operation) else {
             finishStaleOperation(operation)
             return
         }
         exportFileURL = url
         exportDefaultFilename = url.lastPathComponent
+        preparedExportOmittedRows = omittedRows
         isFileExporterPresented = true
         if activeOperation == operation {
             operationTask = nil

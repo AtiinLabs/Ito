@@ -134,7 +134,7 @@ struct PluginManagementPageList: View {
     // MARK: Status
 
     @ViewBuilder private func statusSection(_ page: ManagementPage) -> some View {
-        let hasStatus = page.subtitle != nil || model.result != nil || model.staleFailure != nil
+        let hasStatus = page.subtitle != nil || model.result != nil || model.staleFailure != nil || model.needsServerCheck
             || model.runningActionID != nil || model.awaitingStatusRefresh || model.isRefreshPaused
         if hasStatus {
             Section {
@@ -149,11 +149,14 @@ struct PluginManagementPageList: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
+                if model.needsServerCheck {
+                    PluginServerNeedsCheckBanner(isReleasing: model.isReleasingOutcome) {
+                        Task { await model.acknowledgeUnknownOutcome() }
+                    }
+                }
                 if let result = model.result {
-                    PluginActionResultBanner(
-                        presentation: result, dismiss: model.dismissResult,
-                        checkStatus: { Task { await model.refresh() } },
-                        releaseAfterCheck: releaseAction)
+                    PluginActionResultBanner(presentation: result, dismiss: model.dismissResult,
+                                             checkStatus: { Task { await model.refresh() } })
                 }
                 if let failure = model.staleFailure { staleBanner(failure) }
                 if model.isRefreshPaused { pauseBanner }
@@ -167,11 +170,6 @@ struct PluginManagementPageList: View {
                 }
             }
         }
-    }
-
-    private var releaseAction: (() -> Void)? {
-        guard !model.isReleasingOutcome else { return nil }
-        return { Task { await model.acknowledgeUnknownOutcome() } }
     }
 
     private func staleBanner(_ failure: PluginManagementFailure) -> some View {

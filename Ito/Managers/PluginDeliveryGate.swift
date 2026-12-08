@@ -933,13 +933,27 @@ nonisolated final class PluginDeliveryObservation: TransactionObserver, @uncheck
 nonisolated final class PluginDispatchLedger: @unchecked Sendable {
     private let lock = NSLock()
     private var permitted = Set<String>()
+    private var inactiveOwners = Set<PluginDeliveryOwner>()
 
     /// `check` runs under the lock, so a concurrent `isPermitted` observes either the whole permit or none.
-    func permit(_ token: String, if check: () -> Bool) -> Bool {
+    /// While the owner's queue is inactive a flight that has not yet been permitted is refused; one that
+    /// already was keeps going, because its request may be on the wire and must be allowed to settle.
+    func permit(_ token: String, owner: PluginDeliveryOwner, if check: () -> Bool) -> Bool {
         lock.withLock {
+            guard permitted.contains(token) || !inactiveOwners.contains(owner) else { return false }
             guard check() else { return false }
             permitted.insert(token)
             return true
+        }
+    }
+
+    func setActive(_ active: Bool, for owner: PluginDeliveryOwner) {
+        lock.withLock {
+            if active {
+                _ = inactiveOwners.remove(owner)
+            } else {
+                _ = inactiveOwners.insert(owner)
+            }
         }
     }
 
@@ -948,12 +962,20 @@ nonisolated final class PluginDispatchLedger: @unchecked Sendable {
 }
 
 extension PluginDeliveryGate {
+    /// The coordinator (or runtime) that delivers for `owner` is running (`true`) or suspended, restore-blocked
+    /// or torn down (`false`). While inactive, a flight of that owner that has not yet dispatched is
+    /// refused at its permit and stays queued; a flight that already dispatched is never interrupted.
+    /// Everything is active by default.
+    nonisolated func setDispatchActive(_ active: Bool, for owner: PluginDeliveryOwner) {
+        dispatches.setActive(active, for: owner)
+    }
+
     /// Install alongside the transport's origin/trust validator. A reservation is not permission
     /// to start more requests after Match closes its entry or a scope/consent changes.
     /// A false result cancels unsent work; it does NOT prove previously sent work rolled back.
     /// A true result records that the flight may transmit, so Match awaits it instead of cancelling it.
     nonisolated func permitsDispatch(lease: PluginDeliveryLease) -> Bool {
-        dispatches.permit(lease.token) { currentForDispatch(lease) }
+        dispatches.permit(lease.token, owner: lease.owner) { currentForDispatch(lease) }
     }
 
     private nonisolated func currentForDispatch(_ lease: PluginDeliveryLease) -> Bool {

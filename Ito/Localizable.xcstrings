@@ -1638,6 +1638,9 @@
     "Backup Error" : {
 
     },
+    "Backup Saved Without Some Items" : {
+      "comment" : "Alert title after a backup was saved but some chapter bookmarks or category mappings could not be included."
+    },
     "Backup State" : {
 
     },
@@ -2966,7 +2969,7 @@
       "comment" : "Acknowledgment toggle that must be on before connecting over plain HTTP"
     },
     "I've Checked the Server" : {
-      "comment" : "Button that lets sync continue after the person checked the server\nButton. The person states they looked at the server themselves after an action whose outcome Ito could not confirm."
+      "comment" : "Button that lets sync continue after the person checked the server\nButton. The person states they looked at the server themselves after a request whose outcome Ito could not confirm."
     },
     "ID: %@" : {
       "comment" : "Raw source-provided group ID shown when chooser labels collide."
@@ -3066,11 +3069,17 @@
     "Ito already reports chapters you finish to this source. It keeps working whatever these switches say." : {
       "comment" : "Explains that completion reporting is independent of the sync switches"
     },
-    "Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet." : {
-      "comment" : "Shown when Match Server State is blocked by changes with an unknown delivery outcome"
+    "Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet. Check them in Sync Settings › Waiting Changes." : {
+      "comment" : "Shown when Match Server State is blocked by changes with an unknown delivery outcome. Tells the person where to check them: the Waiting Changes screen inside Sync Settings"
     },
     "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new." : {
       "comment" : "Automatic downloads review: why new chapters need a decision"
+    },
+    "Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything." : {
+      "comment" : "Explains the Needs a Check notice and the button below it."
+    },
+    "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server, or in Sync Settings under Waiting Changes." : {
+
     },
     "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes." : {
       "comment" : "Explanation on a Needs a Check row for one series"
@@ -3649,8 +3658,14 @@
     "Names can't contain line breaks." : {
       "comment" : "Download preset editor: the name contains a line break, which is not allowed."
     },
+    "Needs a Check" : {
+      "comment" : "Title of a persistent notice: Ito can't tell whether an earlier server request finished."
+    },
     "Needs a Check · %lld" : {
       "comment" : "Section header: deliveries whose result Ito can't know. The number is how many."
+    },
+    "Needs a check" : {
+
     },
     "Needs a check in Sync Settings › Waiting Changes" : {
       "comment" : "Mark Previous preview: sending read state waits because an earlier server delivery has an unknown result. Tells the person where to check it: the Waiting Changes screen inside Sync Settings"
@@ -4060,9 +4075,6 @@
     },
     "Ongoing" : {
 
-    },
-    "Only continue after you've looked at the server yourself. Ito can't tell whether this finished, and releasing it doesn't undo anything." : {
-      "comment" : "Explains the button below; shown on a banner for a server request whose outcome Ito could not confirm."
     },
     "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent." : {
       "comment" : "Footer explaining exactly what Send My Library queues"
@@ -5792,6 +5804,9 @@
     },
     "The backup has settings for a source it does not include." : {
 
+    },
+    "The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (%lld)." : {
+      "comment" : "Backup export note. The placeholder is the number of chapter bookmarks and category mappings left out of the saved backup."
     },
     "The backup's format information is damaged or from an unsupported version." : {
 

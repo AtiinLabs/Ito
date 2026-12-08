@@ -76,6 +76,16 @@ import ito_runner
         await drain(Array(running.values))
     }
 
+    func serverNeedsCheck(pluginID: String) async throws -> Bool {
+        do {
+            let binding = try site.captureBinding(pluginID: pluginID, use: .actions)
+            return try await gate.unknownLeases(pluginID: pluginID, expectedScope: binding.scope)
+                .contains { $0.entry == nil }
+        } catch is PluginOriginError {
+            throw PluginActionFailure.scopeChanged
+        }
+    }
+
     /// Person-attested: after checking the server, the person releases the uncertain server-wide barrier that
     /// an asynchronous or unconfirmed action left behind. This neither says the request finished nor undoes it.
     func acknowledgeUnknownOutcome(pluginID: String) async throws {
@@ -282,7 +292,7 @@ import ito_runner
             claimed = try await gate.claimBarrier(pluginID: invocation.binding.pluginID,
                                                   expectedScope: invocation.binding.scope)
         }
-        guard let lease = claimed else { throw PluginActionFailure.busy }
+        guard let lease = claimed else { throw await refusal(entry: entry, binding: invocation.binding) }
         execution.lease = lease
         await gate.registerCancellation(lease: lease) { invocation.retire(.scopeChanged) }
         let dispatchCheck = checker(invocation, lease: lease)
@@ -290,6 +300,17 @@ import ito_runner
         let refreshed = try await loadActions(query: query, invocation: invocation, lease: lease)
         guard refreshed.first(where: { $0.id == action.id }) == action else { throw PluginActionFailure.scopeChanged }
         return dispatchCheck
+    }
+
+    /// A refused claim is "another action is running" unless an earlier request's outcome is unknown and
+    /// blocking this one; then only the person's release (not waiting) can help, so say so.
+    private func refusal(entry: PluginDeliveryContext?, binding: PluginOriginBinding) async -> PluginActionFailure {
+        let uncertain = (try? await gate.unknownLeases(pluginID: binding.pluginID, expectedScope: binding.scope)) ?? []
+        let blocking = uncertain.contains { lease in
+            guard let held = lease.entry, let entry else { return true }
+            return held == entry.entry
+        }
+        return blocking ? .awaitingCheck : .busy
     }
 
     /// Settlement must complete even when this invocation's task is cancelled: GRDB refuses writes from a
@@ -336,7 +357,7 @@ import ito_runner
         var produced = false
         defer {
             // A transmitted request without a recognized plugin outcome is outcome-unknown, never notSent.
-            if !produced, guest.didDispatchRequest { execution.guestUnknown = true }
+            if !produced, guest.didDispatchMutation { execution.guestUnknown = true }
             if case .unknown = guest.transportSettlement, !produced { execution.guestUnknown = true }
             invocation.unregister(registration)
             guest.retire()

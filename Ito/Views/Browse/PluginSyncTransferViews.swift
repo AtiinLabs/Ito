@@ -164,8 +164,8 @@ struct PluginMatchServerStateView: View {
         switch model.phase {
         case .blockedUnknown:
             Section {
-                Text("Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet.",
-                     comment: "Shown when Match Server State is blocked by changes with an unknown delivery outcome")
+                Text("Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet. Check them in Sync Settings › Waiting Changes.",
+                     comment: "Shown when Match Server State is blocked by changes with an unknown delivery outcome. Tells the person where to check them: the Waiting Changes screen inside Sync Settings")
             }
         case .failed(let failure):
             Section {

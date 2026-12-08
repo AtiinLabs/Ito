@@ -12,6 +12,8 @@ nonisolated protocol PluginActionGuest: Sendable {
     func retire()
     /// True once any guest request left through the transport.
     var didDispatchRequest: Bool { get }
+    /// True once a request that could change the server left; a read never makes an outcome unknown.
+    var didDispatchMutation: Bool { get }
     var transportSettlement: PluginTransportSettlement { get }
 }
 
@@ -36,6 +38,7 @@ nonisolated struct PluginOperationActionGuest: PluginActionGuest {
     func checkCurrent() throws { try sandbox.checkCurrent() }
     func retire() { sandbox.retire() }
     var didDispatchRequest: Bool { sandbox.didDispatchRequest }
+    var didDispatchMutation: Bool { sandbox.didDispatchMutation }
     var transportSettlement: PluginTransportSettlement { sandbox.transportSettlement }
 }
 

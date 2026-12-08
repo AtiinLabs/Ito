@@ -1,6 +1,16 @@
 import Foundation
 import GRDB
 
+/// What an export left out. A backup that omits rows is still complete and valid for everything it holds.
+nonisolated public struct BackupExportReport: Equatable, Sendable {
+    /// Chapter bookmarks and category mappings whose keys exceed the portable size limit.
+    public let omittedPluginSyncRowCount: Int
+
+    public init(omittedPluginSyncRowCount: Int = 0) {
+        self.omittedPluginSyncRowCount = omittedPluginSyncRowCount
+    }
+}
+
 nonisolated public struct BackupExportOperation: Sendable {
     public static let currentFormatVersion = 1
 
@@ -177,7 +187,9 @@ nonisolated public struct BackupExportOperation: Sendable {
         self.publisher = publisher
     }
 
-    public func export(to outputURL: URL) async throws {
+    /// Writes the backup and reports what it had to leave out. Omitted rows never fail the export.
+    @discardableResult
+    public func export(to outputURL: URL) async throws -> BackupExportReport {
         try preflightDestination(outputURL)
         do {
             try await readinessGate()
@@ -203,7 +215,7 @@ nonisolated public struct BackupExportOperation: Sendable {
         try dbPool.backup(to: database)
         try faultHandler(.didCreateSnapshot)
         try Self.selectPortableThumbnails(in: database)
-        try await database.write { db in try PluginSyncBackupSchema.selectPortableRows(in: db) }
+        let omittedPluginSyncRows = try await database.write { db in try PluginSyncBackupSchema.selectPortableRows(in: db) }
         let expectedCounts = try await database.read { db in
             try expectedDurableCounts(db)
         }
@@ -221,6 +233,7 @@ nonisolated public struct BackupExportOperation: Sendable {
         } else {
             try Self.publish(stagingURL: stagingURL, outputURL: outputURL)
         }
+        return BackupExportReport(omittedPluginSyncRowCount: omittedPluginSyncRows)
     }
 
     private func sanitize(_ database: DatabaseQueue) throws {

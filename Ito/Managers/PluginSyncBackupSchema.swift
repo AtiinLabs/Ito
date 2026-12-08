@@ -29,22 +29,30 @@ nonisolated enum PluginSyncBackupSchema {
     /// export snapshot before its row counts are taken.
     ///
     /// A bookmark or mapping with a text field beyond the allocation bound is dropped, as is a mapping whose Ito
-    /// list has no portable name. The live table keeps a restored (unscoped) mapping beside a bound one for the
-    /// same remote category; the portable table holds one row per `(pluginId, remoteCategoryId)`, so a bound row
-    /// wins, preferring the plugin's current server scope.
-    static func selectPortableRows(in db: Database) throws {
+    /// list has no portable name; the result counts those rows so the export can say so. The live table keeps a
+    /// restored (unscoped) mapping beside a bound one for the same remote category; the portable table holds one
+    /// row per `(pluginId, remoteCategoryId)`, so a bound row wins, preferring the plugin's current server scope.
+    /// The restored row is a superseded duplicate, not lost data, so it is not counted.
+    @discardableResult
+    static func selectPortableRows(in db: Database) throws -> Int {
         let limit = PluginSyncBackupPayload.maximumFieldBytes
         try db.execute(sql: """
             DELETE FROM chapterBookmark
             WHERE length(CAST(pluginId AS BLOB)) > \(limit) OR length(CAST(canonicalMediaId AS BLOB)) > \(limit)
-               OR length(CAST(chapterKey AS BLOB)) > \(limit);
+               OR length(CAST(chapterKey AS BLOB)) > \(limit)
+            """)
+        var omitted = db.changesCount
+        try db.execute(sql: """
             DELETE FROM pluginCategoryMapping
             WHERE length(CAST(pluginId AS BLOB)) > \(limit) OR length(CAST(remoteCategoryId AS BLOB)) > \(limit)
                OR length(CAST(remoteName AS BLOB)) > \(limit)
                OR itoCategoryId IN (
                     SELECT id FROM libraryCategory
                     WHERE isSystemCategory = 1 OR name = '' OR length(CAST(name AS BLOB)) > \(limit)
-               );
+               )
+            """)
+        omitted += db.changesCount
+        try db.execute(sql: """
             DELETE FROM pluginCategoryMapping WHERE id IN (
                 SELECT id FROM (
                     SELECT mapping.id AS id, ROW_NUMBER() OVER (
@@ -58,8 +66,9 @@ nonisolated enum PluginSyncBackupSchema {
                     ) AS rank
                     FROM pluginCategoryMapping mapping
                 ) WHERE rank > 1
-            );
+            )
             """)
+        return omitted
     }
 
     /// The snapshot uses names instead of local category ids and carries no scope or row id.

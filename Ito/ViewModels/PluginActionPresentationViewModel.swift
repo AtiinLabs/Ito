@@ -13,6 +13,8 @@ final class PluginActionPresentationViewModel: ObservableObject {
     @Published private(set) var loadFailed = false
     @Published private(set) var runningActionID: String?
     @Published private(set) var isReleasingOutcome = false
+    /// Source-level actions only: the durable gate holds an uncertain server-wide barrier.
+    @Published private(set) var needsServerCheck = false
 
     private let service: any PluginActionServicing
     private let pluginID: String
@@ -38,6 +40,7 @@ final class PluginActionPresentationViewModel: ObservableObject {
         do {
             actions = try await service.offeredActions(pluginID: pluginID, query: query)
             loadFailed = false
+            await refreshCheckState()
         } catch {
             if error is CancellationError { return }
             actions = []
@@ -58,6 +61,7 @@ final class PluginActionPresentationViewModel: ObservableObject {
             result = PluginActionResultPresentation(failure: error)
         }
         runningActionID = nil
+        await refreshCheckState()
         if let completed { onCompleted?(completed) }
     }
 
@@ -65,17 +69,28 @@ final class PluginActionPresentationViewModel: ObservableObject {
 
     /// Only source-level actions (no entry) can leave the server-wide hold this releases; an entry action's
     /// uncertain hold is released from that series' sync review.
-    var canReleaseUnknownOutcome: Bool { entry == nil && result?.offersCheckedRelease == true }
+    func refreshCheckState() async {
+        guard entry == nil else { return }
+        do {
+            needsServerCheck = try await service.serverNeedsCheck(pluginID: pluginID)
+        } catch PluginActionFailure.scopeChanged {
+            needsServerCheck = false
+        } catch {
+            return
+        }
+    }
 
     func acknowledgeUnknownOutcome() async {
-        guard canReleaseUnknownOutcome, !isReleasingOutcome else { return }
+        guard needsServerCheck, !isReleasingOutcome else { return }
         isReleasingOutcome = true
         defer { isReleasingOutcome = false }
         do {
             try await service.acknowledgeUnknownOutcome(pluginID: pluginID)
             result = .releasedAfterCheck
+            needsServerCheck = false
         } catch {
             if let failure = PluginActionResultPresentation(failure: error) { result = failure }
+            await refreshCheckState()
         }
     }
 }

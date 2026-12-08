@@ -90,6 +90,34 @@ final class BackupSettingsViewModelTests: XCTestCase {
         XCTAssertFalse(subject.viewModel.isOperationRunning)
     }
 
+    func testSavedExportReportsRowsTheBackupLeftOut() async {
+        let subject = makeSubject()
+        subject.service.lastExportReport = BackupExportReport(omittedPluginSyncRowCount: 3)
+        await subject.viewModel.beginExport()?.value
+        XCTAssertNil(subject.viewModel.alert, "Nothing is said until the file is saved")
+
+        subject.viewModel.fileExporterDidComplete(.success(url("destination.itobackup")))
+
+        XCTAssertEqual(subject.viewModel.alert, .exportOmittedRows(3))
+    }
+
+    func testCleanExportAndAbandonedSaveSayNothingAboutLeftOutRows() async {
+        let subject = makeSubject()
+        await subject.viewModel.beginExport()?.value
+        subject.viewModel.fileExporterDidComplete(.success(url("clean.itobackup")))
+        XCTAssertNil(subject.viewModel.alert)
+
+        // A save sheet that was cancelled must not leak its count into the next export's result.
+        subject.service.lastExportReport = BackupExportReport(omittedPluginSyncRowCount: 3)
+        await subject.viewModel.beginExport()?.value
+        subject.viewModel.setFileExporterPresented(false)
+        subject.service.lastExportReport = BackupExportReport(omittedPluginSyncRowCount: 0)
+        await subject.viewModel.beginExport()?.value
+        subject.viewModel.fileExporterDidComplete(.success(url("next.itobackup")))
+
+        XCTAssertNil(subject.viewModel.alert)
+    }
+
     func testDuplicateExportIsSynchronouslySuppressedThroughExporterCompletion() async {
         let subject = makeSubject()
         subject.service.exportResponses = [.suspended]

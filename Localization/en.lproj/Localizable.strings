@@ -352,6 +352,9 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Backup Error" = "Backup Error";
 
+/* Alert title after a backup was saved but some chapter bookmarks or category mappings could not be included. */
+"Backup Saved Without Some Items" = "Backup Saved Without Some Items";
+
 "Backup State" = "Backup State";
 
 /* Accessibility value for the Discover banner hero: which banner is shown out of how many. */
@@ -1270,7 +1273,7 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 "I understand this connection isn't encrypted" = "I understand this connection isn't encrypted";
 
 /* Button that lets sync continue after the person checked the server
-Button. The person states they looked at the server themselves after an action whose outcome Ito could not confirm. */
+Button. The person states they looked at the server themselves after a request whose outcome Ito could not confirm. */
 "I've Checked the Server" = "I've Checked the Server";
 
 /* Raw source-provided group ID shown when chooser labels collide. */
@@ -1343,11 +1346,16 @@ Button. The person states they looked at the server themselves after an action w
 /* Explains that completion reporting is independent of the sync switches */
 "Ito already reports chapters you finish to this source. It keeps working whatever these switches say." = "Ito already reports chapters you finish to this source. It keeps working whatever these switches say.";
 
-/* Shown when Match Server State is blocked by changes with an unknown delivery outcome */
-"Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet." = "Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet.";
+/* Shown when Match Server State is blocked by changes with an unknown delivery outcome. Tells the person where to check them: the Waiting Changes screen inside Sync Settings */
+"Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet. Check them in Sync Settings › Waiting Changes." = "Ito can't confirm whether some earlier changes reached the server, so it can't match the server yet. Check them in Sync Settings › Waiting Changes.";
 
 /* Automatic downloads review: why new chapters need a decision */
 "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new." = "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new.";
+
+/* Explains the Needs a Check notice and the button below it. */
+"Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything." = "Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything.";
+
+"Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server, or in Sync Settings under Waiting Changes." = "Ito can't tell whether an earlier request finished, so it won't start another one. After you've checked the server, choose “I've Checked the Server” in Manage Server, or in Sync Settings under Waiting Changes.";
 
 /* Explanation on a Needs a Check row for one series */
 "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes." = "Ito can't tell whether the last change for this series reached the server. Check the server, then choose what happens to the waiting changes.";
@@ -1756,8 +1764,13 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Download preset editor: the name contains a line break, which is not allowed. */
 "Names can't contain line breaks." = "Names can't contain line breaks.";
 
+/* Title of a persistent notice: Ito can't tell whether an earlier server request finished. */
+"Needs a Check" = "Needs a Check";
+
 /* Section header: deliveries whose result Ito can't know. The number is how many. */
 "Needs a Check · %lld" = "Needs a Check · %lld";
+
+"Needs a check" = "Needs a check";
 
 /* Mark Previous preview: sending read state waits because an earlier server delivery has an unknown result. Tells the person where to check it: the Waiting Changes screen inside Sync Settings */
 "Needs a check in Sync Settings › Waiting Changes" = "Needs a check in Sync Settings › Waiting Changes";
@@ -2089,9 +2102,6 @@ Manga format: light novel */
 "One-Time Transfers" = "One-Time Transfers";
 
 "Ongoing" = "Ongoing";
-
-/* Explains the button below; shown on a banner for a server request whose outcome Ito could not confirm. */
-"Only continue after you've looked at the server yourself. Ito can't tell whether this finished, and releasing it doesn't undo anything." = "Only continue after you've looked at the server yourself. Ito can't tell whether this finished, and releasing it doesn't undo anything.";
 
 /* Footer explaining exactly what Send My Library queues */
 "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent." = "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent.";
@@ -3317,6 +3327,9 @@ Reading font: the system font */
 "The backup contains the same series more than once." = "The backup contains the same series more than once.";
 
 "The backup has settings for a source it does not include." = "The backup has settings for a source it does not include.";
+
+/* Backup export note. The placeholder is the number of chapter bookmarks and category mappings left out of the saved backup. */
+"The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (%lld)." = "The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (%lld).";
 
 "The backup's format information is damaged or from an unsupported version." = "The backup's format information is damaged or from an unsupported version.";
 

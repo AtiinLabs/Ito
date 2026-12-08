@@ -236,6 +236,42 @@ nonisolated final class PluginSyncStore: Sendable {
                            in: db)
     }
 
+    /// Topics the plugin does not support for outbound delivery, per its read support. Support is the
+    /// plugin's own declaration, so these can never be delivered however they are approved.
+    private static func unsupportedOutboundTopics(_ authorization: PluginSyncAuthorization) -> [String] {
+        PluginSyncTopic.allCases
+            .filter { authorization.supportedOutbound.rawValue & $0.approvalBit == 0 }
+            .map(\.rawValue)
+    }
+
+    /// True when unclaimed markers wait for a topic the plugin turned out not to support. A cold-cache
+    /// enqueue records from approval alone; once support is read such rows can never be selected, yet
+    /// would defer every inbound merge for their series.
+    static func hasUnsupportedMarkers(_ authorization: PluginSyncAuthorization, in db: Database) throws -> Bool {
+        guard try PluginCompletionScope.serverScope(pluginID: authorization.binding.pluginID, in: db)
+                == authorization.binding.scope else { return false }
+        for topic in unsupportedOutboundTopics(authorization) {
+            if try Bool.fetchOne(db, sql: """
+                SELECT EXISTS(SELECT 1 FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ?
+                    AND topic = ? AND claimToken IS NULL)
+                """, arguments: [authorization.binding.pluginID, authorization.binding.scope.serverScopeId, topic]) == true {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Retires those markers. A claimed row (a request in flight) is never touched; it settles first.
+    static func retireUnsupportedMarkers(_ authorization: PluginSyncAuthorization, in db: Database) throws {
+        guard try PluginCompletionScope.serverScope(pluginID: authorization.binding.pluginID, in: db)
+                == authorization.binding.scope else { return }
+        for topic in unsupportedOutboundTopics(authorization) {
+            try db.execute(sql: """
+                DELETE FROM pluginSyncOutbox WHERE pluginId = ? AND serverScopeId = ? AND topic = ? AND claimToken IS NULL
+                """, arguments: [authorization.binding.pluginID, authorization.binding.scope.serverScopeId, topic])
+        }
+    }
+
     static func recordRemoval(context: PluginDeliveryContext, now: Date, in db: Database) throws {
         guard try isCurrent(context, in: db), try bound(context, in: db) else { return }
         try db.execute(sql: """

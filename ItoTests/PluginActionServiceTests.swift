@@ -42,7 +42,8 @@ struct PluginActionServiceTests {
         env.guests.script = { _, _ in ActionResult(outcome: .started, effects: []) }
         #expect(try await env.invoke().outcome == .started)
         #expect(try await env.leases() == [Lease(key: "server", state: "uncertain")])
-        await #expect(throws: PluginActionFailure.busy) { try await env.invoke() }
+        // Waiting can't help here, so the refusal must not read as "another action is running".
+        await #expect(throws: PluginActionFailure.awaitingCheck) { try await env.invoke() }
 
         try await env.service.acknowledgeUnknownOutcome(pluginID: env.id)
         #expect(try await env.leases().isEmpty)
@@ -59,7 +60,7 @@ struct PluginActionServiceTests {
         let held = Lease(key: env.entry.entry.resourceKey, state: "uncertain")
         #expect(try await env.leases() == [held])
         // Every entry lease, certain or not, excludes the server-wide barrier.
-        await #expect(throws: PluginActionFailure.busy) { try await env.invoke() }
+        await #expect(throws: PluginActionFailure.awaitingCheck) { try await env.invoke() }
 
         try await env.service.acknowledgeUnknownOutcome(pluginID: env.id)
         #expect(try await env.leases() == [held])
@@ -76,6 +77,77 @@ struct PluginActionServiceTests {
             try await env.service.acknowledgeUnknownOutcome(pluginID: env.id)
         }
         #expect(try await env.leases() == [Lease(key: "server", state: "uncertain")])
+    }
+
+    // MARK: Persistent "needs a check" state (N1)
+
+    @Test func needsCheckIsDurableStateNotTheLastResult() async throws {
+        let env = try await Env.make()
+        defer { env.cleanup() }
+        #expect(try await env.service.serverNeedsCheck(pluginID: env.id) == false)
+        env.guests.offers = [Fixtures.mutation]
+        env.guests.script = { _, _ in ActionResult(outcome: .started, effects: []) }
+        _ = try await env.invoke()
+        // Nothing in memory (banner, result) is consulted: a fresh read of the gate says the hold remains.
+        #expect(try await env.service.serverNeedsCheck(pluginID: env.id))
+
+        try await env.service.acknowledgeUnknownOutcome(pluginID: env.id)
+        #expect(try await env.service.serverNeedsCheck(pluginID: env.id) == false)
+    }
+
+    @Test func needsCheckSurvivesRelaunchRecoveryOfAnInterruptedAction() async throws {
+        let env = try await Env.make()
+        defer { env.cleanup() }
+        let entered = EnteredSignal()
+        env.guests.offers = [Fixtures.mutation]
+        env.guests.script = { _, _ in
+            await entered.fire()
+            return try await Fixtures.parkUntilCancelled()
+        }
+        let task = Task { try await env.invoke() }
+        await entered.wait()
+        // A new process owns a new gate instance; the previous instance's active lease is now uncertain.
+        let relaunched = try env.relaunchedService()
+        #expect(try await relaunched.serverNeedsCheck(pluginID: env.id))
+        try await relaunched.acknowledgeUnknownOutcome(pluginID: env.id)
+        #expect(try await relaunched.serverNeedsCheck(pluginID: env.id) == false)
+        await env.service.retire(pluginID: env.id)
+        _ = await task.failure
+    }
+
+    @Test func anEntrysUncertainLeaseIsNotTheServerBarrier() async throws {
+        let env = try await Env.make()
+        defer { env.cleanup() }
+        env.guests.offers = [Fixtures.mutation]
+        env.guests.script = { _, _ in ActionResult(outcome: .started, effects: []) }
+        _ = try await env.invoke(onEntry: true)
+        #expect(try await env.service.serverNeedsCheck(pluginID: env.id) == false)
+    }
+
+    @Test func aLiveActionIsBusyNotAwaitingACheck() async throws {
+        let env = try await Env.make()
+        defer { env.cleanup() }
+        let entered = EnteredSignal()
+        env.guests.offers = [Fixtures.mutation]
+        env.guests.script = { _, _ in
+            await entered.fire()
+            return try await Fixtures.parkUntilCancelled()
+        }
+        let task = Task { try await env.invoke() }
+        await entered.wait()
+        await #expect(throws: PluginActionFailure.busy) { try await env.invoke() }
+        await env.service.retire(pluginID: env.id)
+        _ = await task.failure
+    }
+
+    @Test func unconfirmedReadOnlyOutcomeHoldsNothingToRelease() async throws {
+        let env = try await Env.make()
+        defer { env.cleanup() }
+        env.guests.offers = [Fixtures.read]
+        env.guests.script = { _, _ in ActionResult(outcome: .unknown, effects: []) }
+        await #expect(throws: PluginActionFailure.unknownMutationOutcome) { try await env.invoke(actionID: Fixtures.read.id) }
+        #expect(try await env.leases().isEmpty)
+        #expect(try await env.service.serverNeedsCheck(pluginID: env.id) == false)
     }
 
     // MARK: Cancel and retire after the claim (B2)
@@ -137,6 +209,19 @@ struct PluginActionServiceTests {
         await #expect(throws: PluginActionFailure.unknownMutationOutcome) { try await env.invoke() }
         #expect(try await env.leases() == [Lease(key: "server", state: "uncertain")])
         #expect(env.recorder.events == [.stopped(.unknown)])
+    }
+
+    @Test func aReadThatFailsWithoutAnOutcomeNeverMakesTheActionUnknown() async throws {
+        let env = try await Env.make()
+        defer { env.cleanup() }
+        env.guests.offers = [Fixtures.mutation]
+        env.guests.script = { _, guest in
+            guest.dispatchedRequest(mutation: false, unknown: true)
+            throw Fixtures.Boom()
+        }
+        await #expect(throws: Fixtures.Boom.self) { try await env.invoke() }
+        #expect(try await env.leases().isEmpty)
+        #expect(env.recorder.events == [.stopped(.notSent)])
     }
 
     @Test func failureBeforeAnyRequestRethrowsAndReleasesTheLease() async throws {
@@ -272,6 +357,7 @@ private nonisolated final class ScriptedGuest: PluginActionGuest, @unchecked Sen
     private let validate: @Sendable () throws -> Void
     private let owner: ScriptedGuests
     private var dispatched = false
+    private var dispatchedMutation = false
     private var unknownTransport = false
     private var hook: (@Sendable () -> Void)?
 
@@ -280,10 +366,12 @@ private nonisolated final class ScriptedGuest: PluginActionGuest, @unchecked Sen
         self.validate = validate
     }
 
-    func dispatchedRequest(unknown: Bool) {
+    /// `mutation: false` models a read (GET): it leaves the transport but can never change the server.
+    func dispatchedRequest(mutation: Bool = true, unknown: Bool) {
         lock.withLock {
             dispatched = true
-            unknownTransport = unknown
+            dispatchedMutation = dispatchedMutation || mutation
+            unknownTransport = unknown && mutation
         }
     }
 
@@ -314,6 +402,7 @@ private nonisolated final class ScriptedGuest: PluginActionGuest, @unchecked Sen
 
     func retire() {}
     var didDispatchRequest: Bool { lock.withLock { dispatched } }
+    var didDispatchMutation: Bool { lock.withLock { dispatchedMutation } }
     var transportSettlement: PluginTransportSettlement { lock.withLock { unknownTransport ? .unknown : .definitive } }
 }
 
@@ -481,6 +570,16 @@ private nonisolated final class ScriptedGuests: PluginActionGuestProviding, @unc
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ActionServiceTests-\(UUID().uuidString)")
         return try Env(database: database, settings: settings, authority: authority, gate: gate, quiescence: quiescence,
                        entry: context, scope: scope, root: root)
+    }
+
+    /// A second service over the same database with a new gate instance, as after a relaunch.
+    func relaunchedService() throws -> PluginActionService {
+        let files = try PluginActionFileStore(root: root.appendingPathComponent("relaunched"))
+        return PluginActionService(
+            site: authority, gate: PluginDeliveryGate(dbPool: database.dbPool), factory: guests,
+            contexts: settings.networkContexts, files: files,
+            transfer: PluginActionTransfer(files: files, trust: settings.trust, cookies: settings.cookies),
+            presenter: presenter, permitsActivity: { true }, reconciliation: { _ in })
     }
 
     func cleanup() {

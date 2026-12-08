@@ -91,6 +91,13 @@ struct PluginManagementView: View {
             if let header = model.header {
                 Section { serverCard(header) }
             }
+            if model.needsServerCheck {
+                Section {
+                    PluginServerNeedsCheckBanner(isReleasing: model.isReleasingOutcome) {
+                        Task { await model.acknowledgeUnknownOutcome() }
+                    }
+                }
+            }
             if let failure = model.staleFailure, !model.isShowingPage {
                 Section { indexFailureBanner(failure) }
             }

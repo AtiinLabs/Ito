@@ -37,6 +37,8 @@ nonisolated final class PluginOperationSandbox: Sendable {
     /// Conservative transport evidence. A failed/cancelled admitted request is never not-sent.
     var transportSettlement: PluginTransportSettlement { operationNetwork.settlement }
     var didDispatchRequest: Bool { operationNetwork.didDispatchRequest }
+    /// True once a request that could change the server (not GET/HEAD/OPTIONS without a body) was sent.
+    var didDispatchMutation: Bool { operationNetwork.didDispatchMutation }
 
     /// Transport evidence after a failed export. A guest-level timeout means an unknown mutation only
     /// when a request that could mutate was actually dispatched; a run that only read cannot have

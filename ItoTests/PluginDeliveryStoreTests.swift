@@ -670,6 +670,25 @@ struct PluginDeliveryStoreTests {
         _ = try await fixture.acknowledge(completion)
         #expect(try await fixture.baseline(.read) == 1)
     }
+
+    @Test func inactiveOwnerRefusesUnsentFlightsButNeverInterruptsOneThatAlreadyDispatched() async throws {
+        let fixture = try DeliveryFixture()
+        defer { fixture.database.cleanup() }
+        try await fixture.enqueueRead(true)
+        let flight = try #require(try await fixture.claim(.sync))
+        let gate = fixture.gate
+        gate.setDispatchActive(false, for: .sync)
+        #expect(!gate.permitsDispatch(lease: flight.lease)) // nothing sent yet: stays queued
+        gate.setDispatchActive(true, for: .sync)
+        #expect(gate.permitsDispatch(lease: flight.lease)) // now it may be on the wire
+        gate.setDispatchActive(false, for: .sync)
+        #expect(gate.permitsDispatch(lease: flight.lease)) // a dispatched flight is never cut off
+        _ = try await fixture.acknowledge(flight)
+        // The flag is per owner: the completion queue is unaffected by an inactive sync queue.
+        try await fixture.enqueueCompletion(unit: "two")
+        let completion = try #require(try await fixture.claim(.completion))
+        #expect(gate.permitsDispatch(lease: completion.lease))
+    }
 }
 
 private enum DeliveryTestError: Error { case mustNotApply }

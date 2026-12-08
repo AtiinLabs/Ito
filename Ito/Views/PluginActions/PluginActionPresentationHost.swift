@@ -7,8 +7,6 @@ struct PluginActionResultBanner: View {
     let dismiss: () -> Void
     /// Offered for unsettled outcomes; re-reads server state. Nil hides the button.
     var checkStatus: (() -> Void)?
-    /// Person-attested release of the hold an unconfirmed or started action left. Nil hides the button.
-    var releaseAfterCheck: (() -> Void)?
 
     private var tint: Color {
         switch presentation.tone {
@@ -31,16 +29,6 @@ struct PluginActionResultBanner: View {
                 if presentation.suggestsStatusCheck, let checkStatus {
                     Button("Check Status", action: checkStatus).frame(minHeight: 44)
                 }
-                if presentation.offersCheckedRelease, let releaseAfterCheck {
-                    Text("Only continue after you've looked at the server yourself. Ito can't tell whether this finished, and releasing it doesn't undo anything.",
-                         comment: "Explains the button below; shown on a banner for a server request whose outcome Ito could not confirm.")
-                        .font(.footnote).foregroundColor(.secondary)
-                    Button(action: releaseAfterCheck) {
-                        Text("I've Checked the Server",
-                             comment: "Button. The person states they looked at the server themselves after an action whose outcome Ito could not confirm.")
-                    }
-                    .frame(minHeight: 44)
-                }
             }
             Spacer(minLength: 0)
             Button(action: dismiss) {
@@ -50,6 +38,37 @@ struct PluginActionResultBanner: View {
         }
         .padding(12)
         .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Persistent, host-owned state for an uncertain server-wide hold. It reflects the gate, not the last result,
+/// so it survives dismissing a banner, leaving the page and relaunching. Releasing is the person's attestation
+/// that they checked the server; it never says the earlier request finished or was undone.
+struct PluginServerNeedsCheckBanner: View {
+    let isReleasing: Bool
+    let release: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.orange).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Needs a Check", comment: "Title of a persistent notice: Ito can't tell whether an earlier server request finished.")
+                    .font(.headline)
+                Text("Ito can't tell whether an earlier request finished, so it won't start another action. Look at the server yourself first; releasing this doesn't undo anything.",
+                     comment: "Explains the Needs a Check notice and the button below it.")
+                    .font(.subheadline)
+                Button(action: release) {
+                    Text("I've Checked the Server",
+                         comment: "Button. The person states they looked at the server themselves after a request whose outcome Ito could not confirm.")
+                }
+                .disabled(isReleasing)
+                .frame(minHeight: 44)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }
@@ -83,22 +102,21 @@ struct PluginActionPresentationHost: View {
                         }
                         .disabled(!action.enabled || model.runningActionID != nil)
                     }
+                    if model.needsServerCheck {
+                        PluginServerNeedsCheckBanner(isReleasing: model.isReleasingOutcome) {
+                            Task { await model.acknowledgeUnknownOutcome() }
+                        }
+                    }
                     if model.loadFailed {
                         Button("Retry Loading Actions") { Task { await model.load() } }.frame(minHeight: 44)
                     }
                     if let result = model.result {
-                        PluginActionResultBanner(presentation: result, dismiss: model.dismissResult,
-                                                 releaseAfterCheck: releaseAction)
+                        PluginActionResultBanner(presentation: result, dismiss: model.dismissResult)
                     }
                 }
             }
         }
         .task { await model.load() }
-    }
-
-    private var releaseAction: (() -> Void)? {
-        guard model.canReleaseUnknownOutcome, !model.isReleasingOutcome else { return nil }
-        return { Task { await model.acknowledgeUnknownOutcome() } }
     }
 
     private var compactMenu: some View {

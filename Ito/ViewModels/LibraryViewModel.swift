@@ -56,8 +56,19 @@ struct LibraryExportPresentation: Identifiable {
 enum LibraryAlert: Equatable {
     case exportGenerationFailed
     case exporterFailed
+    case exportOmittedRows(Int)
 
-    var title: String { String(localized: "Backup Error") }
+    var title: String {
+        switch self {
+        case .exportGenerationFailed, .exporterFailed:
+            return String(localized: "Backup Error")
+        case .exportOmittedRows:
+            return String(
+                localized: "Backup Saved Without Some Items",
+                comment: "Alert title after a backup was saved but some chapter bookmarks or category mappings could not be included."
+            )
+        }
+    }
 
     var message: String {
         switch self {
@@ -65,6 +76,11 @@ enum LibraryAlert: Equatable {
             return String(localized: "The library backup could not be generated. Please try again.")
         case .exporterFailed:
             return String(localized: "The library backup could not be exported. Please try again.")
+        case .exportOmittedRows(let count):
+            return String(
+                localized: "The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (\(count)).",
+                comment: "Backup export note. The placeholder is the number of chapter bookmarks and category mappings left out of the saved backup."
+            )
         }
     }
 }
@@ -93,6 +109,8 @@ final class LibraryViewModel: ObservableObject {
     @Published private(set) var installedPluginIDs: Set<String>
     @Published private(set) var isGeneratingExport = false
     @Published private(set) var exportPresentation: LibraryExportPresentation?
+    /// Rows the prepared export left out, reported once the save sheet completes.
+    private var preparedExportOmittedRows = 0
     @Published private(set) var alert: LibraryAlert?
     /// Whether the device reports no network. The Library says so and keeps showing what is saved.
     @Published private(set) var isOffline: Bool
@@ -732,11 +750,14 @@ final class LibraryViewModel: ObservableObject {
 
     func exporterDidSucceed() {
         exportPresentation = nil
-        alert = nil
+        // The file is saved and valid; the note says what the portable form could not carry.
+        alert = preparedExportOmittedRows > 0 ? .exportOmittedRows(preparedExportOmittedRows) : nil
+        preparedExportOmittedRows = 0
     }
 
     func exporterDidFail() {
         exportPresentation = nil
+        preparedExportOmittedRows = 0
         alert = .exporterFailed
     }
 
@@ -1004,6 +1025,7 @@ final class LibraryViewModel: ObservableObject {
         exportOperationID = nil
         exportTask = nil
         isGeneratingExport = false
+        preparedExportOmittedRows = artifact.omittedPluginSyncRows
         exportPresentation = LibraryExportPresentation(
             id: operationID,
             document: artifact.document,

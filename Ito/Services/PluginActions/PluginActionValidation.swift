@@ -6,6 +6,8 @@ nonisolated enum PluginActionFailure: Error, Equatable, Sendable {
     case sizeLimit, diskCapacity, invalidResponse, invalidCallback, replay, busy, transport, unknownMutationOutcome
     /// The plugin confirmed the mutation, then the server or account changed before Ito could publish the result.
     case confirmedResultNotShown
+    /// Refused because an earlier request's outcome is unknown and only the person can release it; not "another action is running".
+    case awaitingCheck
 }
 
 nonisolated enum PluginActionValidation {

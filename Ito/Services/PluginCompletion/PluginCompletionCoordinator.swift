@@ -116,6 +116,7 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
     func start() {
         if !isStarted {
             isStarted = true
+            gate?.setDispatchActive(true, for: .completion)
             generation &+= 1
             // Fired on the database writer thread after a commit: hop to the main actor, read nothing.
             observation = store.observeChanges { [weak self] in
@@ -145,6 +146,8 @@ final class PluginCompletionCoordinator: ObservableObject, PluginCompletionRecov
     /// No intent is deleted or altered: cancelled attempts leave their rows pending with no failure counted.
     func suspend() {
         isStarted = false
+        // A lane that already holds a lease keeps running, but may not begin a request it has not sent yet.
+        gate?.setDispatchActive(false, for: .completion)
         generation &+= 1
         wakeRequested = false
         observation = nil
