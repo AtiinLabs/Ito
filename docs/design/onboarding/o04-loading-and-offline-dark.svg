@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="964" viewBox="0 0 880 964" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif">
+<title id="t">Loading and offline (iPhone)</title>
+<desc id="d">Loading uses placeholder rows. Offline is reported only when there is no network path, with Try Again; Skip stays available.</desc>
+<g transform="translate(20 20) scale(1.0)">
+<clipPath id="d1"><rect width="390" height="844" rx="48"/></clipPath>
+<g clip-path="url(#d1)">
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#000000" />
+<text x="48.0" y="34.0" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="start">9:41</text>
+<rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<rect x="331" y="26" width="18" height="6" rx="2" fill="#FFFFFF"/>
+<path d="M297 34 a9 9 0 0 1 18 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M301 34 a5 5 0 0 1 10 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M28 69 l-9 9 l9 9" fill="none" stroke="#9DE3C6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="370.0" y="84.0" font-size="17" font-weight="400" fill="#9DE3C6" text-anchor="end">Skip</text>
+<text x="20.0" y="150.0" font-size="34" font-weight="700" fill="#FFFFFF" text-anchor="start">Choose a Plugin</text>
+<text x="20.0" y="184.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="start">Ito’s own plugins connect to a reading server</text>
+<text x="20.0" y="204.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="start">you run. Pick one to set up now, or skip.</text>
+<text x="20.0" y="224.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="start">You can add more sources later in Browse.</text>
+<text x="36.0" y="268.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">FROM ATIINLABS</text>
+<rect x="20.0" y="280.0" width="350.0" height="216.0" rx="12" fill="#1C1C1E" />
+<rect x="36.0" y="294.0" width="44.0" height="44.0" rx="10" fill="#2C2C2E" />
+<rect x="94.0" y="300.0" width="96.0" height="14.0" rx="4" fill="#2C2C2E" />
+<rect x="94.0" y="323.0" width="170.0" height="11.0" rx="4" fill="#2C2C2E" />
+<rect x="94.0" y="351.5" width="276.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="366.0" width="44.0" height="44.0" rx="10" fill="#2C2C2E" />
+<rect x="94.0" y="372.0" width="110.0" height="14.0" rx="4" fill="#2C2C2E" />
+<rect x="94.0" y="395.0" width="152.0" height="11.0" rx="4" fill="#2C2C2E" />
+<rect x="94.0" y="423.5" width="276.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="438.0" width="44.0" height="44.0" rx="10" fill="#2C2C2E" />
+<rect x="94.0" y="444.0" width="124.0" height="14.0" rx="4" fill="#2C2C2E" />
+<rect x="94.0" y="467.0" width="134.0" height="11.0" rx="4" fill="#2C2C2E" />
+<line x1="45.1" y1="522.0" x2="49.0" y2="522.0" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="0.25"/>
+<line x1="44.2" y1="524.2" x2="46.9" y2="526.9" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="0.36"/>
+<line x1="42.0" y1="525.1" x2="42.0" y2="529.0" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="0.46"/>
+<line x1="39.8" y1="524.2" x2="37.1" y2="526.9" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="0.57"/>
+<line x1="38.9" y1="522.0" x2="35.0" y2="522.0" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="0.68"/>
+<line x1="39.8" y1="519.8" x2="37.1" y2="517.1" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="0.79"/>
+<line x1="42.0" y1="518.9" x2="42.0" y2="515.0" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="0.89"/>
+<line x1="44.2" y1="519.8" x2="46.9" y2="517.1" stroke="#98989F" stroke-width="2.2" stroke-linecap="round" opacity="1.00"/>
+<text x="58.0" y="527.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Loading plugins…</text>
+<rect x="0.0" y="684.0" width="390.0" height="160.0" rx="0" fill="rgba(22,22,24,0.94)" />
+<rect x="20.0" y="704.0" width="350.0" height="50.0" rx="14" fill="#2C2C2E" />
+<text x="195.0" y="735.0" font-size="17" font-weight="600" fill="#6C6C70" text-anchor="middle">Install</text>
+<text x="195.0" y="786.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="middle">You can skip this and add plugins later.</text>
+<rect x="128.0" y="831.0" width="134.0" height="5.0" rx="2.5" fill="#FFFFFF" />
+</g>
+<rect width="390" height="844" rx="48" fill="none" stroke="#48484A" stroke-width="1.50"/>
+</g>
+<text x="215.0" y="896.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">Loading. Placeholders are hidden from</text>
+<text x="215.0" y="915.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">VoiceOver, which hears “Loading plugins”.</text>
+<g transform="translate(470 20) scale(1.0)">
+<clipPath id="d2"><rect width="390" height="844" rx="48"/></clipPath>
+<g clip-path="url(#d2)">
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#000000" />
+<text x="48.0" y="34.0" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="start">9:41</text>
+<rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<rect x="331" y="26" width="18" height="6" rx="2" fill="#FFFFFF"/>
+<path d="M297 34 a9 9 0 0 1 18 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M301 34 a5 5 0 0 1 10 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M28 69 l-9 9 l9 9" fill="none" stroke="#9DE3C6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="370.0" y="84.0" font-size="17" font-weight="400" fill="#9DE3C6" text-anchor="end">Skip</text>
+<text x="20.0" y="150.0" font-size="34" font-weight="700" fill="#FFFFFF" text-anchor="start">Choose a Plugin</text>
+<text x="20.0" y="184.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="start">Ito’s own plugins connect to a reading server</text>
+<text x="20.0" y="204.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="start">you run. Pick one to set up now, or skip.</text>
+<text x="20.0" y="224.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="start">You can add more sources later in Browse.</text>
+<text x="36.0" y="268.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">FROM ATIINLABS</text>
+<rect x="20.0" y="280.0" width="350.0" height="270.0" rx="12" fill="#1C1C1E" />
+<path d="M173.0 324 a31 31 0 0 1 44 0" fill="none" stroke="#98989F" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M181.0 333 a20 20 0 0 1 28 0" fill="none" stroke="#98989F" stroke-width="3.4" stroke-linecap="round"/>
+<circle cx="195.0" cy="343" r="3.6" fill="#98989F"/>
+<path d="M171.0 310 l46 44" stroke="#1C1C1E" stroke-width="7" stroke-linecap="round"/>
+<path d="M171.0 310 l46 44" stroke="#98989F" stroke-width="3.4" stroke-linecap="round"/>
+<text x="195.0" y="396.0" font-size="20" font-weight="600" fill="#FFFFFF" text-anchor="middle">You’re Offline</text>
+<text x="195.0" y="424.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="middle">Connect to the internet to see the</text>
+<text x="195.0" y="444.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="middle">AtiinLabs plugins, or skip and add</text>
+<text x="195.0" y="464.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="middle">them later from Browse.</text>
+<rect x="44.0" y="486.0" width="302.0" height="44.0" rx="12" fill="rgba(157,227,198,0.16)" />
+<text x="195.0" y="514.0" font-size="17" font-weight="600" fill="#9DE3C6" text-anchor="middle">Try Again</text>
+<rect x="0.0" y="684.0" width="390.0" height="160.0" rx="0" fill="rgba(22,22,24,0.94)" />
+<rect x="20.0" y="704.0" width="350.0" height="50.0" rx="14" fill="#2C2C2E" />
+<text x="195.0" y="735.0" font-size="17" font-weight="600" fill="#6C6C70" text-anchor="middle">Install</text>
+<text x="195.0" y="786.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="middle">You can skip this and add plugins later.</text>
+<rect x="128.0" y="831.0" width="134.0" height="5.0" rx="2.5" fill="#FFFFFF" />
+</g>
+<rect width="390" height="844" rx="48" fill="none" stroke="#48484A" stroke-width="1.50"/>
+</g>
+<text x="665.0" y="896.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">No network path. Try Again only;</text>
+<text x="665.0" y="915.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">no mirror suggestion.</text>
+</svg>
