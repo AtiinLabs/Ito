@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="964" viewBox="0 0 880 964" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif">
+<title id="t">Language in Settings (iPhone)</title>
+<desc id="d">Settings gains a Language row with the same list, so the choice can be changed after setup. It mirrors iOS Settings › Ito › Language.</desc>
+<g transform="translate(20 20) scale(1.0)">
+<clipPath id="d1"><rect width="390" height="844" rx="48"/></clipPath>
+<g clip-path="url(#d1)">
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#000000" />
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#000000" />
+<text x="48.0" y="34.0" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="start">9:41</text>
+<rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<rect x="331" y="26" width="18" height="6" rx="2" fill="#FFFFFF"/>
+<path d="M297 34 a9 9 0 0 1 18 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M301 34 a5 5 0 0 1 10 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<text x="20.0" y="110.0" font-size="34" font-weight="700" fill="#FFFFFF" text-anchor="start">Settings</text>
+<rect x="20.0" y="140.0" width="350.0" height="400.0" rx="12" fill="#1C1C1E" />
+<rect x="36.0" y="151.0" width="28.0" height="28.0" rx="7" fill="#48484A" />
+<text x="78.0" y="171.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Appearance</text>
+<path d="M348 159 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="189.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="201.0" width="28.0" height="28.0" rx="7" fill="#9DE3C6" />
+<text x="78.0" y="221.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Language</text>
+<text x="336.0" y="221.0" font-size="17" font-weight="400" fill="#98989F" text-anchor="end">Automatic</text>
+<path d="M348 209 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="239.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="251.0" width="28.0" height="28.0" rx="7" fill="#48484A" />
+<text x="78.0" y="271.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Library</text>
+<path d="M348 259 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="289.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="301.0" width="28.0" height="28.0" rx="7" fill="#48484A" />
+<text x="78.0" y="321.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Privacy</text>
+<path d="M348 309 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="339.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="351.0" width="28.0" height="28.0" rx="7" fill="#48484A" />
+<text x="78.0" y="371.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Storage</text>
+<path d="M348 359 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="389.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="401.0" width="28.0" height="28.0" rx="7" fill="#48484A" />
+<text x="78.0" y="421.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Network</text>
+<path d="M348 409 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="439.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="451.0" width="28.0" height="28.0" rx="7" fill="#48484A" />
+<text x="78.0" y="471.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Trackers</text>
+<path d="M348 459 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="489.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<rect x="36.0" y="501.0" width="28.0" height="28.0" rx="7" fill="#48484A" />
+<text x="78.0" y="521.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Backup &amp; Restore</text>
+<path d="M348 509 l6 6 l-6 6" fill="none" stroke="#48484A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="186" width="358" height="58" rx="15" fill="none" stroke="#9DE3C6" stroke-width="2" stroke-dasharray="6 5"/>
+<rect x="128.0" y="831.0" width="134.0" height="5.0" rx="2.5" fill="#FFFFFF" />
+</g>
+<rect width="390" height="844" rx="48" fill="none" stroke="#48484A" stroke-width="1.50"/>
+</g>
+<text x="215.0" y="896.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">Settings gains Language (dashed),</text>
+<text x="215.0" y="915.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">next to Appearance.</text>
+<g transform="translate(470 20) scale(1.0)">
+<clipPath id="d2"><rect width="390" height="844" rx="48"/></clipPath>
+<g clip-path="url(#d2)">
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#000000" />
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#000000" />
+<text x="48.0" y="34.0" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="start">9:41</text>
+<rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+<rect x="331" y="26" width="18" height="6" rx="2" fill="#FFFFFF"/>
+<path d="M297 34 a9 9 0 0 1 18 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M301 34 a5 5 0 0 1 10 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+<path d="M28 69 l-9 9 l9 9" fill="none" stroke="#9DE3C6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="34.0" y="84.0" font-size="17" font-weight="400" fill="#9DE3C6" text-anchor="start">Settings</text>
+<text x="195.0" y="84.0" font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="middle">Language</text>
+<rect x="20.0" y="120.0" width="350.0" height="256.0" rx="12" fill="#1C1C1E" />
+<text x="36.0" y="148.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Automatic</text>
+<text x="36.0" y="169.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Follows your iPhone · 简体中文</text>
+<path d="M338 153 l5.0 5.0 l10.0 -11.0" fill="none" stroke="#9DE3C6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36.0" y="183.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<text x="36.0" y="212.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">English</text>
+<text x="36.0" y="233.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Source language</text>
+<rect x="254.0" y="206.0" width="64.0" height="6.0" rx="3" fill="#2C2C2E" />
+<rect x="254.0" y="206.0" width="64.0" height="6.0" rx="3" fill="#9DE3C6" />
+<text x="318.0" y="232.0" font-size="12" font-weight="400" fill="#98989F" text-anchor="end">Complete</text>
+<rect x="36.0" y="247.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<text x="36.0" y="276.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">简体中文</text>
+<text x="36.0" y="297.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Chinese, Simplified</text>
+<rect x="254.0" y="270.0" width="64.0" height="6.0" rx="3" fill="#2C2C2E" />
+<rect x="254.0" y="270.0" width="34.6" height="6.0" rx="3" fill="#9DE3C6" />
+<text x="318.0" y="296.0" font-size="12" font-weight="400" fill="#98989F" text-anchor="end">54%</text>
+<rect x="36.0" y="311.5" width="334.0" height="0.5" rx="0" fill="#38383A" />
+<text x="36.0" y="340.0" font-size="17" font-weight="400" fill="#FFFFFF" text-anchor="start">Bahasa Indonesia</text>
+<text x="36.0" y="361.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Indonesian</text>
+<rect x="254.0" y="334.0" width="64.0" height="6.0" rx="3" fill="#2C2C2E" />
+<text x="318.0" y="360.0" font-size="12" font-weight="400" fill="#98989F" text-anchor="end">Less than 1%</text>
+<text x="36.0" y="400.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Changes apply right away. This is the same</text>
+<text x="36.0" y="418.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">setting as iOS Settings › Ito › Language, so</text>
+<text x="36.0" y="436.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">the two always match.</text>
+<rect x="20.0" y="468.0" width="350.0" height="50.0" rx="12" fill="#1C1C1E" />
+<text x="36.0" y="499.0" font-size="17" font-weight="400" fill="#9DE3C6" text-anchor="start">Help Translate Ito</text>
+<rect x="128.0" y="831.0" width="134.0" height="5.0" rx="2.5" fill="#FFFFFF" />
+</g>
+<rect width="390" height="844" rx="48" fill="none" stroke="#48484A" stroke-width="1.50"/>
+</g>
+<text x="665.0" y="896.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">The same list as onboarding, with how to</text>
+<text x="665.0" y="915.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">change it from iOS Settings too.</text>
+</svg>

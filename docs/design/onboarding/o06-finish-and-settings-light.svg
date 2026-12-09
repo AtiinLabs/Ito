@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="964" viewBox="0 0 880 964" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif">
+<title id="t">Installed, then the plugin's own settings (iPhone)</title>
+<desc id="d">After installing, Set Up opens the plugin's existing settings sheet unchanged; Start Using Ito ends setup in Browse on the new source.</desc>
+<g transform="translate(20 20) scale(1.0)">
+<clipPath id="d1"><rect width="390" height="844" rx="48"/></clipPath>
+<g clip-path="url(#d1)">
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#FFFFFF" />
+<text x="48.0" y="34.0" font-size="16" font-weight="600" fill="#000000" text-anchor="start">9:41</text>
+<rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#000000" stroke-width="1.4"/>
+<rect x="331" y="26" width="18" height="6" rx="2" fill="#000000"/>
+<path d="M297 34 a9 9 0 0 1 18 0" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
+<path d="M301 34 a5 5 0 0 1 10 0" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
+<clipPath id="i2"><rect x="155.0" y="214" width="80" height="80" rx="18"/></clipPath>
+<image x="155.0" y="214" width="80" height="80" href="data:image/png;base64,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" clip-path="url(#i2)" preserveAspectRatio="xMidYMid slice"/>
+<rect x="155.0" y="214" width="80" height="80" rx="18" fill="none" stroke="#D1D1D6" stroke-width="0.5"/>
+<circle cx="232.0" cy="292" r="17" fill="#FFFFFF"/>
+<circle cx="232.0" cy="292" r="14" fill="#238368"/>
+<path d="M225.5 292 l3.75 3.75 l7.5 -8.25" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="195.0" y="352.0" font-size="28" font-weight="700" fill="#000000" text-anchor="middle">Kavita Is Installed</text>
+<text x="195.0" y="388.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="middle">Next, add your server’s address and</text>
+<text x="195.0" y="411.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="middle">sign-in details. You can also do this later</text>
+<text x="195.0" y="434.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="middle">from Source settings in Kavita’s menu.</text>
+<rect x="0.0" y="684.0" width="390.0" height="160.0" rx="0" fill="rgba(249,249,249,0.94)" />
+<rect x="20.0" y="704.0" width="350.0" height="50.0" rx="14" fill="#238368" />
+<text x="195.0" y="735.0" font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="middle">Set Up Kavita</text>
+<text x="195.0" y="768.0" font-size="17" font-weight="400" fill="#238368" text-anchor="middle">Start Using Ito</text>
+<rect x="128.0" y="831.0" width="134.0" height="5.0" rx="2.5" fill="#000000" />
+</g>
+<rect width="390" height="844" rx="48" fill="none" stroke="#C7C7CC" stroke-width="1.50"/>
+</g>
+<text x="215.0" y="896.0" font-size="14" font-weight="400" fill="#3C3C43" text-anchor="middle">3 · Installed. Copy fits every server plugin;</text>
+<text x="215.0" y="915.0" font-size="14" font-weight="400" fill="#3C3C43" text-anchor="middle">Start Using Ito opens Kavita in Browse.</text>
+<g transform="translate(470 20) scale(1.0)">
+<clipPath id="d3"><rect width="390" height="844" rx="48"/></clipPath>
+<g clip-path="url(#d3)">
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="#FFFFFF" />
+<text x="48.0" y="34.0" font-size="16" font-weight="600" fill="#000000" text-anchor="start">9:41</text>
+<rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#000000" stroke-width="1.4"/>
+<rect x="331" y="26" width="18" height="6" rx="2" fill="#000000"/>
+<path d="M297 34 a9 9 0 0 1 18 0" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
+<path d="M301 34 a5 5 0 0 1 10 0" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
+<clipPath id="i4"><rect x="155.0" y="214" width="80" height="80" rx="18"/></clipPath>
+<image x="155.0" y="214" width="80" height="80" href="data:image/png;base64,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" clip-path="url(#i4)" preserveAspectRatio="xMidYMid slice"/>
+<rect x="155.0" y="214" width="80" height="80" rx="18" fill="none" stroke="#D1D1D6" stroke-width="0.5"/>
+<circle cx="232.0" cy="292" r="17" fill="#FFFFFF"/>
+<circle cx="232.0" cy="292" r="14" fill="#238368"/>
+<path d="M225.5 292 l3.75 3.75 l7.5 -8.25" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="195.0" y="352.0" font-size="28" font-weight="700" fill="#000000" text-anchor="middle">Kavita Is Installed</text>
+<text x="195.0" y="388.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="middle">Next, add your server’s address and</text>
+<text x="195.0" y="411.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="middle">sign-in details. You can also do this later</text>
+<text x="195.0" y="434.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="middle">from Source settings in Kavita’s menu.</text>
+<rect x="0.0" y="684.0" width="390.0" height="160.0" rx="0" fill="rgba(249,249,249,0.94)" />
+<rect x="20.0" y="704.0" width="350.0" height="50.0" rx="14" fill="#238368" />
+<text x="195.0" y="735.0" font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="middle">Set Up Kavita</text>
+<text x="195.0" y="768.0" font-size="17" font-weight="400" fill="#238368" text-anchor="middle">Start Using Ito</text>
+<rect x="128.0" y="831.0" width="134.0" height="5.0" rx="2.5" fill="#000000" />
+<rect x="0.0" y="0.0" width="390.0" height="844.0" rx="0" fill="rgba(0,0,0,0.30)" />
+<rect x="0.0" y="58.0" width="390.0" height="844.0" rx="12" fill="#F2F2F7" />
+<rect x="170.0" y="64.0" width="50.0" height="5.0" rx="2.5" fill="#C7C7CC" />
+<text x="195.0" y="104.0" font-size="17" font-weight="600" fill="#000000" text-anchor="middle">Kavita Settings</text>
+<text x="370.0" y="104.0" font-size="17" font-weight="600" fill="#238368" text-anchor="end">Done</text>
+<text x="36.0" y="150.0" font-size="13" font-weight="400" fill="#6C6C70" text-anchor="start">CONNECTION</text>
+<rect x="20.0" y="160.0" width="350.0" height="384.0" rx="12" fill="#FFFFFF" />
+<text x="36.0" y="190.0" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Server URL</text>
+<rect x="36.0" y="202.0" width="318.0" height="38.0" rx="8" fill="#E9E9EE" />
+<text x="48.0" y="227.0" font-size="17" font-weight="400" fill="#000000" text-anchor="start">https://kavita.example.com</text>
+<rect x="36.0" y="255.5" width="334.0" height="0.5" rx="0" fill="#D1D1D6" />
+<text x="36.0" y="286.0" font-size="15" font-weight="600" fill="#000000" text-anchor="start">API key</text>
+<rect x="36.0" y="298.0" width="318.0" height="38.0" rx="8" fill="#E9E9EE" />
+<text x="48.0" y="323.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="start">Enter a new value</text>
+<rect x="36.0" y="351.5" width="334.0" height="0.5" rx="0" fill="#D1D1D6" />
+<text x="36.0" y="382.0" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Username</text>
+<rect x="36.0" y="394.0" width="318.0" height="38.0" rx="8" fill="#E9E9EE" />
+<text x="48.0" y="419.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="start">Username</text>
+<rect x="36.0" y="447.5" width="334.0" height="0.5" rx="0" fill="#D1D1D6" />
+<text x="36.0" y="478.0" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Password</text>
+<rect x="36.0" y="490.0" width="318.0" height="38.0" rx="8" fill="#E9E9EE" />
+<text x="48.0" y="515.0" font-size="17" font-weight="400" fill="#6C6C70" text-anchor="start">Password</text>
+<text x="36.0" y="566.0" font-size="13" font-weight="400" fill="#6C6C70" text-anchor="start">Fields and their explanations come from the</text>
+<text x="36.0" y="584.0" font-size="13" font-weight="400" fill="#6C6C70" text-anchor="start">plugin. Secrets are stored in the Keychain.</text>
+<text x="36.0" y="622.0" font-size="13" font-weight="400" fill="#6C6C70" text-anchor="start">DIAGNOSTICS</text>
+<rect x="20.0" y="632.0" width="350.0" height="50.0" rx="12" fill="#FFFFFF" />
+<text x="36.0" y="663.0" font-size="17" font-weight="400" fill="#238368" text-anchor="start">Test Connection</text>
+</g>
+<rect width="390" height="844" rx="48" fill="none" stroke="#C7C7CC" stroke-width="1.50"/>
+</g>
+<text x="665.0" y="896.0" font-size="14" font-weight="400" fill="#3C3C43" text-anchor="middle">Set Up: the plugin’s own settings, unchanged</text>
+<text x="665.0" y="915.0" font-size="14" font-weight="400" fill="#3C3C43" text-anchor="middle">(illustrative fields for Kavita).</text>
+</svg>
