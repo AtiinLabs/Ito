@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="964" viewBox="0 0 880 964" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif">
 <title id="t">Plugin list failed and nothing compatible (iPhone)</title>
-<desc id="d">When the repository errors or its list can't be read, the message says so. Connection Options appears only once signed mirrors exist. If no plugin is compatible, Continue finishes setup.</desc>
+<desc id="d">When the repository errors or its list can't be read, the message says so. If no plugin is compatible, Continue finishes setup.</desc>
 <g transform="translate(20 20) scale(1.0)">
 <clipPath id="d1"><rect width="390" height="844" rx="48"/></clipPath>
 <g clip-path="url(#d1)">
@@ -26,9 +26,6 @@
 <text x="195.0" y="464.0" font-size="15" font-weight="400" fill="#98989F" text-anchor="middle">later from Browse.</text>
 <rect x="44.0" y="486.0" width="302.0" height="44.0" rx="12" fill="rgba(157,227,198,0.16)" />
 <text x="195.0" y="514.0" font-size="17" font-weight="600" fill="#9DE3C6" text-anchor="middle">Try Again</text>
-<rect x="20" y="566" width="350" height="58" rx="12" fill="none" stroke="#48484A" stroke-dasharray="5 4"/>
-<text x="195.0" y="592.0" font-size="17" font-weight="400" fill="#9DE3C6" text-anchor="middle">Connection Options…</text>
-<text x="195.0" y="612.0" font-size="12" font-weight="400" fill="#98989F" text-anchor="middle">Only once signed mirrors exist</text>
 <rect x="0.0" y="684.0" width="390.0" height="160.0" rx="0" fill="rgba(22,22,24,0.94)" />
 <rect x="20.0" y="704.0" width="350.0" height="50.0" rx="14" fill="#2C2C2E" />
 <text x="195.0" y="735.0" font-size="17" font-weight="600" fill="#6C6C70" text-anchor="middle">Install</text>
@@ -37,8 +34,8 @@
 </g>
 <rect width="390" height="844" rx="48" fill="none" stroke="#48484A" stroke-width="1.50"/>
 </g>
-<text x="215.0" y="896.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">Server or unreadable list. The dashed link</text>
-<text x="215.0" y="915.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">is future, gated on a signed index.</text>
+<text x="215.0" y="896.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">Server or unreadable list. Try Again;</text>
+<text x="215.0" y="915.0" font-size="14" font-weight="400" fill="#C7C7CC" text-anchor="middle">Skip stays available.</text>
 <g transform="translate(470 20) scale(1.0)">
 <clipPath id="d2"><rect width="390" height="844" rx="48"/></clipPath>
 <g clip-path="url(#d2)">

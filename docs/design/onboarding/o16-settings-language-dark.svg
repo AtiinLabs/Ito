@@ -86,9 +86,9 @@
 <text x="36.0" y="361.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Indonesian</text>
 <rect x="254.0" y="334.0" width="64.0" height="6.0" rx="3" fill="#2C2C2E" />
 <text x="318.0" y="360.0" font-size="12" font-weight="400" fill="#98989F" text-anchor="end">Less than 1%</text>
-<text x="36.0" y="400.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Ito follows your iPhone’s language unless you</text>
-<text x="36.0" y="418.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">choose one here. You can also change it in</text>
-<text x="36.0" y="436.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">iOS Settings › Ito › Language.</text>
+<text x="36.0" y="400.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">Changes apply right away. This is the same</text>
+<text x="36.0" y="418.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">setting as iOS Settings › Ito › Language, so</text>
+<text x="36.0" y="436.0" font-size="13" font-weight="400" fill="#98989F" text-anchor="start">the two always match.</text>
 <rect x="20.0" y="468.0" width="350.0" height="50.0" rx="12" fill="#1C1C1E" />
 <text x="36.0" y="499.0" font-size="17" font-weight="400" fill="#9DE3C6" text-anchor="start">Help Translate Ito</text>
 <rect x="128.0" y="831.0" width="134.0" height="5.0" rx="2.5" fill="#FFFFFF" />
