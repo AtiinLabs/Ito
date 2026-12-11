@@ -1,21 +1,24 @@
 import CoreGraphics
 
+/// How the split-mode sidebar toggle behaves for a `PaneHost`.
+nonisolated enum PaneSplitToggleMode: Equatable, Sendable {
+    /// Hides the list column so the detail fills the width (Browse, Settings).
+    case toggleList
+    /// Switches to full-width list and detail navigation (Library).
+    case toggleDetail
+}
+
 /// How a list/detail surface lays out its two columns for the current width.
 nonisolated enum PaneArrangement: Equatable, Sendable {
     /// One column; a selected detail is pushed onto the list's stack.
     case stack
     /// Two side-by-side columns: list and detail.
     case split
-    /// Detail fills the width while a modal or covering screen holds it.
+    /// Detail fills the width while a modal or covering screen holds it, or the user hid the list.
     case detailOnly
 
     static func preferred(for widthClass: WidthClass) -> PaneArrangement {
         widthClass == .wide ? .split : .stack
-    }
-
-    /// The arrangement the host presents. A hidden list leaves the detail filling the width, as `detailOnly` does.
-    static func displayed(_ arrangement: PaneArrangement, isListHidden: Bool) -> PaneArrangement {
-        arrangement == .split && isListHidden ? .detailOnly : arrangement
     }
 
     /// The arrangement the surface moves to next. A held detail keeps the surface
@@ -60,15 +63,9 @@ nonisolated struct PaneHoldState: Equatable, Sendable {
 }
 
 nonisolated struct PaneColumnFrames: Equatable, Sendable {
-    /// Width of the list column, including any leading safe-area inset.
     let listWidth: CGFloat
-    /// Width the list content lays out in, excluding the leading inset.
-    let listContentWidth: CGFloat
     let detailLeading: CGFloat
-    /// Width of the detail column, including its trailing inset.
     let detailWidth: CGFloat
-    /// Width the detail content lays out in, excluding the trailing inset.
-    let detailContentWidth: CGFloat
 }
 
 /// How a split arrangement divides usable width between its list and detail columns.
@@ -120,45 +117,23 @@ nonisolated struct PaneListWidthRule: Equatable, Sendable {
 nonisolated enum PaneMetrics {
     static let dividerWidth: CGFloat = 1
 
+    /// Both columns are laid out inside the host's safe area. A system inset belongs to
+    /// the outside of the host, not to the edge between its two navigation views.
     static func frames(
         for arrangement: PaneArrangement,
-        containerWidth: CGFloat,
-        leadingInset: CGFloat,
-        trailingInset: CGFloat,
+        availableWidth: CGFloat,
         listWidthRule: PaneListWidthRule
     ) -> PaneColumnFrames {
-        let usableWidth = max(containerWidth - leadingInset - trailingInset, 0)
+        let listWidth = min(listWidthRule.listWidth(forUsableWidth: availableWidth), availableWidth)
+        let detailLeading = min(listWidth + dividerWidth, availableWidth)
+        let detailWidth = availableWidth - detailLeading
         switch arrangement {
         case .stack:
-            return PaneColumnFrames(
-                listWidth: containerWidth,
-                listContentWidth: usableWidth,
-                detailLeading: 0,
-                detailWidth: 0,
-                detailContentWidth: 0
-            )
-        case .split, .detailOnly:
-            let listContentWidth = listWidthRule.listWidth(forUsableWidth: usableWidth)
-            let listWidth = leadingInset + listContentWidth
-            let detailLeading: CGFloat
-            let detailWidth: CGFloat
-            let detailContentWidth: CGFloat
-            if arrangement == .split {
-                detailLeading = listWidth + dividerWidth
-                detailWidth = max(containerWidth - detailLeading, 0)
-                detailContentWidth = max(detailWidth - trailingInset, 0)
-            } else {
-                detailLeading = 0
-                detailWidth = containerWidth
-                detailContentWidth = usableWidth
-            }
-            return PaneColumnFrames(
-                listWidth: listWidth,
-                listContentWidth: listContentWidth,
-                detailLeading: detailLeading,
-                detailWidth: detailWidth,
-                detailContentWidth: detailContentWidth
-            )
+            return PaneColumnFrames(listWidth: availableWidth, detailLeading: 0, detailWidth: 0)
+        case .split:
+            return PaneColumnFrames(listWidth: listWidth, detailLeading: detailLeading, detailWidth: detailWidth)
+        case .detailOnly:
+            return PaneColumnFrames(listWidth: listWidth, detailLeading: 0, detailWidth: availableWidth)
         }
     }
 }

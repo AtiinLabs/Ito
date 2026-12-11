@@ -122,6 +122,29 @@ extension VideoPlaybackCoordinating {
     }
 }
 
+@MainActor
+protocol VideoAudioSessionManaging: AnyObject {
+    func activateForPlayback()
+    func deactivateAfterPlayback()
+}
+
+@MainActor
+final class AVAudioSessionVideoPlaybackManager: VideoAudioSessionManaging {
+    func activateForPlayback() {
+#if os(iOS)
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .moviePlayback, options: [])
+        try? session.setActive(true)
+#endif
+    }
+
+    func deactivateAfterPlayback() {
+#if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+#endif
+    }
+}
+
 /// Plays through `AVPlayer`.
 ///
 /// What the network policy can enforce here is limited by AVFoundation. It is decided before the asset is
@@ -136,6 +159,8 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     private(set) var surface: (any VideoPlaybackSurface)?
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)?
 
+    private let audioSession: any VideoAudioSessionManaging
+    private var hasActivatedAudioSession = false
     private var player: AVPlayer?
     private var periodicObserverToken: Any?
     private var observerGeneration: UInt64 = 0
@@ -149,6 +174,10 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     /// True from activation until the seek to the start time finishes: until then the player
     /// reports 0:00, which must not reach (and be saved by) the caller.
     private var isSeekingToStart = false
+
+    init(audioSession: any VideoAudioSessionManaging = AVAudioSessionVideoPlaybackManager()) {
+        self.audioSession = audioSession
+    }
 
     func prepare(video: Anime.Video, authority: NetworkRequestAuthority?) async throws -> (any VideoPlaybackPreparation)? {
         guard let url = URL(string: video.url) else { return nil }
@@ -195,6 +224,8 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
             policyObservation = nil
         }
 
+        audioSession.activateForPlayback()
+        hasActivatedAudioSession = true
         timeUpdate = onTimeUpdate
         readyObservation = nil
         if let player {
@@ -237,7 +268,10 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     }
 
     func play() {
-        player?.play()
+        guard let player else { return }
+        audioSession.activateForPlayback()
+        hasActivatedAudioSession = true
+        player.play()
     }
 
     func pause() {
@@ -283,6 +317,10 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         if let periodicObserverToken, let player {
             player.removeTimeObserver(periodicObserverToken)
             self.periodicObserverToken = nil
+        }
+        if hasActivatedAudioSession {
+            hasActivatedAudioSession = false
+            audioSession.deactivateAfterPlayback()
         }
     }
 

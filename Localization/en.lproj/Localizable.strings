@@ -1245,6 +1245,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* Series status: paused */
 "Hiatus" = "Hiatus";
 
+/* Toolbar button that hides the detail column so the list fills the width. */
+"Hide Details" = "Hide Details";
+
 /* History: collapse a series' earlier chapters */
 "Hide Earlier" = "Hide Earlier";
 
@@ -3044,6 +3047,9 @@ Title for the current server connection status */
 
 /* History: which kinds of media to list */
 "Show" = "Show";
+
+/* Toolbar button that reveals the detail column beside the list. */
+"Show Details" = "Show Details";
 
 /* Toolbar button that reveals the list column beside the detail. */
 "Show List" = "Show List";

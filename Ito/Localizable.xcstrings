@@ -2932,6 +2932,9 @@
     "Hiatus" : {
       "comment" : "Series status: paused"
     },
+    "Hide Details" : {
+      "comment" : "Toolbar button that hides the detail column so the list fills the width."
+    },
     "Hide Earlier" : {
       "comment" : "History: collapse a series' earlier chapters"
     },
@@ -5390,11 +5393,14 @@
     "Show" : {
       "comment" : "History: which kinds of media to list"
     },
-    "Show List" : {
-      "comment" : "Toolbar button that reveals the list column beside the detail."
+    "Show Details" : {
+      "comment" : "Toolbar button that reveals the detail column beside the list."
     },
     "Show less" : {
 
+    },
+    "Show List" : {
+      "comment" : "Toolbar button that reveals the list column beside the detail."
     },
     "Show management pages" : {
       "comment" : "Capability: browse this server's management pages"

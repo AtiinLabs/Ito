@@ -1,4 +1,5 @@
 import AVKit
+import MediaAccessibility
 import SwiftUI
 import ito_runner
 
@@ -8,8 +9,11 @@ struct VideoPlayerView: View {
     @State private var showQualitySelector = false
     @State private var showAudioSelector = false
     @State private var showSubtitleSelector = false
+    @State private var subtitleStyle = VideoSubtitleStyle.current()
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var errorIconSize: CGFloat = 56
 
     /// `viewModel` is evaluated once, when SwiftUI first creates this view's state.
     init(viewModel: @autoclosure @escaping () -> VideoPlayerViewModel) {
@@ -99,6 +103,12 @@ struct VideoPlayerView: View {
         .onDisappear {
             viewModel.disappear()
         }
+        .onReceive(NotificationCenter.default.publisher(for: kMACaptionAppearanceSettingsChangedNotification as Notification.Name)) { _ in
+            subtitleStyle = VideoSubtitleStyle.current()
+        }
+        .onChange(of: dynamicTypeSize) { _ in
+            subtitleStyle = VideoSubtitleStyle.current()
+        }
     }
 
     /// "12:34", or "1:02:03" past an hour.
@@ -125,7 +135,7 @@ struct VideoPlayerView: View {
     private func errorView(_ error: String) -> some View {
         VStack(spacing: 24) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 60))
+                .font(.system(size: errorIconSize))
                 .foregroundColor(.yellow)
             Text("Error Loading Video")
                 .font(.title2)
@@ -151,10 +161,12 @@ struct VideoPlayerView: View {
     private var contentView: some View {
         if let surface = viewModel.playbackSurface as? AVPlayerVideoPlaybackSurface,
            let video = viewModel.selectedVideo {
-            VideoPlayer(player: surface.player)
-                .ignoresSafeArea()
-                .overlay(subtitleOverlay)
-                .overlay(controlsOverlay(video: video))
+            ZStack {
+                VideoPlayer(player: surface.player)
+                    .ignoresSafeArea()
+                subtitleOverlay
+                controlsOverlay(video: video)
+            }
         } else if viewModel.resumeOffer != nil {
             // Nothing plays until Continue or Start Over is chosen.
             Color.clear
@@ -168,31 +180,44 @@ struct VideoPlayerView: View {
         VStack {
             Spacer()
             if let subtitleText = viewModel.currentSubtitleText {
+                let edgeShadow = subtitleStyle.edgeShadow
                 Text(subtitleText)
-                    .font(.title2)
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
+                    .font(Font(subtitleStyle.font))
+                    .foregroundColor(subtitleStyle.foregroundColor)
+                    .multilineTextAlignment(.center)
+                    .shadow(
+                        color: edgeShadow?.color ?? .clear,
+                        radius: edgeShadow?.radius ?? 0,
+                        x: edgeShadow?.x ?? 0,
+                        y: edgeShadow?.y ?? 0
+                    )
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(Color.black.opacity(0.75))
-                    .cornerRadius(8)
+                    .background(subtitleStyle.backgroundColor)
+                    .cornerRadius(subtitleStyle.windowCornerRadius)
+                    .padding(4)
+                    .background(subtitleStyle.windowColor)
+                    .cornerRadius(subtitleStyle.windowCornerRadius)
+                    .padding(.horizontal, 16)
                     .padding(.bottom, 60)
             }
         }
+        .allowsHitTesting(false)
     }
 
     private func controlsOverlay(video: Anime.Video) -> some View {
         VStack {
-            HStack {
+            HStack(spacing: 8) {
                 // The custom back button is required because native AVPlayer fullscreen dismissal
                 // does not reliably drive SwiftUI dismissal for this presentation route.
                 Button(action: close) {
                     Image(systemName: "chevron.left.circle.fill")
-                        .font(.system(size: 30))
+                        .font(.title)
                         .foregroundColor(.white)
-                        .padding()
-                        .background(Circle().fill(Color.black.opacity(0.01)))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Circle())
                 }
+                .accessibilityLabel("Close")
 
                 Spacer()
 
@@ -238,7 +263,8 @@ struct VideoPlayerView: View {
                     }
                 }
             }
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
             Spacer()
         }
     }
