@@ -175,12 +175,20 @@ struct MediaDetailReaderViewFactory {
         anime: Anime,
         episode: Anime.Episode
     ) -> VideoPlayerViewModel {
-        VideoPlayerViewModel(
+        let media = MediaIdentity(pluginId: pluginID, canonicalMediaId: anime.key, mediaKind: .anime)
+        let malID = videoPlayerDependencies.tracker.videoPlayerMyAnimeListID(for: media)
+        let contexts = networkContexts
+        let aniSkip: AniSkipClient? = malID.map { _ in
+            AniSkipClient(authority: { .appOwned(contexts: contexts, purpose: .automaticLibraryUpdate) })
+        }
+        return VideoPlayerViewModel(
             streamLoader: ItoRunnerVideoStreamLoader(runner: runner, pluginID: pluginID, contexts: networkContexts),
             pluginID: pluginID,
             anime: anime,
             episode: episode,
-            dependencies: videoPlayerDependencies
+            dependencies: videoPlayerDependencies,
+            aniSkip: aniSkip,
+            malID: malID
         )
     }
 }

@@ -4233,8 +4233,29 @@
     "Partly done on the server" : {
       "comment" : "Banner: a server action finished for some chapters and failed for others\nSeries details: a server action finished for some chapters and failed for others."
     },
+    "Hide Playback Controls" : {
+      "comment" : "Accessibility action on the video surface"
+    },
+    "Play" : {
+      "comment" : "Starts or resumes video playback"
+    },
+    "Playback Position" : {
+      "comment" : "Accessibility label for the video timeline slider"
+    },
+    "Playback couldn’t continue." : {
+      "comment" : "Error shown when the video player fails after loading a stream"
+    },
+    "Show Playback Controls" : {
+      "comment" : "Accessibility action on the video surface"
+    },
+    "Skip Intro" : {
+      "comment" : "Button that seeks to the end of an anime opening"
+    },
+    "Skip Outro" : {
+      "comment" : "Button that seeks to the end of an anime ending"
+    },
     "Pause" : {
-      "comment" : "Rule sheet: pause the rule"
+      "comment" : "Pauses video playback\nRule sheet: pause the rule"
     },
     "Paused" : {
       "comment" : "Automatic downloads: status of a rule the person paused\nMark Previous preview: sending read state to the server is paused\nSync status row: changes that stopped and need review"

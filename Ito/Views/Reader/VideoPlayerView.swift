@@ -1,4 +1,4 @@
-import AVKit
+import AVFoundation
 import MediaAccessibility
 import SwiftUI
 import ito_runner
@@ -10,9 +10,16 @@ struct VideoPlayerView: View {
     @State private var showAudioSelector = false
     @State private var showSubtitleSelector = false
     @State private var subtitleStyle = VideoSubtitleStyle.current()
+    @State private var controlsVisible = true
+    @State private var controlInteraction: UInt = 0
+    @State private var scrubPosition: Double?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
+    @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .largeTitle) private var errorIconSize: CGFloat = 56
 
     /// `viewModel` is evaluated once, when SwiftUI first creates this view's state.
@@ -29,6 +36,8 @@ struct VideoPlayerView: View {
                 loadingView
             case .failure(let error):
                 errorView(error)
+            case .content where viewModel.transport.status == .failed:
+                errorView(String(localized: "Playback couldn’t continue.", comment: "Error shown when the video player fails after loading a stream"))
             case .content:
                 contentView
             }
@@ -109,6 +118,30 @@ struct VideoPlayerView: View {
         .onChange(of: dynamicTypeSize) { _ in
             subtitleStyle = VideoSubtitleStyle.current()
         }
+        .onChange(of: viewModel.transport.itemGeneration) { _ in
+            scrubPosition = nil
+            revealControls()
+        }
+        .onChange(of: viewModel.transport.wantsPlayback) { wantsPlayback in
+            if !wantsPlayback { revealControls() }
+        }
+        .onChange(of: voiceOverEnabled) { enabled in
+            if enabled { revealControls() }
+        }
+        .onChange(of: switchControlEnabled) { enabled in
+            if enabled { revealControls() }
+        }
+        .task(id: autoHideKey) {
+            guard autoHideKey != nil else { return }
+            do {
+                try await Task.sleep(nanoseconds: 3_000_000_000)
+                try Task.checkCancellation()
+            } catch {
+                return
+            }
+            guard autoHideKey != nil else { return }
+            setControlsVisible(false)
+        }
     }
 
     /// "12:34", or "1:02:03" past an hour.
@@ -162,10 +195,19 @@ struct VideoPlayerView: View {
         if let surface = viewModel.playbackSurface as? AVPlayerVideoPlaybackSurface,
            let video = viewModel.selectedVideo {
             ZStack {
-                VideoPlayer(player: surface.player)
+                VideoRenderSurface(player: surface.player)
                     .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                surfaceToggle
                 subtitleOverlay
-                controlsOverlay(video: video)
+                if controlsVisible {
+                    controlsOverlay(video: video)
+                        .transition(.opacity)
+                }
+                if let segment = viewModel.activeSkipSegment, scrubPosition == nil {
+                    skipOverlay(segment)
+                }
             }
         } else if viewModel.resumeOffer != nil {
             // Nothing plays until Continue or Start Over is chosen.
@@ -199,78 +241,255 @@ struct VideoPlayerView: View {
                     .background(subtitleStyle.windowColor)
                     .cornerRadius(subtitleStyle.windowCornerRadius)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 60)
+                    .padding(.bottom, controlsVisible ? 128 : 28)
             }
         }
         .allowsHitTesting(false)
     }
 
+    private var autoHideKey: UInt? {
+        guard controlsVisible, viewModel.transport.status == .playing,
+              scrubPosition == nil, !showQualitySelector, !showAudioSelector, !showSubtitleSelector,
+              viewModel.resumeOffer == nil, !voiceOverEnabled, !switchControlEnabled, scenePhase == .active else { return nil }
+        return controlInteraction
+    }
+
+    private var surfaceToggle: some View {
+        Button {
+            setControlsVisible(!controlsVisible)
+        } label: {
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(controlsVisible
+            ? Text("Hide Playback Controls", comment: "Accessibility action on the video surface")
+            : Text("Show Playback Controls", comment: "Accessibility action on the video surface"))
+        .accessibilityIdentifier("videoControlsToggle")
+    }
+
+    private func setControlsVisible(_ visible: Bool) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            controlsVisible = visible
+        }
+    }
+
+    private func revealControls() {
+        controlInteraction &+= 1
+        setControlsVisible(true)
+    }
+
     private func controlsOverlay(video: Anime.Video) -> some View {
-        VStack {
-            HStack(spacing: 8) {
-                // The custom back button is required because native AVPlayer fullscreen dismissal
-                // does not reliably drive SwiftUI dismissal for this presentation route.
-                Button(action: close) {
-                    Image(systemName: "chevron.left.circle.fill")
-                        .font(.title)
-                        .foregroundColor(.white)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Circle())
+        VStack(spacing: 0) {
+            toolbar(video: video)
+                .background(alignment: .top) {
+                    LinearGradient(colors: [.black.opacity(0.72), .clear], startPoint: .top, endPoint: .bottom)
+                        .allowsHitTesting(false)
                 }
-                .accessibilityLabel("Close")
-
-                Spacer()
-
-                if let tracks = video.audioTracks, tracks.count > 1 {
-                    Button(action: { showAudioSelector = true }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "speaker.wave.2")
-                            Text(viewModel.selectedAudioTrack?.language ?? String(localized: "Audio", comment: "Audio track button when no track is selected"))
-                        }
-                        .font(.caption)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.black.opacity(0.6))
-                        .foregroundColor(.white)
-                        .cornerRadius(6)
-                    }
+            Spacer(minLength: 0)
+            transportBar
+                .background(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                        .allowsHitTesting(false)
                 }
+        }
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
+    }
 
-                if let subtitles = video.subtitles, !subtitles.isEmpty {
-                    Button(action: { showSubtitleSelector = true }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "captions.bubble")
-                            Text(viewModel.selectedSubtitle?.language ?? String(localized: "Subtitles", comment: "Subtitle button when no subtitle is selected"))
-                        }
-                        .font(.caption)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.black.opacity(0.6))
-                        .foregroundColor(viewModel.selectedSubtitle != nil ? .accentColor : .white)
-                        .cornerRadius(6)
-                    }
-                }
-
-                if viewModel.videos.count > 1 {
-                    Button(action: { showQualitySelector = true }) {
-                        Text(video.quality)
-                            .font(.caption)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color.black.opacity(0.6))
-                            .foregroundColor(.white)
-                            .cornerRadius(6)
-                    }
+    private func toolbar(video: Anime.Video) -> some View {
+        HStack(spacing: 8) {
+            Button(action: close) {
+                Label("Close", systemImage: "xmark")
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("videoClose")
+            Spacer(minLength: 0)
+            if let tracks = video.audioTracks, tracks.count > 1 {
+                Button {
+                    revealControls()
+                    showAudioSelector = true
+                } label: {
+                    Label(
+                        viewModel.selectedAudioTrack?.language ?? String(localized: "Audio", comment: "Audio track button when no track is selected"),
+                        systemImage: "speaker.wave.2"
+                    )
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            if let subtitles = video.subtitles, !subtitles.isEmpty {
+                Button {
+                    revealControls()
+                    showSubtitleSelector = true
+                } label: {
+                    Label(
+                        viewModel.selectedSubtitle?.language ?? String(localized: "Subtitles", comment: "Subtitle button when no subtitle is selected"),
+                        systemImage: "captions.bubble"
+                    )
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
+                }
+            }
+            if viewModel.videos.count > 1 {
+                Button {
+                    revealControls()
+                    showQualitySelector = true
+                } label: {
+                    Text(video.quality)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+    }
+
+    private var transportBar: some View {
+        let state = viewModel.transport
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Button {
+                    viewModel.togglePlayback()
+                    revealControls()
+                } label: {
+                    let symbol = state.wantsPlayback ? "pause.fill" : "play.fill"
+                    Image(systemName: symbol)
+                        .font(.title2)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(state.wantsPlayback
+                    ? Text("Pause", comment: "Pauses video playback")
+                    : Text("Play", comment: "Starts or resumes video playback"))
+                .accessibilityIdentifier("videoPlayPause")
+                .keyboardShortcut(.space, modifiers: [])
+                if state.status == .waiting {
+                    ProgressView()
+                        .tint(.white)
+                }
+                if let range = state.seekableRange {
+                    timeline(range: range)
+                }
+            }
+            HStack {
+                Text(Self.formattedTime(scrubPosition ?? state.position))
+                Spacer()
+                if let duration = state.duration {
+                    Text(Self.formattedTime(duration))
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private func timeline(range: ClosedRange<Double>) -> some View {
+        Slider(
+            value: Binding(
+                get: { min(max(scrubPosition ?? viewModel.transport.position, range.lowerBound), range.upperBound) },
+                set: { position in
+                    if scrubPosition != nil {
+                        scrubPosition = position
+                    } else {
+                        viewModel.seek(to: position)
+                        revealControls()
+                    }
+                }
+            ),
+            in: range
+        ) {
+            Text("Playback Position", comment: "Accessibility label for the video timeline slider")
+        } onEditingChanged: { editing in
+            if editing {
+                scrubPosition = viewModel.transport.position
+            } else if let position = scrubPosition {
+                scrubPosition = nil
+                viewModel.seek(to: position)
+            }
+            revealControls()
+        }
+        .accessibilityValue(Text(Self.formattedTime(scrubPosition ?? viewModel.transport.position)))
+        .accessibilityIdentifier("videoTimeline")
+    }
+
+    private func skipOverlay(_ segment: AniSkipSegment) -> some View {
+        VStack {
             Spacer()
+            HStack {
+                Spacer()
+                Button {
+                    viewModel.skip(segment)
+                    revealControls()
+                } label: {
+                    Label {
+                        switch segment.kind {
+                        case .intro:
+                            Text("Skip Intro", comment: "Button that seeks to the end of an anime opening")
+                        case .outro:
+                            Text("Skip Outro", comment: "Button that seeks to the end of an anime ending")
+                        }
+                    } icon: {
+                        Image(systemName: "forward.end.fill")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .foregroundStyle(.white)
+                    .background(.black.opacity(0.8), in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("videoSkipSegment")
+            }
+            .padding(.trailing, 16)
+            .padding(.bottom, controlsVisible ? 86 : 24)
         }
     }
 
     private func close() {
         viewModel.close()
         dismiss()
+    }
+}
+
+/// The layer draws frames only. SwiftUI owns every playback interaction above it.
+private struct VideoRenderSurface: UIViewRepresentable {
+    let player: AVPlayer
+
+    func makeUIView(context: Context) -> LayerView {
+        let view = LayerView()
+        view.playerLayer.videoGravity = .resizeAspect
+        view.playerLayer.player = player
+        return view
+    }
+
+    func updateUIView(_ view: LayerView, context: Context) {
+        if view.playerLayer.player !== player {
+            view.playerLayer.player = player
+        }
+    }
+
+    static func dismantleUIView(_ view: LayerView, coordinator: ()) {
+        view.playerLayer.player = nil
+    }
+
+    final class LayerView: UIView {
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+
+        var playerLayer: AVPlayerLayer {
+            // `layerClass` fixes the backing layer to AVPlayerLayer for every instance.
+            // swiftlint:disable:next force_cast
+            layer as! AVPlayerLayer
+        }
     }
 }

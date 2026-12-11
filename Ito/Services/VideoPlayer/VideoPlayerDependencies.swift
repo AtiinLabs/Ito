@@ -75,9 +75,44 @@ protocol VideoPlaybackSurface: AnyObject {}
 @MainActor
 protocol VideoPlaybackPreparation: AnyObject {}
 
+nonisolated enum VideoPlaybackStatus: Equatable, Sendable {
+    case paused
+    case waiting
+    case playing
+    case ended
+    case failed
+}
+
+nonisolated struct VideoTransportState: Equatable, Sendable {
+    let status: VideoPlaybackStatus
+    let wantsPlayback: Bool
+    let position: Double
+    let duration: Double?
+    let itemGeneration: UInt64
+    let seekableRange: ClosedRange<Double>?
+
+    init(status: VideoPlaybackStatus, wantsPlayback: Bool, position: Double, duration: Double?, itemGeneration: UInt64, seekableRange: ClosedRange<Double>? = nil) {
+        self.status = status
+        self.wantsPlayback = wantsPlayback
+        self.position = position
+        self.duration = duration
+        self.itemGeneration = itemGeneration
+        self.seekableRange = seekableRange
+    }
+
+    static let idle = Self(
+        status: .paused,
+        wantsPlayback: false,
+        position: 0,
+        duration: nil,
+        itemGeneration: 0
+    )
+}
+
 @MainActor
 protocol VideoPlaybackCoordinating: AnyObject {
     var surface: (any VideoPlaybackSurface)? { get }
+    var transportUpdateHandler: (@MainActor (VideoTransportState) -> Void)? { get set }
 
     /// Called when a live policy change stops admitting the playing stream, after playback was stopped.
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)? { get set }
@@ -93,6 +128,7 @@ protocol VideoPlaybackCoordinating: AnyObject {
     ) -> Bool
     func play()
     func pause()
+    @discardableResult func seek(to seconds: Double) -> Bool
     func shutdown()
 }
 
@@ -157,6 +193,7 @@ final class AVAudioSessionVideoPlaybackManager: VideoAudioSessionManaging {
 @MainActor
 final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     private(set) var surface: (any VideoPlaybackSurface)?
+    var transportUpdateHandler: (@MainActor (VideoTransportState) -> Void)?
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)?
 
     private let audioSession: any VideoAudioSessionManaging
@@ -166,14 +203,20 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     private var observerGeneration: UInt64 = 0
     private var timeUpdate: (@MainActor (Double, Double) -> Void)?
     private var readyObservation: NSKeyValueObservation?
+    private var itemStatusObservation: NSKeyValueObservation?
+    private var timeControlObservation: NSKeyValueObservation?
+    private var endObserver: NSObjectProtocol?
     private var policyObservation: AnyCancellable?
     private var networkObservationID: UUID?
+    private var itemGeneration: UInt64 = 0
+    private var seekGeneration: UInt64 = 0
+    private var isSeeking = false
+    private var initialSeekTarget: Double?
+    private var hasActivatedItem = false
+    private var transportState = VideoTransportState.idle
 #if DEBUG
     var onPolicyEvaluation: (() -> Void)?
 #endif
-    /// True from activation until the seek to the start time finishes: until then the player
-    /// reports 0:00, which must not reach (and be saved by) the caller.
-    private var isSeekingToStart = false
 
     init(audioSession: any VideoAudioSessionManaging = AVAudioSessionVideoPlaybackManager()) {
         self.audioSession = audioSession
@@ -185,7 +228,6 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         let scheme = url.scheme?.lowercased()
         let remoteAuthority = scheme == "http" || scheme == "https" ? authority : nil
         if let authority = remoteAuthority {
-            // Refused before an asset exists: nothing of this stream is requested.
             try authority.check()
             options[AVURLAssetAllowsExpensiveNetworkAccessKey] = authority.admitsExpensivePath
             options[AVURLAssetAllowsConstrainedNetworkAccessKey] = authority.admitsConstrainedPath
@@ -206,10 +248,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         startTime: Double?,
         onTimeUpdate: @escaping @MainActor (Double, Double) -> Void
     ) -> Bool {
-        guard let preparation = preparation as? AVPlayerVideoPlaybackPreparation else {
-            return false
-        }
-        // Decided again at activation: the path or the settings may have changed since preparation.
+        guard let preparation = preparation as? AVPlayerVideoPlaybackPreparation else { return false }
         if let authority = preparation.authority {
             do {
                 try authority.check()
@@ -222,60 +261,260 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
             observePolicy(authority)
         } else {
             policyObservation = nil
+            networkObservationID = nil
         }
 
-        audioSession.activateForPlayback()
-        hasActivatedAudioSession = true
+        let preserveIntent = hasActivatedItem
+        itemGeneration &+= 1
+        invalidateItemObservations()
         timeUpdate = onTimeUpdate
-        readyObservation = nil
         if let player {
             player.replaceCurrentItem(with: preparation.item)
         } else {
             let player = AVPlayer(playerItem: preparation.item)
             self.player = player
             surface = AVPlayerVideoPlaybackSurface(player: player)
+            observeTimeControl(of: player)
         }
+        hasActivatedItem = true
+        let wantsPlayback = preserveIntent ? transportState.wantsPlayback : true
+        publish(
+            status: .waiting,
+            wantsPlayback: wantsPlayback,
+            position: 0,
+            duration: nil
+        )
+        observeItem(preparation.item, generation: itemGeneration)
+        observeEnd(of: preparation.item, generation: itemGeneration)
         installPeriodicObserverIfNeeded()
-        if let startTime, startTime > 0 {
-            isSeekingToStart = true
-            playWhenReady(preparation.item, from: startTime)
+        if let startTime, startTime > 0, startTime.isFinite {
+            beginInitialSeek(preparation.item, to: startTime, generation: itemGeneration)
         } else {
-            isSeekingToStart = false
-            player?.play()
+            applyPlaybackIntent()
         }
         return true
     }
 
-    /// Seeks once the item can play, then starts playback; a seek before then may be dropped.
-    private func playWhenReady(_ item: AVPlayerItem, from startTime: Double) {
-        let target = CMTime(seconds: startTime, preferredTimescale: 600)
-        readyObservation = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
-            guard item.status == .readyToPlay else { return }
+    private func observeItem(_ item: AVPlayerItem, generation: UInt64) {
+        itemStatusObservation = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
             Task { @MainActor [weak self] in
-                guard let self, self.player?.currentItem === item, self.readyObservation != nil else {
-                    return
-                }
-                self.readyObservation = nil
-                item.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
-                    Task { @MainActor [weak self] in
-                        guard self?.player?.currentItem === item else { return }
-                        self?.isSeekingToStart = false
-                        self?.player?.play()
-                    }
+                guard let self, self.isCurrent(item, generation: generation) else { return }
+                self.refreshTransportStatus()
+                self.startInitialSeekIfReady(item, generation: generation, seekID: self.seekGeneration)
+            }
+        }
+    }
+
+    private func observeTimeControl(of player: AVPlayer) {
+        timeControlObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                self?.refreshTransportStatus()
+            }
+        }
+    }
+
+    private func observeEnd(of item: AVPlayerItem, generation: UInt64) {
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.isCurrent(item, generation: generation) else { return }
+                self.isSeeking = false
+                self.publish(status: .ended, wantsPlayback: false, position: self.currentPosition, duration: self.currentDuration)
+            }
+        }
+    }
+
+    private func refreshTransportStatus() {
+        guard let player, let item = player.currentItem else { return }
+        let status: VideoPlaybackStatus
+        switch item.status {
+        case .failed:
+            status = .failed
+        case .unknown:
+            status = .waiting
+        case .readyToPlay:
+            switch player.timeControlStatus {
+            case .playing:
+                status = .playing
+            case .waitingToPlayAtSpecifiedRate:
+                status = .waiting
+            case .paused:
+                status = .paused
+            @unknown default:
+                status = .waiting
+            }
+        @unknown default:
+            status = .failed
+        }
+        let resolved = transportState.status == .ended && !transportState.wantsPlayback ? .ended : status
+        publish(status: resolved, wantsPlayback: status == .failed ? false : transportState.wantsPlayback, position: transportState.position, duration: currentDuration)
+    }
+
+    private func beginInitialSeek(_ item: AVPlayerItem, to seconds: Double, generation: UInt64) {
+        isSeeking = true
+        seekGeneration &+= 1
+        let seekID = seekGeneration
+        initialSeekTarget = seconds
+        readyObservation = item.observe(\.seekableTimeRanges, options: [.initial, .new]) { [weak self] item, _ in
+            Task { @MainActor [weak self] in
+                self?.startInitialSeekIfReady(item, generation: generation, seekID: seekID)
+            }
+        }
+    }
+
+    private func startInitialSeekIfReady(_ item: AVPlayerItem, generation: UInt64, seekID: UInt64) {
+        guard isCurrent(item, generation: generation), seekGeneration == seekID,
+              item.status == .readyToPlay, let seconds = initialSeekTarget,
+              let range = currentSeekableRange else { return }
+        initialSeekTarget = nil
+        readyObservation = nil
+        let target = min(max(seconds, range.lowerBound), range.upperBound)
+        performSeek(item, target: CMTime(seconds: target, preferredTimescale: 600), generation: generation, seekID: seekID)
+    }
+
+    private func performSeek(
+        _ item: AVPlayerItem,
+        target: CMTime,
+        generation: UInt64,
+        seekID: UInt64
+    ) {
+        item.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
+            Task { @MainActor [weak self] in
+                guard let self, self.isCurrent(item, generation: generation), self.seekGeneration == seekID else { return }
+                self.isSeeking = false
+                if finished {
+                    self.publish(
+                        status: self.transportState.wantsPlayback ? .waiting : .paused,
+                        wantsPlayback: self.transportState.wantsPlayback,
+                        position: self.currentPosition,
+                        duration: self.currentDuration
+                    )
+                    self.applyPlaybackIntent()
                 }
             }
         }
     }
 
     func play() {
-        guard let player else { return }
-        audioSession.activateForPlayback()
-        hasActivatedAudioSession = true
-        player.play()
+        guard let player, player.currentItem != nil else { return }
+        if transportState.status == .ended {
+            publish(status: .waiting, wantsPlayback: true, position: transportState.position, duration: transportState.duration)
+            _ = seek(to: 0)
+            applyPlaybackIntent()
+            return
+        }
+        publish(status: transportState.status, wantsPlayback: true, position: transportState.position, duration: transportState.duration)
+        applyPlaybackIntent()
     }
 
     func pause() {
-        player?.pause()
+        guard let player else { return }
+        publish(status: transportState.status, wantsPlayback: false, position: transportState.position, duration: transportState.duration)
+        player.pause()
+    }
+
+    @discardableResult
+    func seek(to seconds: Double) -> Bool {
+        guard seconds.isFinite, seconds >= 0, let player, let item = player.currentItem,
+              item.status == .readyToPlay, let range = currentSeekableRange, range.contains(seconds) else { return false }
+        seekGeneration &+= 1
+        let seekID = seekGeneration
+        isSeeking = true
+        performSeek(
+            item,
+            target: CMTime(seconds: seconds, preferredTimescale: 600),
+            generation: itemGeneration,
+            seekID: seekID
+        )
+        return true
+    }
+
+    private var currentStatus: VideoPlaybackStatus {
+        guard let player, let item = player.currentItem else { return .paused }
+        if item.status == .failed { return .failed }
+        guard item.status == .readyToPlay else { return .waiting }
+        if transportState.status == .ended, !transportState.wantsPlayback { return .ended }
+        switch player.timeControlStatus {
+        case .playing: return .playing
+        case .waitingToPlayAtSpecifiedRate: return .waiting
+        case .paused: return .paused
+        @unknown default: return .waiting
+        }
+    }
+
+    private var currentPosition: Double {
+        let seconds = player?.currentTime().seconds ?? 0
+        return seconds.isFinite ? max(0, seconds) : 0
+    }
+
+    private var currentDuration: Double? {
+        guard let seconds = player?.currentItem?.duration.seconds, seconds.isFinite, seconds >= 0 else { return nil }
+        return seconds
+    }
+
+    private var currentSeekableRange: ClosedRange<Double>? {
+        guard let item = player?.currentItem else { return nil }
+        for value in item.seekableTimeRanges {
+            let range = value.timeRangeValue
+            let start = range.start.seconds
+            let end = CMTimeRangeGetEnd(range).seconds
+            if start.isFinite, end.isFinite, start >= 0, end > start {
+                return start...end
+            }
+        }
+        return nil
+    }
+
+    private func applyPlaybackIntent() {
+        guard let player, player.currentItem != nil, !isSeeking else { return }
+        if transportState.wantsPlayback {
+            audioSession.activateForPlayback()
+            hasActivatedAudioSession = true
+            player.play()
+        } else {
+            player.pause()
+        }
+    }
+
+    private func publish(status: VideoPlaybackStatus, wantsPlayback: Bool, position: Double, duration: Double?) {
+        publish(VideoTransportState(
+            status: status,
+            wantsPlayback: wantsPlayback,
+            position: position,
+            duration: duration,
+            itemGeneration: itemGeneration,
+            seekableRange: currentSeekableRange
+        ))
+    }
+
+    private func publish(_ state: VideoTransportState) {
+        guard state != transportState else { return }
+        transportState = state
+        transportUpdateHandler?(state)
+    }
+
+    private func isCurrent(_ item: AVPlayerItem, generation: UInt64) -> Bool {
+        generation == itemGeneration && player?.currentItem === item
+    }
+
+    private func invalidateItemObservations() {
+        readyObservation = nil
+        initialSeekTarget = nil
+        observerGeneration &+= 1
+        if let periodicObserverToken, let player {
+            player.removeTimeObserver(periodicObserverToken)
+            self.periodicObserverToken = nil
+        }
+        itemStatusObservation = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
+        seekGeneration &+= 1
+        isSeeking = false
     }
 
     /// Best-effort stop of this stream on a source, revision or path refusal. Internal AVFoundation requests
@@ -301,23 +540,32 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     private func stopForRefusal(_ outcome: HostNetworkPolicyOutcome) {
         policyObservation = nil
         networkObservationID = nil
+        invalidateItemObservations()
         player?.pause()
         player?.replaceCurrentItem(with: nil)
+        timeUpdate = nil
+        itemGeneration &+= 1
+        hasActivatedItem = false
+        publish(status: .failed, wantsPlayback: false, position: transportState.position, duration: transportState.duration)
         networkRefusalHandler?(outcome)
     }
 
     func shutdown() {
         policyObservation = nil
         networkObservationID = nil
+        invalidateItemObservations()
         player?.pause()
         player?.replaceCurrentItem(with: nil)
         timeUpdate = nil
-        readyObservation = nil
+        itemGeneration &+= 1
+        hasActivatedItem = false
+        publish(status: .paused, wantsPlayback: false, position: transportState.position, duration: nil)
         observerGeneration &+= 1
         if let periodicObserverToken, let player {
             player.removeTimeObserver(periodicObserverToken)
             self.periodicObserverToken = nil
         }
+        timeControlObservation = nil
         if hasActivatedAudioSession {
             hasActivatedAudioSession = false
             audioSession.deactivateAfterPlayback()
@@ -325,21 +573,30 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     }
 
     private func installPeriodicObserverIfNeeded() {
-        guard periodicObserverToken == nil, let player else { return }
+        guard periodicObserverToken == nil, let player, let item = player.currentItem, let timeUpdate else { return }
         observerGeneration &+= 1
         let generation = observerGeneration
+        let activeItemGeneration = itemGeneration
         periodicObserverToken = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.5, preferredTimescale: 600),
             queue: .main
         ) { [weak self] time in
-            Task { @MainActor [weak self] in
-                guard let self,
-                      self.periodicObserverToken != nil,
-                      self.observerGeneration == generation,
-                      !self.isSeekingToStart,
-                      let timeUpdate = self.timeUpdate else { return }
-                let duration = self.player?.currentItem?.duration.seconds ?? .nan
-                timeUpdate(time.seconds, duration)
+            MainActor.assumeIsolated {
+                guard let self, self.periodicObserverToken != nil,
+                      self.observerGeneration == generation, !self.isSeeking,
+                      self.isCurrent(item, generation: activeItemGeneration),
+                      time.seconds.isFinite else { return }
+                let duration = self.currentDuration ?? .nan
+                let position = self.currentPosition
+                self.publish(
+                    status: self.currentStatus,
+                    wantsPlayback: self.transportState.wantsPlayback,
+                    position: position,
+                    duration: self.currentDuration
+                )
+                if player.timeControlStatus == .playing {
+                    timeUpdate(position, duration)
+                }
             }
         }
     }
@@ -399,12 +656,23 @@ extension HistoryManager: VideoPlayerHistoryRecording {
 @MainActor
 protocol VideoPlayerTrackerUpdating: AnyObject {
     func videoPlayerAnilistID(for media: MediaIdentity) -> String?
+    func videoPlayerMyAnimeListID(for media: MediaIdentity) -> Int?
     func updateVideoProgress(media: MediaIdentity, progress: Int) async
+}
+
+extension VideoPlayerTrackerUpdating {
+    func videoPlayerMyAnimeListID(for media: MediaIdentity) -> Int? { nil }
 }
 
 extension TrackerManager: VideoPlayerTrackerUpdating {
     func videoPlayerAnilistID(for media: MediaIdentity) -> String? {
         trackerId(for: media, providerId: "anilist")
+    }
+
+    func videoPlayerMyAnimeListID(for media: MediaIdentity) -> Int? {
+        guard let value = trackerId(for: media, providerId: "myanimelist"),
+              let id = MALMediaID(rawValue: value), id.kind == .anime else { return nil }
+        return id.id
     }
 
     func updateVideoProgress(media: MediaIdentity, progress: Int) async {
@@ -496,7 +764,9 @@ struct PreparedVideoPlayerDependencies {
         )
     }
 
-    static func unavailable() -> Self {
+    static func unavailable(
+        makePlaybackCoordinator: @escaping () -> any VideoPlaybackCoordinating = { UnavailableVideoPlaybackCoordinator() }
+    ) -> Self {
         let unavailable = UnavailableVideoPlayerDependencies()
         return Self(
             progress: unavailable,
@@ -505,7 +775,7 @@ struct PreparedVideoPlayerDependencies {
             presence: unavailable,
             pluginMetadata: unavailable,
             subtitleLoader: unavailable,
-            makePlaybackCoordinator: { UnavailableVideoPlaybackCoordinator() },
+            makePlaybackCoordinator: makePlaybackCoordinator,
             presentationLogger: OSLogPresentationEventLogger()
         )
     }
@@ -585,6 +855,7 @@ private final class UnavailableVideoPlayerDependencies:
 private final class UnavailableVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     var surface: (any VideoPlaybackSurface)? { nil }
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)?
+    var transportUpdateHandler: (@MainActor (VideoTransportState) -> Void)?
 
     func prepare(video: Anime.Video, authority: NetworkRequestAuthority?) async throws -> (any VideoPlaybackPreparation)? {
         _ = video
@@ -605,5 +876,6 @@ private final class UnavailableVideoPlaybackCoordinator: VideoPlaybackCoordinati
 
     func play() {}
     func pause() {}
+    func seek(to seconds: Double) -> Bool { false }
     func shutdown() {}
 }

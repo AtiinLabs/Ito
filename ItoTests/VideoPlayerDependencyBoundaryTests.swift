@@ -38,12 +38,11 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
         }
     }
 
-    func testViewOwnsExactlyOneInjectedScreenStateObjectAndRetainsRendering() throws {
+    func testViewOwnsExactlyOneInjectedScreenStateObjectAndTrackSelectors() throws {
         let view = try source("Ito/Views/Reader/VideoPlayerView.swift")
 
         XCTAssertEqual(view.components(separatedBy: "@StateObject").count - 1, 1)
         XCTAssertTrue(view.contains("@StateObject private var viewModel: VideoPlayerViewModel"))
-        XCTAssertTrue(view.contains("VideoPlayer(player: surface.player)"))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Quality\""))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Audio Track\""))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Subtitles\""))

@@ -1254,6 +1254,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* Toolbar button that hides the list column so the detail fills the width. */
 "Hide List" = "Hide List";
 
+/* Accessibility action on the video surface */
+"Hide Playback Controls" = "Hide Playback Controls";
+
 "High to Low" = "High to Low";
 
 "History" = "History";
@@ -2239,7 +2242,8 @@ Waiting change kind: reading position. The number is the page. */
 Series details: a server action finished for some chapters and failed for others. */
 "Partly done on the server" = "Partly done on the server";
 
-/* Rule sheet: pause the rule */
+/* Pauses video playback
+Rule sheet: pause the rule */
 "Pause" = "Pause";
 
 /* Automatic downloads: status of a rule the person paused
@@ -2293,6 +2297,15 @@ Sync status row: changes that stopped and need review */
 "Personal Access Token" = "Personal Access Token";
 
 "Planning" = "Planning";
+
+/* Starts or resumes video playback */
+"Play" = "Play";
+
+/* Accessibility label for the video timeline slider */
+"Playback Position" = "Playback Position";
+
+/* Error shown when the video player fails after loading a stream */
+"Playback couldn’t continue." = "Playback couldn’t continue.";
 
 /* Video player error when settings changed while an episode was loading or playing. */
 "Playback stopped because the source or network settings changed. Try again." = "Playback stopped because the source or network settings changed. Try again.";
@@ -3054,6 +3067,9 @@ Title for the current server connection status */
 /* Toolbar button that reveals the list column beside the detail. */
 "Show List" = "Show List";
 
+/* Accessibility action on the video surface */
+"Show Playback Controls" = "Show Playback Controls";
+
 "Show less" = "Show less";
 
 /* Capability: browse this server's management pages */
@@ -3098,6 +3114,12 @@ Title for the current server connection status */
 "Skip" = "Skip";
 
 "Skip Completed Series" = "Skip Completed Series";
+
+/* Button that seeks to the end of an anime opening */
+"Skip Intro" = "Skip Intro";
+
+/* Button that seeks to the end of an anime ending */
+"Skip Outro" = "Skip Outro";
 
 "Skipped" = "Skipped";
 

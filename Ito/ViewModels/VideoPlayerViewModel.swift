@@ -19,6 +19,8 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published private(set) var parsedSubtitles: [VTTCue] = []
     @Published private(set) var currentSubtitleText: String?
     @Published private(set) var playbackSurface: (any VideoPlaybackSurface)?
+    @Published private(set) var transport: VideoTransportState = .idle
+    @Published private(set) var skipSegments: [AniSkipSegment] = []
     @Published private(set) var hasTrackedProgress = false
     /// A saved time in seconds to offer when the episode opens; the view asks whether to
     /// continue from it or start over, and nothing plays until it is answered.
@@ -34,6 +36,8 @@ final class VideoPlayerViewModel: ObservableObject {
     private let mediaIdentity: MediaIdentity
     /// Captured once per player session; every episode in the session shares it.
     private let completionContext: PluginCompletionContext
+    private let aniSkip: (any AniSkipLoading)?
+    private let aniSkipEpisode: AniSkipEpisode?
 
     private var isActive = true
     private var streamAuthority: NetworkRequestAuthority?
@@ -46,6 +50,8 @@ final class VideoPlayerViewModel: ObservableObject {
     private var preparationTask: Task<Void, Never>?
     private var subtitleTask: Task<Void, Never>?
     private var progressTask: Task<Void, Never>?
+    private var skipLookupTask: Task<Void, Never>?
+    private var skipLookupGeneration: UInt64?
 
     private var streamLoadOperationID: UUID?
     private var preparationOperationID: UUID?
@@ -77,13 +83,21 @@ final class VideoPlayerViewModel: ObservableObject {
         pluginID: String,
         anime: Anime,
         episode: Anime.Episode,
-        dependencies: PreparedVideoPlayerDependencies
+        dependencies: PreparedVideoPlayerDependencies,
+        aniSkip: (any AniSkipLoading)? = nil,
+        malID: Int? = nil
     ) {
         self.streamLoader = streamLoader
         self.pluginID = pluginID
         self.anime = anime
         self.episode = episode
         self.dependencies = dependencies
+        self.aniSkip = aniSkip
+        if let malID, malID > 0, let number = episode.episode, number.isFinite, number >= 0 {
+            aniSkipEpisode = AniSkipEpisode(malID: malID, number: Double(number))
+        } else {
+            aniSkipEpisode = nil
+        }
         mediaIdentity = MediaIdentity(pluginId: pluginID, canonicalMediaId: anime.key, mediaKind: .anime)
         completionContext = dependencies.progress.captureCompletionContext(
             media: mediaIdentity,
@@ -92,6 +106,9 @@ final class VideoPlayerViewModel: ObservableObject {
         playbackCoordinator = dependencies.makePlaybackCoordinator()
         playbackCoordinator.networkRefusalHandler = { [weak self] outcome in
             self?.playbackWasRefused(outcome)
+        }
+        playbackCoordinator.transportUpdateHandler = { [weak self] state in
+            self?.transportDidChange(state)
         }
     }
 
@@ -147,6 +164,7 @@ final class VideoPlayerViewModel: ObservableObject {
         cancelPreparation(outcome: .cancelled)
         cancelSubtitleLoad(outcome: .cancelled)
         cancelProgress(outcome: .cancelled)
+        clearSkipLookup()
         playbackCoordinator.shutdown()
         dependencies.presence.clearVideoPlayerPresence()
     }
@@ -171,6 +189,71 @@ final class VideoPlayerViewModel: ObservableObject {
             session: deferred.session,
             generation: deferred.generation
         )
+    }
+
+    // MARK: - Transport
+
+    func togglePlayback() {
+        guard isActive, playbackSurface != nil else { return }
+        if transport.wantsPlayback {
+            playbackCoordinator.pause()
+        } else {
+            playbackCoordinator.play()
+        }
+    }
+
+    func seek(to position: Double) {
+        guard isActive, playbackSurface != nil else { return }
+        playbackCoordinator.seek(to: position)
+    }
+
+    var activeSkipSegment: AniSkipSegment? {
+        guard let range = transport.seekableRange else { return nil }
+        return skipSegments.first { transport.position >= $0.start && transport.position < $0.end && range.contains($0.end) }
+    }
+
+    func skip(_ segment: AniSkipSegment) {
+        guard activeSkipSegment == segment else { return }
+        seek(to: segment.end)
+    }
+
+    private func transportDidChange(_ state: VideoTransportState) {
+        guard isActive else { return }
+        let previous = transport
+        guard previous != state else { return }
+        transport = state
+        updateSubtitle(at: state.position)
+        // A completed seek may move the paused player without a playback tick. Save that
+        // position on close or use it for quality changes, but don't count it as watching.
+        if previous.itemGeneration == state.itemGeneration, previous.position != state.position {
+            lastKnownTime = state.position
+        } else if previous.itemGeneration != state.itemGeneration {
+            clearSkipLookup()
+        }
+        if state.status == .failed {
+            clearSkipLookup()
+            return
+        }
+        guard let aniSkip, let aniSkipEpisode, let duration = state.duration,
+              state.itemGeneration != 0, skipLookupGeneration != state.itemGeneration else { return }
+        let generation = state.itemGeneration
+        skipLookupGeneration = generation
+        skipLookupTask = Task { @MainActor [weak self] in
+            guard let segments = try? await aniSkip.segments(for: aniSkipEpisode, duration: duration),
+                  !Task.isCancelled,
+                  let self, self.isActive, self.skipLookupGeneration == generation,
+                  self.transport.itemGeneration == generation else { return }
+            self.skipSegments = segments
+        }
+    }
+
+    private func clearSkipLookup() {
+        skipLookupTask?.cancel()
+        skipLookupTask = nil
+        skipLookupGeneration = nil
+        if !skipSegments.isEmpty {
+            skipSegments = []
+        }
     }
 
     // MARK: - Selection intents
@@ -429,6 +512,7 @@ final class VideoPlayerViewModel: ObservableObject {
     /// The playing stream was stopped because the network policy no longer admits it.
     private func playbackWasRefused(_ outcome: HostNetworkPolicyOutcome) {
         guard isActive else { return }
+        clearSkipLookup()
         playbackSurface = nil
         loadPhase = .failure(Self.message(for: outcome))
     }
@@ -580,6 +664,7 @@ final class VideoPlayerViewModel: ObservableObject {
         subtitleOperationID = nil
         activeSubtitleToken = nil
         parsedSubtitles = cues
+        updateSubtitle(at: transport.position)
         logFinishedOnce(kind: .subtitleLoad, operationID: operationID, outcome: .succeeded)
     }
 
@@ -659,6 +744,10 @@ final class VideoPlayerViewModel: ObservableObject {
             saveTime(currentTime)
         }
 
+        updateSubtitle(at: currentTime)
+    }
+
+    private func updateSubtitle(at currentTime: Double) {
         let activeCue = parsedSubtitles.first {
             currentTime >= $0.start && currentTime <= $0.end
         }
