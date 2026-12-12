@@ -8,9 +8,24 @@ final class AVPlayerVideoPlaybackCoordinatorTests: XCTestCase {
     private final class AudioSessionSpy: VideoAudioSessionManaging {
         private(set) var activateCount = 0
         private(set) var deactivateCount = 0
+        private let completesImmediately: Bool
+        private var pendingActivations: [@MainActor @Sendable () -> Void] = []
 
-        func activateForPlayback() {
+        init(completesImmediately: Bool = true) {
+            self.completesImmediately = completesImmediately
+        }
+
+        func activateForPlayback(completion: @escaping @MainActor @Sendable () -> Void) {
             activateCount += 1
+            if completesImmediately {
+                completion()
+            } else {
+                pendingActivations.append(completion)
+            }
+        }
+
+        func completeNextActivation() {
+            pendingActivations.removeFirst()()
         }
 
         func deactivateAfterPlayback() {
@@ -18,9 +33,12 @@ final class AVPlayerVideoPlaybackCoordinatorTests: XCTestCase {
         }
     }
 
-    private func localPlayer() async throws -> AVPlayerVideoPlaybackCoordinator {
+    private func localPlayer(
+        audioSession: AudioSessionSpy = AudioSessionSpy(),
+        pauseAfterReady: Bool = true
+    ) async throws -> AVPlayerVideoPlaybackCoordinator {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "video-controls", withExtension: "mp4"))
-        let coordinator = AVPlayerVideoPlaybackCoordinator(audioSession: AudioSessionSpy())
+        let coordinator = AVPlayerVideoPlaybackCoordinator(audioSession: audioSession)
         let ready = expectation(description: "Local clip exposes a seekable range")
         var fulfilled = false
         coordinator.transportUpdateHandler = { state in
@@ -32,8 +50,71 @@ final class AVPlayerVideoPlaybackCoordinatorTests: XCTestCase {
         let prepared = try await coordinator.prepare(video: Anime.Video(url: url.absoluteString, quality: "test"))
         XCTAssertTrue(coordinator.activate(try XCTUnwrap(prepared), startTime: nil) { _, _ in })
         await fulfillment(of: [ready], timeout: 5)
-        coordinator.pause()
+        if pauseAfterReady {
+            coordinator.pause()
+        }
         return coordinator
+    }
+
+    func testPlaybackWaitsForAudioActivationCompletion() async throws {
+        let audioSession = AudioSessionSpy(completesImmediately: false)
+        let coordinator = try await localPlayer(audioSession: audioSession, pauseAfterReady: false)
+        defer { coordinator.shutdown() }
+        let player = try XCTUnwrap((coordinator.surface as? AVPlayerVideoPlaybackSurface)?.player)
+
+        XCTAssertEqual(player.rate, 0)
+
+        audioSession.completeNextActivation()
+
+        XCTAssertGreaterThan(player.rate, 0)
+    }
+
+    func testPauseBeforeAudioActivationCompletionStaysPausedUntilPlayedAgain() async throws {
+        let audioSession = AudioSessionSpy(completesImmediately: false)
+        let coordinator = try await localPlayer(audioSession: audioSession, pauseAfterReady: false)
+        defer { coordinator.shutdown() }
+        let player = try XCTUnwrap((coordinator.surface as? AVPlayerVideoPlaybackSurface)?.player)
+
+        coordinator.pause()
+        audioSession.completeNextActivation()
+        XCTAssertEqual(player.rate, 0)
+
+        coordinator.play()
+        XCTAssertEqual(player.rate, 0)
+        audioSession.completeNextActivation()
+
+        XCTAssertGreaterThan(player.rate, 0)
+    }
+
+    func testOldAudioActivationCannotStartPlayerAfterShutdownAndReopen() async throws {
+        let audioSession = AudioSessionSpy(completesImmediately: false)
+        let coordinator = try await localPlayer(audioSession: audioSession, pauseAfterReady: false)
+        let oldPlayer = try XCTUnwrap((coordinator.surface as? AVPlayerVideoPlaybackSurface)?.player)
+
+        coordinator.shutdown()
+
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "video-controls", withExtension: "mp4"))
+        let replacement = try await coordinator.prepare(video: Anime.Video(url: url.absoluteString, quality: "replacement"))
+        let ready = expectation(description: "Reopened clip exposes a seekable range")
+        var fulfilled = false
+        coordinator.transportUpdateHandler = { state in
+            if state.seekableRange != nil, !fulfilled {
+                fulfilled = true
+                ready.fulfill()
+            }
+        }
+        XCTAssertTrue(coordinator.activate(try XCTUnwrap(replacement), startTime: nil) { _, _ in })
+        await fulfillment(of: [ready], timeout: 5)
+        let newPlayer = try XCTUnwrap((coordinator.surface as? AVPlayerVideoPlaybackSurface)?.player)
+        XCTAssertFalse(oldPlayer === newPlayer)
+        XCTAssertEqual(newPlayer.rate, 0)
+
+        audioSession.completeNextActivation()
+        XCTAssertEqual(newPlayer.rate, 0)
+
+        audioSession.completeNextActivation()
+        XCTAssertGreaterThan(newPlayer.rate, 0)
+        coordinator.shutdown()
     }
 
     func testTemporaryBoostRestoresRateAndCannotStartPausedPlayback() async throws {

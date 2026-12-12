@@ -6,7 +6,10 @@ import ito_runner
 @MainActor
 final class VideoThumbnailCancellationTests: XCTestCase {
     private final class AudioSessionSpy: VideoAudioSessionManaging {
-        func activateForPlayback() {}
+        func activateForPlayback(completion: @escaping @MainActor @Sendable () -> Void) {
+            completion()
+        }
+
         func deactivateAfterPlayback() {}
     }
 
