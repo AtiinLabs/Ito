@@ -6,6 +6,25 @@ import Testing
 
 @MainActor
 struct AppSettingsStoreTests {
+    @Test func captionAppearancePersistsThroughTheCanonicalStoreWithoutChangingReaderFont() async throws {
+        let database = try TestDatabase()
+        defer { database.cleanup() }
+        let store = AppSettingsStore(dbPool: database.dbPool, networkPolicy: NetworkPolicyCenter())
+        try await store.reload()
+        var appearance = VideoSubtitleAppearance()
+        appearance.usesSystemDefaults = false
+        appearance.fontFamily = .rounded
+        appearance.fontSize = 32
+        try await store.set(appearance.rawValue, for: AppPreferenceCatalog.videoSubtitleAppearance)
+        let restored = AppSettingsStore(dbPool: database.dbPool, networkPolicy: NetworkPolicyCenter())
+        try await restored.reload()
+        #expect(VideoSubtitleAppearance(rawValue: restored.videoSubtitleAppearance) == appearance)
+        #expect(restored.novelFontSize == store.novelFontSize)
+        #expect(AppPreferenceCatalogEntry.isCompleteBackupKeySet(
+            Set(AppPreferenceCatalogEntry.allCases.filter { $0 != .videoSubtitleAppearance }.map(\.rawValue))
+        ))
+    }
+
     @Test func materializesAllDocumentedDefaultsWithTypedState() async throws {
         let database = try TestDatabase()
         defer { database.cleanup() }

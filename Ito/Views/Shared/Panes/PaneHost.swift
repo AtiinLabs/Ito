@@ -26,8 +26,8 @@ final class PaneHostState: ObservableObject {
     /// `nil` until the first layout pass; the host renders `.stack` until then.
     @Published private(set) var arrangement: PaneArrangement?
 
-    /// Whether the user hid the list column while the split arrangement shows it. Leaving split clears it.
-    @Published private(set) var isListHidden = false
+    /// Whether the user requested one column while the window has room for two.
+    @Published private(set) var isSecondaryHidden = false
 
     let lifecycle = PaneLifecycleRegistry()
     private(set) var holdTokens: Set<UUID> = []
@@ -36,8 +36,24 @@ final class PaneHostState: ObservableObject {
     private(set) var currentRoot: RetainedPaneRoot?
 
     private var widthClass: WidthClass = .compact
+    private let toggleMode: PaneSplitToggleMode
     private var hasDetail = false
     private var willCollapse: () -> Void = {}
+
+    init(toggleMode: PaneSplitToggleMode = .toggleList) {
+        self.toggleMode = toggleMode
+    }
+
+    var canToggle: Bool {
+        arrangement == .split || (toggleMode == .toggleDetail && arrangement == .stack && isSecondaryHidden)
+    }
+
+    var displayedArrangement: PaneArrangement {
+        if toggleMode == .toggleList, arrangement == .split, isSecondaryHidden {
+            return .detailOnly
+        }
+        return arrangement ?? .stack
+    }
 
     var holdSink: PaneHoldSink {
         PaneHoldSink { [weak self] token, active in
@@ -62,6 +78,9 @@ final class PaneHostState: ObservableObject {
         self.widthClass = widthClass
         self.hasDetail = hasDetail
         self.willCollapse = willCollapse
+        if toggleMode == .toggleDetail, widthClass != .wide, isSecondaryHidden {
+            isSecondaryHidden = false
+        }
         recompute()
     }
 
@@ -87,17 +106,19 @@ final class PaneHostState: ObservableObject {
         recompute()
     }
 
-    /// Hides or shows the list column. Only the split arrangement has a list to hide, so this does nothing otherwise.
-    func setListHidden(_ hidden: Bool) {
-        guard arrangement == .split else { return }
-        isListHidden = hidden
+    /// Browse and Settings expand details; Library switches to the same stack used on a narrow window.
+    func setSecondaryHidden(_ hidden: Bool) {
+        guard canToggle, hidden != isSecondaryHidden else { return }
+        isSecondaryHidden = hidden
+        recompute()
     }
 
-    /// Called before `update` when the selection changes, so the outgoing root's
-    /// pending disappear is settled and coverage from the old selection is cleared.
-    func selectionDidChange() {
+    /// Settle the outgoing root's pending disappear and discard its coverage.
+    func selectionDidChange(hasDetail: Bool) {
         lifecycle.flushPending()
         isRootCovered = false
+        self.hasDetail = hasDetail
+        recompute()
     }
 
     /// Returns the retained root for `key`, building it once per selection. A `nil` key
@@ -120,9 +141,10 @@ final class PaneHostState: ObservableObject {
     private func recompute() {
         let previous = arrangement
         let base = previous ?? .stack
+        let layoutWidthClass = toggleMode == .toggleDetail && isSecondaryHidden ? .regular : widthClass
         let next = PaneArrangement.next(
             from: base,
-            widthClass: widthClass,
+            widthClass: layoutWidthClass,
             hasDetail: hasDetail,
             isDetailHeld: holdState.isDetailHeld
         )
@@ -137,8 +159,8 @@ final class PaneHostState: ObservableObject {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             arrangement = next
-            if next != .split {
-                isListHidden = false
+            if toggleMode == .toggleList, next != .split {
+                isSecondaryHidden = false
             }
         }
     }
@@ -179,7 +201,7 @@ private struct PaneDetailRootView: View {
 /// widths. The list is always the leading column; `navigator` owns the detail selection.
 struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
     @ObservedObject private var navigator: PaneNavigator<Selection>
-    @StateObject private var state = PaneHostState()
+    @StateObject private var state: PaneHostState
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -187,6 +209,7 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
     private let placeholder: PanePlaceholder
     private let willCollapse: () -> Void
     private let listWidthRule: PaneListWidthRule
+    private let splitToggleMode: PaneSplitToggleMode
     private let list: () -> ListRoot
     private let detail: (Selection) -> Detail
 
@@ -194,14 +217,17 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
         navigator: PaneNavigator<Selection>,
         placeholder: PanePlaceholder,
         listWidthRule: PaneListWidthRule,
+        splitToggleMode: PaneSplitToggleMode = .toggleList,
         willCollapse: @escaping () -> Void = {},
         @ViewBuilder list: @escaping () -> ListRoot,
         detail: @escaping (Selection) -> Detail
     ) {
         _navigator = ObservedObject(wrappedValue: navigator)
+        _state = StateObject(wrappedValue: PaneHostState(toggleMode: splitToggleMode))
         self.placeholder = placeholder
         self.willCollapse = willCollapse
         self.listWidthRule = listWidthRule
+        self.splitToggleMode = splitToggleMode
         self.list = list
         self.detail = detail
     }
@@ -210,7 +236,6 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
         GeometryReader { proxy in
             layout(proxy)
         }
-        .ignoresSafeArea(.container, edges: .horizontal)
         .onDisappear {
             state.hostVisibilityDidChange(false)
         }
@@ -218,24 +243,19 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
 
     @ViewBuilder
     private func layout(_ proxy: GeometryProxy) -> some View {
-        let insets = proxy.safeAreaInsets
         let arrangement = state.arrangement ?? .stack
-        let presented = PaneArrangement.displayed(arrangement, isListHidden: state.isListHidden)
+        let presented = state.displayedArrangement
         let frames = PaneMetrics.frames(
             for: presented,
-            containerWidth: proxy.size.width,
-            leadingInset: insets.leading,
-            trailingInset: insets.trailing,
+            availableWidth: proxy.size.width,
             listWidthRule: listWidthRule
         )
         let widthClass = WidthClass.make(
-            size: CGSize(
-                width: max(proxy.size.width - insets.leading - insets.trailing, 0),
-                height: proxy.size.height
-            ),
+            size: proxy.size,
             verticallyRegular: verticalSizeClass == .regular,
             dynamicTypeSize: dynamicTypeSize
         )
+        let placesToggleInSideRail = splitToggleMode == .toggleDetail && usesSideRail
         let selectionKey: AnyHashable? = navigator.selection.map { AnyHashable($0) }
         let root = retainedRoot()
         let stackLink = PaneStackLink(
@@ -258,7 +278,13 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
 
         ZStack(alignment: .topLeading) {
             NavigationView {
-                list()
+                GeometryReader { column in
+                    // Reclaim only the interval between the list's viewport and the divider.
+                    // The enclosing host already reserves the system rail at its outside edge.
+                    let innerInset = presented == .split ? max(frames.listWidth - column.size.width, 0) : 0
+                    withPaneToggle(list(), enabled: state.canToggle && splitToggleMode == .toggleDetail && !placesToggleInSideRail)
+                        .padding(.trailing, -innerInset)
+                }
             }
             .navigationViewStyle(.stack)
             .frame(width: frames.listWidth)
@@ -266,7 +292,7 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
             .accessibilityHidden(presented == .detailOnly)
             .allowsHitTesting(presented != .detailOnly)
             .environment(\.paneArrangement, arrangement)
-            .environment(\.paneShowsSelection, arrangement == .split)
+            .environment(\.paneShowsSelection, presented == .split)
             .environment(\.paneLifecycleRegistry, state.lifecycle)
             .environment(\.paneHoldSink, state.holdSink)
             .environment(\.paneStackLink, stackLink)
@@ -281,7 +307,7 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
 
             if arrangement != .stack {
                 NavigationView {
-                    withListToggle(
+                    withPaneToggle(
                         Group {
                             if let root {
                                 PaneDetailRootView(root: root, state: state)
@@ -289,7 +315,7 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
                                 placeholder
                             }
                         },
-                        arrangement: arrangement
+                        enabled: arrangement == .split && splitToggleMode == .toggleList
                     )
                 }
                 .navigationViewStyle(.stack)
@@ -303,6 +329,17 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
                 .environment(\.paneHoldSink, state.holdSink)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if state.canToggle && placesToggleInSideRail {
+                // Keep one control above the tab rail, independent of either pane's toolbar.
+                // A pushed series uses the first rail slot for the system Back button.
+                sideRailToggle
+                    .padding(.top, arrangement == .stack && navigator.selection != nil ? 184 : 124)
+                    .padding(.trailing, 24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .ignoresSafeArea(.container, edges: .trailing)
+            }
+        }
         .onAppear {
             state.hostVisibilityDidChange(true)
             state.update(widthClass: widthClass, hasDetail: navigator.selection != nil, willCollapse: willCollapse)
@@ -310,9 +347,8 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
         .onChange(of: widthClass) { newValue in
             state.update(widthClass: newValue, hasDetail: navigator.selection != nil, willCollapse: willCollapse)
         }
-        .onChange(of: navigator.selection) { _ in
-            state.selectionDidChange()
-            state.update(widthClass: widthClass, hasDetail: navigator.selection != nil, willCollapse: willCollapse)
+        .onChange(of: navigator.selection) { selection in
+            state.selectionDidChange(hasDetail: selection != nil)
         }
     }
 
@@ -323,34 +359,79 @@ struct PaneHost<Selection: Hashable, ListRoot: View, Detail: View>: View {
         return state.root(for: AnyHashable(selection)) { AnyView(detail(selection)) }
     }
 
-    /// Adds the list toggle to the detail's navigation bar only while the list column exists. `if` in a toolbar
-    /// builder needs iOS 16, so the conditional lives in a view builder and the toolbar takes one item.
+    private var usesSideRail: Bool {
+        if #available(iOS 27.0, *) {
+            return UIDevice.current.userInterfaceIdiom == .phone
+        }
+        return false
+    }
+
     @ViewBuilder
-    private func withListToggle<Content: View>(_ content: Content, arrangement: PaneArrangement) -> some View {
-        if arrangement == .split {
-            content.toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        withAnimation(reduceMotion ? nil : Animation.default) {
-                            state.setListHidden(!state.isListHidden)
-                        }
-                    } label: {
-                        Image(systemName: "sidebar.leading")
-                    }
-                    .accessibilityLabel(listToggleTitle)
-                    .help(listToggleTitle)
-                    .keyboardShortcut("s", modifiers: [.command, .control])
-                }
-            }
-        } else {
-            content
+    private var sideRailToggle: some View {
+        if #available(iOS 26.0, *) {
+            toggleButton(inSideRail: true)
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
         }
     }
 
+    private func withPaneToggle<Content: View>(_ content: Content, enabled: Bool) -> some View {
+        content.toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if enabled {
+                    toggleButton()
+                }
+            }
+        }
+    }
+
+    private func toggleButton(inSideRail: Bool = false) -> some View {
+        Button {
+            withAnimation(reduceMotion ? nil : Animation.default) {
+                let hidden = !state.isSecondaryHidden
+                if hidden, splitToggleMode == .toggleDetail, navigator.selection != nil {
+                    navigator.clearSelection()
+                    state.selectionDidChange(hasDetail: false)
+                }
+                state.setSecondaryHidden(hidden)
+            }
+        } label: {
+            let symbol = Image(systemName: paneToggleSymbol)
+            if inSideRail {
+                symbol
+                    .font(.system(size: 20))
+                    .frame(width: 48, height: 48)
+                    .contentShape(Circle())
+            } else {
+                symbol
+            }
+        }
+        .accessibilityLabel(paneToggleTitle)
+        .help(paneToggleTitle)
+        .keyboardShortcut("s", modifiers: [.command, .control])
+    }
+
+    private var paneToggleSymbol: String {
+        switch splitToggleMode {
+        case .toggleList: "sidebar.leading"
+        case .toggleDetail: state.isSecondaryHidden ? "sidebar.trailing" : "arrow.up.left.and.arrow.down.right"
+        }
+    }
+
+    private var paneToggleTitle: Text {
+        splitToggleMode == .toggleList ? listToggleTitle : detailToggleTitle
+    }
+
     private var listToggleTitle: Text {
-        state.isListHidden
+        state.isSecondaryHidden
             ? Text("Show List", comment: "Toolbar button that reveals the list column beside the detail.")
             : Text("Hide List", comment: "Toolbar button that hides the list column so the detail fills the width.")
+    }
+
+    private var detailToggleTitle: Text {
+        state.isSecondaryHidden
+            ? Text("Show Details", comment: "Toolbar button that reveals the detail column beside the list.")
+            : Text("Hide Details", comment: "Toolbar button that hides the detail column so the list fills the width.")
     }
 }
 
@@ -428,6 +509,7 @@ struct PanePlaceholder: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("paneEmptyDetail")
     }
 }
 

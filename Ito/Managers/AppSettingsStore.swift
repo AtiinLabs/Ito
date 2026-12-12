@@ -77,6 +77,7 @@ public final class AppSettingsStore: ObservableObject {
     @Published public private(set) var automaticDownloadQuotaGiB = AppPreferenceCatalog.automaticDownloadQuotaGiB.defaultValue
     @Published public private(set) var subscriptionAttentionNotifications = AppPreferenceCatalog.subscriptionAttentionNotifications.defaultValue
     @Published public private(set) var loadIssues: [AppSettingsLoadIssue] = []
+    @Published public private(set) var videoSubtitleAppearance = AppPreferenceCatalog.videoSubtitleAppearance.defaultValue
 
     private let persistence: any AppSettingsPersistence
     /// The live network policy this store feeds. It is told the configured values only after they are stored.
@@ -238,6 +239,7 @@ public final class AppSettingsStore: ObservableObject {
         automaticDownloadQueueLimit = snapshot.automaticDownloadQueueLimit
         automaticDownloadQuotaGiB = snapshot.automaticDownloadQuotaGiB
         subscriptionAttentionNotifications = snapshot.subscriptionAttentionNotifications
+        videoSubtitleAppearance = snapshot.videoSubtitleAppearance
         loadIssues = issues
         // The configuration is published only here, after persistence acknowledged it, so the live policy
         // revision never runs ahead of what is stored.
@@ -309,6 +311,7 @@ private struct AppSettingsSnapshot: Sendable {
     let automaticDownloadQueueLimit: Int
     let automaticDownloadQuotaGiB: Int
     let subscriptionAttentionNotifications: Bool
+    let videoSubtitleAppearance: String
 
     var networkConfiguration: NetworkPolicyConfiguration {
         NetworkPolicyConfiguration(
@@ -367,7 +370,8 @@ private struct AppSettingsSnapshot: Sendable {
                 adjacentChapterPrefetchCount: value(AppPreferenceCatalog.adjacentChapterPrefetchCount),
                 automaticDownloadQueueLimit: value(AppPreferenceCatalog.automaticDownloadQueueLimit),
                 automaticDownloadQuotaGiB: value(AppPreferenceCatalog.automaticDownloadQuotaGiB),
-                subscriptionAttentionNotifications: value(AppPreferenceCatalog.subscriptionAttentionNotifications)
+                subscriptionAttentionNotifications: value(AppPreferenceCatalog.subscriptionAttentionNotifications),
+                videoSubtitleAppearance: value(AppPreferenceCatalog.videoSubtitleAppearance)
             ),
             repairs,
             issues

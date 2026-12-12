@@ -7,8 +7,17 @@ import ito_runner
 
 struct UITestLaunchConfiguration {
     nonisolated static let resetStorageArgument = "--ui-test-reset-storage"
-    nonisolated static let repositoryDeepLinkArgument = "--ui-test-repository-deep-link"
+    nonisolated static let videoPlayerArgument = "--ui-test-video-player"
+    nonisolated static let videoFixtureEnvironmentKey = "ITO_UI_TEST_VIDEO_BASE64"
+    nonisolated static let videoSecondEpisodeResultEnvironmentKey = "ITO_UI_TEST_VIDEO_SECOND_EPISODE_RESULT"
+    nonisolated static let videoFixtureFileName = "video-controls.mp4"
+    nonisolated static let videoFixturePluginID = "ui-test-video"
+    nonisolated static let videoFixtureAnimeKey = "ui-test-video-anime"
+    nonisolated static let videoFixtureEpisodeKey = "ui-test-video-episode"
+    nonisolated static let videoFixtureTitle = "Video Controls Fixture"
+    nonisolated static let videoFixtureQuality = "Local H.264 fixture"
     nonisolated static let backupWipeArgument = "--ui-test-backup-wipe"
+    nonisolated static let repositoryDeepLinkArgument = "--ui-test-repository-deep-link"
     /// Seeds a second series with a rule whose new chapter waits for a decision, so a UI test can open its review.
     nonisolated static let automaticDownloadsArgument = "--ui-test-automatic-downloads"
     nonisolated static let repositoryURLString = "https://repository.ui-test.invalid/fixture"
@@ -32,6 +41,7 @@ struct UITestLaunchConfiguration {
     let repositoryDeepLinkEnabled: Bool
     let backupWipeEnabled: Bool
     let automaticDownloadsEnabled: Bool
+    var videoPlayerEnabled = false
 
     static var current: Self {
         let arguments = ProcessInfo.processInfo.arguments
@@ -39,12 +49,15 @@ struct UITestLaunchConfiguration {
             resetsStorage: arguments.contains(resetStorageArgument),
             repositoryDeepLinkEnabled: arguments.contains(repositoryDeepLinkArgument),
             backupWipeEnabled: arguments.contains(backupWipeArgument),
-            automaticDownloadsEnabled: arguments.contains(automaticDownloadsArgument)
+            automaticDownloadsEnabled: arguments.contains(automaticDownloadsArgument),
+            videoPlayerEnabled: arguments.contains(resetStorageArgument)
+                && arguments.contains(videoPlayerArgument)
         )
     }
 
     var isEnabled: Bool {
         resetsStorage || repositoryDeepLinkEnabled || backupWipeEnabled || automaticDownloadsEnabled
+            || videoPlayerEnabled
     }
 
     nonisolated static func fixtureRootURL(fileManager: FileManager = .default) throws -> URL {
@@ -225,6 +238,102 @@ final class UITestLaunchFixtureCoordinator: ObservableObject {
         } catch {
             backupFixtureState = .failed
         }
+    }
+}
+
+@MainActor
+enum VideoPlayerUITestFixture {
+    static func prepare() throws -> URL {
+        guard UITestLaunchConfiguration.current.videoPlayerEnabled,
+              let encodedClip = ProcessInfo.processInfo.environment[
+                UITestLaunchConfiguration.videoFixtureEnvironmentKey
+              ],
+              let clip = Data(base64Encoded: encodedClip) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+
+        let rootURL = try UITestLaunchConfiguration.fixtureRootURL()
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        let clipURL = rootURL.appendingPathComponent(
+            UITestLaunchConfiguration.videoFixtureFileName,
+            isDirectory: false
+        )
+        try clip.write(to: clipURL, options: .atomic)
+        return clipURL
+    }
+
+    static func playerView(url: URL) -> VideoPlayerView {
+        let episode = Anime.Episode(
+            key: UITestLaunchConfiguration.videoFixtureEpisodeKey,
+            title: UITestLaunchConfiguration.videoFixtureTitle,
+            episode: 1
+        )
+        let nextEpisode = Anime.Episode(key: "ui-test-episode-2", title: "Episode 2", episode: 2)
+        let anime = Anime(
+            key: UITestLaunchConfiguration.videoFixtureAnimeKey,
+            title: UITestLaunchConfiguration.videoFixtureTitle,
+            episodes: [episode, nextEpisode]
+        )
+        var dependencies = PreparedVideoPlayerDependencies.unavailable(
+            makePlaybackCoordinator: { AVPlayerVideoPlaybackCoordinator() }
+        )
+        let preferences = LocalVideoSubtitlePreferences()
+        dependencies.subtitleAppearanceUpdates = preferences.$rawValue.eraseToAnyPublisher()
+        dependencies.saveSubtitleAppearance = { preferences.rawValue = $0 }
+        let viewModel = VideoPlayerViewModel(
+            streamLoader: LocalVideoStreamLoader(
+                url: url,
+                secondEpisodeResult: ProcessInfo.processInfo.environment[
+                    UITestLaunchConfiguration.videoSecondEpisodeResultEnvironmentKey
+                ]
+            ),
+            pluginID: UITestLaunchConfiguration.videoFixturePluginID,
+            anime: anime,
+            episode: episode,
+            dependencies: dependencies,
+            aniSkip: LocalAniSkipLoader(),
+            malID: 1
+        )
+        return VideoPlayerView(viewModel: viewModel)
+    }
+}
+
+@MainActor
+private final class LocalVideoSubtitlePreferences {
+    @Published var rawValue = ""
+}
+
+@MainActor
+private final class LocalVideoStreamLoader: VideoStreamLoading {
+    private let url: URL
+    private let secondEpisodeResult: String?
+
+    init(url: URL, secondEpisodeResult: String?) {
+        self.url = url
+        self.secondEpisodeResult = secondEpisodeResult
+    }
+
+    func videos(
+        for anime: Anime,
+        episode: Anime.Episode,
+        operation: PluginNetworkOperation
+    ) async throws -> [Anime.Video] {
+        _ = anime
+        if episode.key == "ui-test-episode-2" {
+            if secondEpisodeResult == "empty" { return [] }
+            if secondEpisodeResult == "error" { throw CocoaError(.fileReadUnknown) }
+        }
+        _ = operation
+        return [Anime.Video(url: url.absoluteString, quality: UITestLaunchConfiguration.videoFixtureQuality)]
+    }
+}
+
+private nonisolated struct LocalAniSkipLoader: AniSkipLoading {
+    func segments(for episode: AniSkipEpisode, duration: Double) async throws -> [AniSkipSegment] {
+        [
+            AniSkipSegment(kind: .intro, start: 0, end: 4),
+            AniSkipSegment(kind: .outro, start: 10, end: 12)
+        ]
     }
 }
 #endif

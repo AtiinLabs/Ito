@@ -11,13 +11,6 @@ final class PaneArrangementTests: XCTestCase {
         XCTAssertEqual(PaneArrangement.preferred(for: .wide), .split)
     }
 
-    func testDisplayedArrangementHidesListOnlyWhileSplit() {
-        XCTAssertEqual(PaneArrangement.displayed(.split, isListHidden: true), .detailOnly)
-        XCTAssertEqual(PaneArrangement.displayed(.split, isListHidden: false), .split)
-        XCTAssertEqual(PaneArrangement.displayed(.stack, isListHidden: true), .stack)
-        XCTAssertEqual(PaneArrangement.displayed(.detailOnly, isListHidden: true), .detailOnly)
-    }
-
     func testWithoutDetailEveryArrangementMovesToPreferred() {
         for widthClass in [WidthClass.compact, .regular, .wide] {
             for current in allArrangements {
@@ -90,7 +83,10 @@ final class PaneArrangementTests: XCTestCase {
     }
 
     func testReparentMatrixMarksOnlyStackSplitTransitions() {
-        let reparenting: Set<String> = ["stack->split", "stack->detailOnly", "split->stack", "detailOnly->stack"]
+        let reparenting: Set<String> = [
+            "stack->split", "stack->detailOnly", "stack->listOnly",
+            "split->stack", "detailOnly->stack", "listOnly->stack"
+        ]
         for previous in allArrangements {
             for next in allArrangements {
                 let key = "\(previous)->\(next)"
@@ -110,102 +106,61 @@ final class PaneArrangementTests: XCTestCase {
         XCTAssertFalse(PaneHoldState(modalHoldCount: 0, isRootCovered: false, isHostVisible: true).isDetailHeld)
     }
 
-    func testDuoSplitFramesMatchDesignNumbers() {
-        let frames = PaneMetrics.frames(
-            for: .split,
-            containerWidth: 951,
-            leadingInset: 0,
-            trailingInset: 71,
-            listWidthRule: .settings
-        )
+    func testDuoSplitAllocatesOnlyTheUsableWidth() {
+        let frames = PaneMetrics.frames(for: .split, availableWidth: 880, listWidthRule: .settings)
 
         XCTAssertEqual(frames.listWidth, 352)
-        XCTAssertEqual(frames.listContentWidth, 352)
-        XCTAssertEqual(frames.detailLeading, 353)
-        XCTAssertEqual(frames.detailWidth, 598)
-        XCTAssertEqual(frames.detailContentWidth, 527)
+        XCTAssertEqual(frames.detailLeading, frames.listWidth + PaneMetrics.dividerWidth)
+        XCTAssertEqual(frames.detailLeading + frames.detailWidth, 880)
     }
 
     func testDuoSplitColumnsAreCompactWidthClass() {
-        let frames = PaneMetrics.frames(
-            for: .split,
-            containerWidth: 951,
-            leadingInset: 0,
-            trailingInset: 71,
-            listWidthRule: .settings
-        )
-
+        let frames = PaneMetrics.frames(for: .split, availableWidth: 880, listWidthRule: .settings)
         XCTAssertEqual(
-            WidthClass.make(size: CGSize(width: frames.listContentWidth, height: 393), verticallyRegular: true),
+            WidthClass.make(size: CGSize(width: frames.listWidth, height: 393), verticallyRegular: true),
             .compact
         )
         XCTAssertEqual(
-            WidthClass.make(size: CGSize(width: frames.detailContentWidth, height: 393), verticallyRegular: true),
+            WidthClass.make(size: CGSize(width: frames.detailWidth, height: 393), verticallyRegular: true),
             .compact
         )
     }
 
-    func testStackListSpansContainerWidth() {
-        let frames = PaneMetrics.frames(
-            for: .stack,
-            containerWidth: 951,
-            leadingInset: 0,
-            trailingInset: 71,
-            listWidthRule: .settings
-        )
-
-        XCTAssertEqual(frames.listWidth, 951)
-        XCTAssertEqual(frames.listContentWidth, 880)
+    func testStackListSpansAvailableWidth() {
+        let frames = PaneMetrics.frames(for: .stack, availableWidth: 880, listWidthRule: .settings)
+        XCTAssertEqual(frames.listWidth, 880)
         XCTAssertEqual(frames.detailWidth, 0)
     }
 
-    func testDetailOnlyDetailFillsContainer() {
-        let frames = PaneMetrics.frames(
-            for: .detailOnly,
-            containerWidth: 951,
-            leadingInset: 0,
-            trailingInset: 71,
-            listWidthRule: .settings
-        )
-
-        XCTAssertEqual(frames.detailWidth, 951)
+    func testDetailOnlyDetailFillsAvailableWidth() {
+        let frames = PaneMetrics.frames(for: .detailOnly, availableWidth: 880, listWidthRule: .settings)
+        XCTAssertEqual(frames.detailWidth, 880)
         XCTAssertEqual(frames.detailLeading, 0)
-        XCTAssertEqual(frames.detailContentWidth, 880)
     }
 
     func testSettingsListColumnClampsToMinimumAndMaximum() {
-        let narrow = PaneMetrics.frames(for: .split, containerWidth: 700, leadingInset: 0, trailingInset: 71, listWidthRule: .settings)
-        let wide = PaneMetrics.frames(for: .split, containerWidth: 1366, leadingInset: 0, trailingInset: 71, listWidthRule: .settings)
-
-        XCTAssertEqual(narrow.listContentWidth, 340)
-        XCTAssertEqual(wide.listContentWidth, 420)
+        let narrow = PaneMetrics.frames(for: .split, availableWidth: 629, listWidthRule: .settings)
+        let wide = PaneMetrics.frames(for: .split, availableWidth: 1295, listWidthRule: .settings)
+        XCTAssertEqual(narrow.listWidth, 340)
+        XCTAssertEqual(wide.listWidth, 420)
     }
 
     func testBrowseListColumnClampsToItsOwnBand() {
-        let narrow = PaneMetrics.frames(for: .split, containerWidth: 951, leadingInset: 0, trailingInset: 71, listWidthRule: .browse)
-        let wide = PaneMetrics.frames(for: .split, containerWidth: 1366, leadingInset: 0, trailingInset: 71, listWidthRule: .browse)
-
-        XCTAssertEqual(narrow.listContentWidth, 400)
-        XCTAssertGreaterThanOrEqual(narrow.detailContentWidth, 450)
-        XCTAssertEqual(wide.listContentWidth, 460)
+        let narrow = PaneMetrics.frames(for: .split, availableWidth: 880, listWidthRule: .browse)
+        let wide = PaneMetrics.frames(for: .split, availableWidth: 1295, listWidthRule: .browse)
+        XCTAssertEqual(narrow.listWidth, 400)
+        XCTAssertGreaterThanOrEqual(narrow.detailWidth, 450)
+        XCTAssertEqual(wide.listWidth, 460)
     }
 
     func testLibraryDuoSplitKeepsThreeGridColumnsAndDetailRoom() {
-        let frames = PaneMetrics.frames(
-            for: .split,
-            containerWidth: 951,
-            leadingInset: 0,
-            trailingInset: 71,
-            listWidthRule: .library
-        )
-
-        XCTAssertEqual(frames.listContentWidth, 440)
+        let frames = PaneMetrics.frames(for: .split, availableWidth: 880, listWidthRule: .library)
+        XCTAssertEqual(frames.listWidth, 440)
         XCTAssertEqual(frames.detailLeading, 441)
-        XCTAssertEqual(frames.detailContentWidth, 439)
-        XCTAssertGreaterThanOrEqual(frames.detailContentWidth, 420)
+        XCTAssertEqual(frames.detailWidth, 439)
 
-        let listClass = WidthClass.make(size: CGSize(width: frames.listContentWidth, height: 393), verticallyRegular: true)
-        XCTAssertEqual(listClass.spacing.gridColumns(forWidth: frames.listContentWidth).count, 3)
+        let listClass = WidthClass.make(size: CGSize(width: frames.listWidth, height: 393), verticallyRegular: true)
+        XCTAssertEqual(listClass.spacing.gridColumns(forWidth: frames.listWidth).count, 3)
     }
 
     func testLibraryListFloorKeepsThreeGridColumnsAtNarrowWidths() {
@@ -222,31 +177,9 @@ final class PaneArrangementTests: XCTestCase {
     }
 
     func testLibraryListUsesHalfOfWideContainer() {
-        let frames = PaneMetrics.frames(
-            for: .split,
-            containerWidth: 1366,
-            leadingInset: 0,
-            trailingInset: 71,
-            listWidthRule: .library
-        )
-
-        XCTAssertEqual(frames.listContentWidth, 647.5)
-        XCTAssertGreaterThanOrEqual(frames.detailContentWidth, 420)
-    }
-
-    func testLeadingInsetShiftsSplitBoundary() {
-        let frames = PaneMetrics.frames(
-            for: .split,
-            containerWidth: 951,
-            leadingInset: 59,
-            trailingInset: 71,
-            listWidthRule: .settings
-        )
-
-        XCTAssertEqual(frames.listWidth, 59 + frames.listContentWidth)
-        XCTAssertEqual(frames.detailLeading, frames.listWidth + PaneMetrics.dividerWidth)
-        XCTAssertEqual(frames.detailLeading, 400)
-        XCTAssertEqual(frames.detailWidth, 951 - 400)
+        let frames = PaneMetrics.frames(for: .split, availableWidth: 1295, listWidthRule: .library)
+        XCTAssertEqual(frames.listWidth, 647.5)
+        XCTAssertGreaterThanOrEqual(frames.detailWidth, 420)
     }
 
     func testStackLinkRuleClearsOnlyWhenPoppingStackDetail() {

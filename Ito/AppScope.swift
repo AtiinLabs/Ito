@@ -218,6 +218,7 @@ struct PreparedApplicationDependencies {
                 readProgressManager: readProgressManager,
                 historyManager: historyManager,
                 trackerManager: trackerManager,
+                settingsStore: settingsStore,
                 discordRPCManager: discordRPCManager,
                 pluginManager: pluginManager,
                 presentationLogger: presentationLogger

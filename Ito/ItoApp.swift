@@ -202,9 +202,10 @@ private struct DurableApplicationView: View {
     let appScope: AppScope
     private let trackerCredentialLifecycle: TrackerCredentialLifecycle
     @Environment(\.scenePhase) private var scenePhase
-    #if DEBUG
+#if DEBUG
+    @State private var videoUITestURL: URL?
     @State private var didPrepareUITestFixtures = false
-    #endif
+#endif
 
     init(
         settingsStore: AppSettingsStore,
@@ -220,15 +221,38 @@ private struct DurableApplicationView: View {
         trackerCredentialLifecycle = TrackerCredentialLifecycle(manager: trackerManager)
     }
 
-    var body: some View {
+    @ViewBuilder
+    private var applicationContent: some View {
+#if DEBUG
+        if UITestLaunchConfiguration.current.videoPlayerEnabled {
+            if let videoUITestURL {
+                VideoPlayerUITestFixture.playerView(url: videoUITestURL)
+            } else {
+                Color.black
+            }
+        } else {
+            MainTabView(appScope: appScope)
+        }
+#else
         MainTabView(appScope: appScope)
+#endif
+    }
+
+    var body: some View {
+        applicationContent
             .preferredColorScheme(settingsStore.appTheme.colorScheme)
             .onOpenURL { url in
                 appScope.router.handleRepositoryDeepLink(url)
             }
             .task {
+#if DEBUG
+                if UITestLaunchConfiguration.current.videoPlayerEnabled {
+                    videoUITestURL = try? VideoPlayerUITestFixture.prepare()
+                    return
+                }
+#endif
                 await trackerCredentialLifecycle.appDidLaunch()
-                #if DEBUG
+#if DEBUG
                 if !didPrepareUITestFixtures {
                     didPrepareUITestFixtures = true
                     await UITestLaunchFixtureCoordinator.shared.prepareIfNeeded(
@@ -237,7 +261,7 @@ private struct DurableApplicationView: View {
                         libraryManager: libraryManager
                     )
                 }
-                #endif
+#endif
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }

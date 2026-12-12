@@ -19,6 +19,7 @@
 		3D0A11E02FF2000000000004 /* mal in Frameworks */ = {isa = PBXBuildFile; productRef = 3D0A11E02FF2000000000005 /* mal */; };
 		3D0A11E02FF2000000000007 /* MangaBakaSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 3D0A11E02FF2000000000008 /* MangaBakaSDK */; };
 		3C0A71F02FF1000000000001 /* ItoAVIF in Frameworks */ = {isa = PBXBuildFile; productRef = 3C0A71F02FF1000000000002 /* ItoAVIF */; };
+		3D0A11E02FF200000000000A /* BangumiSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 3D0A11E02FF200000000000B /* BangumiSDK */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,6 +93,7 @@
 				3D0A11E02FF2000000000001 /* anilist in Frameworks */,
 				3D0A11E02FF2000000000004 /* mal in Frameworks */,
 				3D0A11E02FF2000000000007 /* MangaBakaSDK in Frameworks */,
+				3D0A11E02FF200000000000A /* BangumiSDK in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -175,6 +177,7 @@
 				3D0A11E02FF2000000000002 /* anilist */,
 				3D0A11E02FF2000000000005 /* mal */,
 				3D0A11E02FF2000000000008 /* MangaBakaSDK */,
+				3D0A11E02FF200000000000B /* BangumiSDK */,
 			);
 			productName = Ito;
 			productReference = 3A43D87F2F57E4BD008E061E /* Ito.app */;
@@ -268,6 +271,7 @@
 				3D0A11E02FF2000000000006 /* XCRemoteSwiftPackageReference "mal-sdk" */,
 				3D0A11E02FF2000000000009 /* XCRemoteSwiftPackageReference "mangabaka-sdk" */,
 				3C0A71F02FF1000000000003 /* XCLocalSwiftPackageReference "Packages/ItoAVIF" */,
+				3D0A11E02FF200000000000C /* XCRemoteSwiftPackageReference "bangumi-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3A43D8802F57E4BD008E061E /* Products */;
@@ -689,6 +693,14 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		3D0A11E02FF200000000000C /* XCRemoteSwiftPackageReference "bangumi-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/AtiinLabs/bangumi-sdk.git";
+			requirement = {
+				kind = revision;
+				revision = 2bb4365c59dcb0784ed4f5c377937b7a6d3aae64;
+			};
+		};
 		391483242FE4B140002F5EA7 /* XCRemoteSwiftPackageReference "GRDB" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/groue/GRDB.swift";
@@ -806,6 +818,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 3D0A11E02FF2000000000009 /* XCRemoteSwiftPackageReference "mangabaka-sdk" */;
 			productName = MangaBakaSDK;
+		};
+		3D0A11E02FF200000000000B /* BangumiSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3D0A11E02FF200000000000C /* XCRemoteSwiftPackageReference "bangumi-sdk" */;
+			productName = BangumiSDK;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

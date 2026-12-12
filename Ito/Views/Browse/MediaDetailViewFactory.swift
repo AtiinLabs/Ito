@@ -43,7 +43,7 @@ struct MediaDetailReaderViewFactory {
                 signIn: signIn
             )
             .id(id)
-        case .anime(_, let runner, let pluginID, let media, let episode):
+        case .anime(let id, let runner, let pluginID, let media, let episode):
             VideoPlayerView(
                 viewModel: makeVideoPlayerViewModel(
                     runner: runner,
@@ -52,6 +52,7 @@ struct MediaDetailReaderViewFactory {
                     episode: episode
                 )
             )
+            .id(id)
         case .text(let id, let content, let pluginID, let entry, let chapter):
             ReaderRouteView(
                 coordinator: makeRoute(content: content, pluginID: pluginID, entry: entry, chapter: chapter, format: .text),
@@ -175,12 +176,21 @@ struct MediaDetailReaderViewFactory {
         anime: Anime,
         episode: Anime.Episode
     ) -> VideoPlayerViewModel {
-        VideoPlayerViewModel(
+        let media = MediaIdentity(pluginId: pluginID, canonicalMediaId: anime.key, mediaKind: .anime)
+        let malID = videoPlayerDependencies.tracker.videoPlayerMyAnimeListID(for: media)
+        let contexts = networkContexts
+        let authority: @Sendable () -> NetworkRequestAuthority = {
+            .appOwned(contexts: contexts, purpose: .automaticLibraryUpdate)
+        }
+        return VideoPlayerViewModel(
             streamLoader: ItoRunnerVideoStreamLoader(runner: runner, pluginID: pluginID, contexts: networkContexts),
             pluginID: pluginID,
             anime: anime,
             episode: episode,
-            dependencies: videoPlayerDependencies
+            dependencies: videoPlayerDependencies,
+            aniSkip: AniSkipClient(authority: authority),
+            malID: malID,
+            resolveAniSkipMALID: malID == nil ? AniSkipMALResolver(authority: authority).resolve : nil
         )
     }
 }

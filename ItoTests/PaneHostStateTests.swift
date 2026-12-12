@@ -108,22 +108,40 @@ final class PaneHostStateTests: XCTestCase {
         XCTAssertEqual(recorder.arrangements.count, 1)
     }
 
-    func testListHidingIsOnlyAcceptedWhileSplitAndClearsWhenLeavingSplit() {
+    func testSecondaryHidingIsOnlyAcceptedWhileSplitAndClearsWhenLeavingSplit() {
         let state = PaneHostState()
         state.update(widthClass: .compact, hasDetail: true, willCollapse: {})
-        state.setListHidden(true)
-        XCTAssertFalse(state.isListHidden)
+        state.setSecondaryHidden(true)
+        XCTAssertFalse(state.isSecondaryHidden)
 
         state.update(widthClass: .wide, hasDetail: true, willCollapse: {})
-        state.setListHidden(true)
-        XCTAssertTrue(state.isListHidden)
+        state.setSecondaryHidden(true)
+        XCTAssertTrue(state.isSecondaryHidden)
 
         state.update(widthClass: .wide, hasDetail: true, willCollapse: {})
-        XCTAssertTrue(state.isListHidden)
+        XCTAssertTrue(state.isSecondaryHidden)
+        XCTAssertEqual(state.displayedArrangement, .detailOnly)
 
         state.update(widthClass: .compact, hasDetail: true, willCollapse: {})
-        XCTAssertFalse(state.isListHidden)
+        XCTAssertFalse(state.isSecondaryHidden)
         XCTAssertEqual(state.arrangement, .stack)
+    }
+
+    func testWideLibraryKeepsStackWhenOpeningAndClosingADetail() {
+        let state = PaneHostState(toggleMode: .toggleDetail)
+        state.update(widthClass: .wide, hasDetail: false, willCollapse: {})
+        state.setSecondaryHidden(true)
+
+        state.selectionDidChange(hasDetail: true)
+        XCTAssertEqual(state.displayedArrangement, .stack)
+        XCTAssertTrue(state.canToggle)
+
+        state.selectionDidChange(hasDetail: false)
+        XCTAssertEqual(state.displayedArrangement, .stack)
+        XCTAssertTrue(state.isSecondaryHidden)
+
+        state.setSecondaryHidden(false)
+        XCTAssertEqual(state.displayedArrangement, .split)
     }
 
     func testHiddenHostIgnoresRootCoverage() {

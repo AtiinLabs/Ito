@@ -34,6 +34,7 @@ struct TrackerSettingsView: View {
                 )
             }
         }
+        .accessibilityIdentifier("trackerSettingsList")
         .navigationTitle("Trackers")
         .navigationBarTitleDisplayMode(.inline)
         .paneHold(viewModel.signInSheetProvider != nil)
@@ -67,6 +68,9 @@ struct TrackerSettingsView: View {
                 systemImage: "exclamationmark.triangle.fill"
             )
             .foregroundColor(.orange)
+            if !provider.supportsOAuthAuthentication {
+                tokenSignInButton(provider)
+            }
         case .ready where provider.isAuthenticated:
             HStack {
                 Image(systemName: "person.crop.circle.fill")
@@ -94,27 +98,43 @@ struct TrackerSettingsView: View {
             }
             .disabled(viewModel.isAuthenticationOperationActive)
         case .ready:
+            if provider.supportsOAuthAuthentication {
+                Button {
+                    viewModel.authenticate(providerID: provider.identifier)
+                } label: {
+                    HStack {
+                        if viewModel.operatingProviderID == provider.identifier,
+                           viewModel.operationKind == .authentication {
+                            ProgressView()
+                                .padding(.trailing, 8)
+                        }
+                        Text("Sign In with \(provider.name)")
+                            .foregroundColor(.accentColor)
+                    }
+                }
+                .disabled(viewModel.isAuthenticationOperationActive)
+            }
+
+            tokenSignInButton(provider)
+        }
+    }
+
+    @ViewBuilder
+    private func tokenSignInButton(_ provider: TrackerProviderPresentation) -> some View {
+        if provider.tokenCreationURL != nil {
             Button {
-                viewModel.authenticate(providerID: provider.identifier)
+                viewModel.presentTokenSignIn(providerID: provider.identifier)
             } label: {
                 HStack {
                     if viewModel.operatingProviderID == provider.identifier,
                        viewModel.operationKind == .authentication {
-                        ProgressView()
-                            .padding(.trailing, 8)
+                        ProgressView().padding(.trailing, 8)
                     }
-                    Text("Sign In with \(provider.name)")
-                        .foregroundColor(.accentColor)
+                    Text("Use a Personal Access Token")
                 }
             }
+            .accessibilityIdentifier("trackerTokenSignIn-\(provider.identifier)")
             .disabled(viewModel.isAuthenticationOperationActive)
-
-            if provider.tokenCreationURL != nil {
-                Button("Use a Personal Access Token") {
-                    viewModel.presentTokenSignIn(providerID: provider.identifier)
-                }
-                .disabled(viewModel.isAuthenticationOperationActive)
-            }
         }
     }
 }

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import ito_runner
 @testable import Ito
@@ -217,6 +218,9 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
 
     private(set) var surface: (any VideoPlaybackSurface)?
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)?
+    var transportUpdateHandler: (@MainActor (VideoTransportState) -> Void)?
+    private(set) var seekPositions: [Double] = []
+    private var transportState = VideoTransportState.idle
     var responses: [String: [Response]] = [:]
     private(set) var requests: [Request] = []
     private(set) var activatedPreparationIDs: [String] = []
@@ -279,15 +283,48 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
         activatedStartTimes.append(startTime)
         playCount += 1
         resumeActivationWaiters()
+        emitTransport(VideoTransportState(status: .playing, wantsPlayback: true, position: startTime ?? 0, duration: nil, itemGeneration: UInt64(activatedPreparationIDs.count)))
         return true
     }
 
     func play() {
         playCount += 1
+        emitTransport(VideoTransportState(status: .playing, wantsPlayback: true, position: transportState.position, duration: transportState.duration, itemGeneration: transportState.itemGeneration))
     }
 
     func pause() {
         pauseCount += 1
+        emitTransport(VideoTransportState(status: .paused, wantsPlayback: false, position: transportState.position, duration: transportState.duration, itemGeneration: transportState.itemGeneration))
+    }
+
+    @discardableResult
+    func seek(to seconds: Double) -> Bool {
+        guard seconds.isFinite, seconds >= 0 else { return false }
+        seekPositions.append(seconds)
+        emitTransport(VideoTransportState(status: transportState.status, wantsPlayback: transportState.wantsPlayback, position: seconds, duration: transportState.duration, itemGeneration: transportState.itemGeneration))
+        return true
+    }
+
+    func seek(by offset: Double) -> Double? {
+        guard let range = transportState.seekableRange else { return nil }
+        let target = min(max(transportState.position + offset, range.lowerBound), range.upperBound)
+        return seek(to: target) ? target : nil
+    }
+
+    func setPlaybackBoost(_ active: Bool) -> Bool {
+        active && transportState.wantsPlayback
+    }
+
+    func requestThumbnail(at seconds: Double, completion: @escaping @MainActor (CGImage?) -> Void) {
+        completion(nil)
+    }
+
+    func cancelThumbnail() {}
+    func setThumbnailActive(_ active: Bool) {}
+
+    func emitTransport(_ state: VideoTransportState) {
+        transportState = state
+        transportUpdateHandler?(state)
     }
 
     func shutdown() {
@@ -416,6 +453,8 @@ final class VideoPlayerProgressFake: VideoPlayerProgressTracking {
     private(set) var savedTimeWrites: [Double] = []
     private var pending: [CheckedContinuation<Void, any Error>] = []
     private var pendingWaiters: [CheckedContinuation<Void, Never>] = []
+    private var requestWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    private var savedTimeWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
     init(events: VideoPlayerEventRecorder) {
         self.events = events
@@ -443,6 +482,9 @@ final class VideoPlayerProgressFake: VideoPlayerProgressTracking {
         requests.append(
             Request(context: context, episodeID: episodeID, episodeNumber: episodeNumber)
         )
+        let readyWaiters = requestWaiters.filter { requests.count >= $0.count }
+        requestWaiters.removeAll { requests.count >= $0.count }
+        readyWaiters.forEach { $0.continuation.resume() }
         let response = responses.isEmpty ? .success : responses.removeFirst()
         switch response {
         case .success:
@@ -464,6 +506,16 @@ final class VideoPlayerProgressFake: VideoPlayerProgressTracking {
         await withCheckedContinuation { pendingWaiters.append($0) }
     }
 
+    func waitUntilRequestCount(_ count: Int) async {
+        guard requests.count < count else { return }
+        await withCheckedContinuation { requestWaiters.append((count: count, continuation: $0)) }
+    }
+
+    func waitUntilSavedTimeWriteCount(_ count: Int) async {
+        guard savedTimeWrites.count < count else { return }
+        await withCheckedContinuation { savedTimeWaiters.append((count: count, continuation: $0)) }
+    }
+
     func savedPlaybackTime(media: MediaIdentity, episodeID: String) -> Double? {
         _ = media
         return savedTimes[episodeID]
@@ -473,6 +525,9 @@ final class VideoPlayerProgressFake: VideoPlayerProgressTracking {
         _ = media
         savedTimeWrites.append(seconds)
         savedTimes[episodeID] = seconds
+        let readyWaiters = savedTimeWaiters.filter { savedTimeWrites.count >= $0.count }
+        savedTimeWaiters.removeAll { savedTimeWrites.count >= $0.count }
+        readyWaiters.forEach { $0.continuation.resume() }
     }
 
     func resolveFirst(with result: Result<Void, any Error>) {
@@ -486,6 +541,9 @@ final class VideoPlayerTrackerFake: VideoPlayerTrackerUpdating {
     let events: VideoPlayerEventRecorder
     var anilistID: String?
     private(set) var requests: [(media: MediaIdentity, progress: Int)] = []
+    var suspendedRequestIndices: Set<Int> = []
+    private var pending: [Int: CheckedContinuation<Void, Never>] = [:]
+    private var requestWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
     init(events: VideoPlayerEventRecorder) {
         self.events = events
@@ -496,9 +554,30 @@ final class VideoPlayerTrackerFake: VideoPlayerTrackerUpdating {
         return anilistID
     }
 
-    func updateVideoProgress(media: MediaIdentity, progress: Int) async {
+    func updateVideoProgress(
+        media: MediaIdentity,
+        progress: Int,
+        shouldContinue: @escaping @MainActor () -> Bool
+    ) async {
+        guard shouldContinue() else { return }
         events.record("tracker")
         requests.append((media: media, progress: progress))
+        let requestIndex = requests.count - 1
+        let readyWaiters = requestWaiters.filter { requests.count >= $0.count }
+        requestWaiters.removeAll { requests.count >= $0.count }
+        readyWaiters.forEach { $0.continuation.resume() }
+
+        guard suspendedRequestIndices.contains(requestIndex) else { return }
+        await withCheckedContinuation { pending[requestIndex] = $0 }
+    }
+
+    func waitUntilRequestCount(_ count: Int) async {
+        guard requests.count < count else { return }
+        await withCheckedContinuation { requestWaiters.append((count: count, continuation: $0)) }
+    }
+
+    func releaseRequest(at index: Int) {
+        pending.removeValue(forKey: index)?.resume()
     }
 }
 
@@ -544,7 +623,11 @@ struct VideoPlayerTestSubject {
 @MainActor
 func makeVideoPlayerSubject(
     anime: Anime = Anime(key: "anime", title: "Anime"),
-    episode: Anime.Episode = Anime.Episode(key: "episode", title: "Episode 1", episode: 1)
+    episode: Anime.Episode = Anime.Episode(key: "episode", title: "Episode 1", episode: 1),
+    progressOverride: (any VideoPlayerProgressTracking)? = nil,
+    aniSkip: (any AniSkipLoading)? = nil,
+    malID: Int? = nil,
+    resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)? = nil
 ) -> VideoPlayerTestSubject {
     let events = VideoPlayerEventRecorder()
     let streamLoader = VideoStreamLoaderFake(events: events)
@@ -557,7 +640,7 @@ func makeVideoPlayerSubject(
     let metadata = VideoPlayerPluginMetadataFake()
     let logger = PresentationEventCaptureSpy()
     let dependencies = PreparedVideoPlayerDependencies(
-        progress: progress,
+        progress: progressOverride ?? progress,
         history: history,
         tracker: tracker,
         presence: presence,
@@ -571,7 +654,10 @@ func makeVideoPlayerSubject(
         pluginID: "plugin.test",
         anime: anime,
         episode: episode,
-        dependencies: dependencies
+        dependencies: dependencies,
+        aniSkip: aniSkip,
+        malID: malID,
+        resolveAniSkipMALID: resolveAniSkipMALID
     )
     return VideoPlayerTestSubject(
         viewModel: viewModel,

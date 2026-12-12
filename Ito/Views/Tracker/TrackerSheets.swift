@@ -444,7 +444,7 @@ struct TrackerDetailsSheet: View {
                 footer: Text(viewModel.automaticSyncNote ?? "")
             ) {
                 Picker("Status", selection: $viewModel.status) {
-                    ForEach(TrackerDetailsViewModel.statuses, id: \.self) { statusOption in
+                    ForEach(viewModel.availableStatuses, id: \.self) { statusOption in
                         Text(viewModel.displayLabel(for: statusOption))
                             .tag(String?.some(statusOption))
                     }

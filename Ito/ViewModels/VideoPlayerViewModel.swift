@@ -11,6 +11,10 @@ enum VideoPlayerLoadPhase: Equatable {
 
 @MainActor
 final class VideoPlayerViewModel: ObservableObject {
+    private final class VisitCompletion {
+        var markedWatched = false
+    }
+
     @Published private(set) var loadPhase: VideoPlayerLoadPhase = .idle
     @Published private(set) var videos: [Anime.Video] = []
     @Published private(set) var selectedVideo: Anime.Video?
@@ -19,25 +23,38 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published private(set) var parsedSubtitles: [VTTCue] = []
     @Published private(set) var currentSubtitleText: String?
     @Published private(set) var playbackSurface: (any VideoPlaybackSurface)?
+    @Published private(set) var transport: VideoTransportState = .idle
+    @Published private(set) var skipSegments: [AniSkipSegment] = []
     @Published private(set) var hasTrackedProgress = false
     /// A saved time in seconds to offer when the episode opens; the view asks whether to
     /// continue from it or start over, and nothing plays until it is answered.
     @Published private(set) var resumeOffer: Double?
+    @Published private(set) var episode: Anime.Episode
+    @Published private(set) var subtitleAppearanceRaw = ""
+    @Published var subtitleAppearanceSaveFailed = false
+
+    var resumeOfferVisit: UUID? { deferredActivation?.session }
+    let episodeCatalog: VideoEpisodeCatalog
+    private(set) var selectedEpisodeIndex: Int?
+    private(set) var nextEpisodeIndex: Int?
 
     let streamLoader: any VideoStreamLoading
     let pluginID: String
     let anime: Anime
-    let episode: Anime.Episode
     let playbackCoordinator: any VideoPlaybackCoordinating
 
     private let dependencies: PreparedVideoPlayerDependencies
     private let mediaIdentity: MediaIdentity
     /// Captured once per player session; every episode in the session shares it.
     private let completionContext: PluginCompletionContext
+    private let aniSkip: (any AniSkipLoading)?
+    private let resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)?
+    private var aniSkipMALID: Int?
 
     private var isActive = true
     private var streamAuthority: NetworkRequestAuthority?
     private var hasPresentedPresence = false
+    private var openingID = UUID()
     private var sessionID = UUID()
     private var preparationGeneration: UInt64 = 0
     private var activePlaybackGeneration: UInt64 = 0
@@ -45,12 +62,13 @@ final class VideoPlayerViewModel: ObservableObject {
     private var streamLoadTask: Task<Void, Never>?
     private var preparationTask: Task<Void, Never>?
     private var subtitleTask: Task<Void, Never>?
-    private var progressTask: Task<Void, Never>?
+    private var remoteProgressTask: Task<Void, Never>?
+    private var skipLookupTask: Task<Void, Never>?
+    private var skipLookupGeneration: UInt64?
 
     private var streamLoadOperationID: UUID?
     private var preparationOperationID: UUID?
     private var subtitleOperationID: UUID?
-    private var progressOperationID: UUID?
     private var activeSubtitleToken: VideoSubtitleToken?
     private var finalizedLogOperations = Set<UUID>()
     private var deferredActivation: (
@@ -58,10 +76,15 @@ final class VideoPlayerViewModel: ObservableObject {
         session: UUID,
         generation: UInt64
     )?
+    private var episodeCheckpoints: [String: Double] = [:]
+    private var visitCompletion: VisitCompletion?
     private var lastKnownTime: Double?
     private var lastSavedTime: Double?
-    /// Time writes run one after another so an older write cannot land after a newer one.
-    private var timeWriteTask: Task<Void, Never>?
+    // Position writes and watched mutations share one local queue, independent of tracker delivery.
+    private var localPositionTask: Task<Void, Never>?
+    private var localPositionTasksByEpisode: [String: (id: UUID, task: Task<Void, Never>)] = [:]
+    private var subtitlePreferencesSubscription: AnyCancellable?
+    private var subtitlePreferencesSaveTask: Task<Void, Never>?
 
     /// Saved times shorter than this start from the beginning without asking.
     static let minimumResumeTime: Double = 5
@@ -77,21 +100,33 @@ final class VideoPlayerViewModel: ObservableObject {
         pluginID: String,
         anime: Anime,
         episode: Anime.Episode,
-        dependencies: PreparedVideoPlayerDependencies
+        dependencies: PreparedVideoPlayerDependencies,
+        aniSkip: (any AniSkipLoading)? = nil,
+        malID: Int? = nil,
+        resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)? = nil
     ) {
         self.streamLoader = streamLoader
         self.pluginID = pluginID
         self.anime = anime
         self.episode = episode
         self.dependencies = dependencies
+        self.aniSkip = aniSkip
+        aniSkipMALID = malID
+        self.resolveAniSkipMALID = resolveAniSkipMALID
+        let catalog = VideoEpisodeCatalog(episodes: anime.episodes ?? [])
+        episodeCatalog = catalog
+        let selectedIndex = catalog.index(of: episode)
+        selectedEpisodeIndex = selectedIndex
+        nextEpisodeIndex = catalog.next(after: selectedIndex)
         mediaIdentity = MediaIdentity(pluginId: pluginID, canonicalMediaId: anime.key, mediaKind: .anime)
         completionContext = dependencies.progress.captureCompletionContext(
             media: mediaIdentity,
             mediaKey: anime.key
         )
         playbackCoordinator = dependencies.makePlaybackCoordinator()
-        playbackCoordinator.networkRefusalHandler = { [weak self] outcome in
-            self?.playbackWasRefused(outcome)
+        bindPlaybackHandlers()
+        subtitlePreferencesSubscription = dependencies.subtitleAppearanceUpdates.removeDuplicates().sink { [weak self] value in
+            self?.subtitleAppearanceRaw = value
         }
     }
 
@@ -115,6 +150,8 @@ final class VideoPlayerViewModel: ObservableObject {
         if !isActive {
             isActive = true
             sessionID = UUID()
+            resetVisitProgress()
+            bindPlaybackHandlers()
         }
         hasPresentedPresence = true
         presentPresence(resetTimer: true)
@@ -123,37 +160,91 @@ final class VideoPlayerViewModel: ObservableObject {
         }
     }
 
-    func episodeDidChange() {
-        guard isActive, hasPresentedPresence else { return }
-        presentPresence(resetTimer: false)
+    func selectEpisode(at index: Int) {
+        guard isActive, index != selectedEpisodeIndex, episodeCatalog.episodes.indices.contains(index) else { return }
+        let next = episodeCatalog.episodes[index]
+        guard !next.isPaywalled else { return }
+
+        if lastKnownTime == nil, localPositionTasksByEpisode[episode.key] == nil {
+            _ = checkpoint(for: episode.key)
+        }
+        saveUnwatchedPosition()
+        sessionID = UUID()
+        stopEpisodePlayback()
+        streamAuthority = nil
+        activePlaybackGeneration = 0
+        videos = []
+        selectedVideo = nil
+        selectedAudioTrack = nil
+        selectedSubtitle = nil
+        parsedSubtitles = []
+        currentSubtitleText = nil
+        playbackSurface = nil
+        transport = .idle
+        resetVisitProgress()
+        selectedEpisodeIndex = index
+        nextEpisodeIndex = episodeCatalog.next(after: index)
+        episode = next
+        bindPlaybackHandlers()
+        if hasPresentedPresence { presentPresence(resetTimer: false) }
+        beginStreamLoad()
     }
 
     func close() {
-        playbackCoordinator.pause()
+        disappear()
     }
 
     func disappear() {
         guard isActive else { return }
-        // Keep where watching stopped, unless the episode was already counted as watched.
-        if !hasTrackedProgress, let lastKnownTime {
-            saveTime(lastKnownTime)
-        }
+        saveUnwatchedPosition()
         isActive = false
         hasPresentedPresence = false
+        openingID = UUID()
+        episodeCheckpoints.removeAll()
         sessionID = UUID()
+        stopEpisodePlayback()
+        dependencies.presence.clearVideoPlayerPresence()
+    }
+
+    private func saveUnwatchedPosition() {
+        guard visitCompletion?.markedWatched != true, let lastKnownTime else { return }
+        saveTime(lastKnownTime)
+    }
+
+    private func resetVisitProgress() {
+        hasTrackedProgress = false
+        visitCompletion = nil
+        lastKnownTime = nil
+        lastSavedTime = nil
+    }
+
+    private func stopEpisodePlayback() {
         resumeOffer = nil
         deferredActivation = nil
         cancelStreamLoad(outcome: .cancelled)
         cancelPreparation(outcome: .cancelled)
         cancelSubtitleLoad(outcome: .cancelled)
-        cancelProgress(outcome: .cancelled)
+        clearSkipLookup()
+        playbackCoordinator.networkRefusalHandler = nil
+        playbackCoordinator.transportUpdateHandler = nil
         playbackCoordinator.shutdown()
-        dependencies.presence.clearVideoPlayerPresence()
+    }
+
+    private func bindPlaybackHandlers() {
+        let visit = sessionID
+        playbackCoordinator.networkRefusalHandler = { [weak self] outcome in
+            guard let self, self.sessionID == visit else { return }
+            self.playbackWasRefused(outcome)
+        }
+        playbackCoordinator.transportUpdateHandler = { [weak self] state in
+            guard let self, self.sessionID == visit else { return }
+            self.transportDidChange(state)
+        }
     }
 
     /// Answers `resumeOffer`: continue from the saved time, or start from the beginning.
-    func resolveResumeOffer(continueWatching: Bool) {
-        guard isActive,
+    func resolveResumeOffer(continueWatching: Bool, visit: UUID? = nil) {
+        guard isActive, visit == nil || visit == sessionID,
               let offer = resumeOffer,
               let deferred = deferredActivation,
               deferred.session == sessionID,
@@ -171,6 +262,123 @@ final class VideoPlayerViewModel: ObservableObject {
             session: deferred.session,
             generation: deferred.generation
         )
+    }
+
+    // MARK: - Transport
+
+    func togglePlayback() {
+        guard isActive, playbackSurface != nil else { return }
+        if transport.wantsPlayback {
+            playbackCoordinator.pause()
+        } else {
+            playbackCoordinator.play()
+        }
+    }
+
+    func seek(to position: Double) {
+        guard isActive, playbackSurface != nil else { return }
+        playbackCoordinator.seek(to: position)
+    }
+
+    func seek(by offset: Double) -> Double? {
+        guard isActive, playbackSurface != nil else { return nil }
+        return playbackCoordinator.seek(by: offset)
+    }
+
+    @discardableResult
+    func setPlaybackBoost(_ active: Bool) -> Bool {
+        guard isActive, playbackSurface != nil else { return false }
+        return playbackCoordinator.setPlaybackBoost(active)
+    }
+
+    func saveSubtitleAppearance(_ rawValue: String) {
+        let preceding = subtitlePreferencesSaveTask
+        let save = dependencies.saveSubtitleAppearance
+        let operationID = UUID()
+        let task = Task { @MainActor [weak self] in
+            defer { self?.finishTestingOperation(operationID) }
+            await preceding?.value
+            do {
+                try await save(rawValue)
+            } catch {
+                if let self, self.isActive { self.subtitleAppearanceSaveFailed = true }
+            }
+        }
+        subtitlePreferencesSaveTask = task
+        retainTestingOperation(task, operationID: operationID)
+    }
+
+    var activeSkipSegment: AniSkipSegment? {
+        guard let range = transport.seekableRange else { return nil }
+        return skipSegments.first { transport.position >= $0.start && transport.position < $0.end && range.contains($0.end) }
+    }
+
+    func skip(_ segment: AniSkipSegment) {
+        guard activeSkipSegment == segment else { return }
+        seek(to: segment.end)
+    }
+
+    private func transportDidChange(_ state: VideoTransportState) {
+        guard isActive else { return }
+        let previous = transport
+        guard previous != state else { return }
+        transport = state
+        updateSubtitle(at: state.position)
+        // A completed seek may move the paused player without a playback tick. Save that
+        // position on close or use it for quality changes, but don't count it as watching.
+        if previous.itemGeneration == state.itemGeneration, previous.position != state.position {
+            lastKnownTime = state.position
+        } else if previous.itemGeneration != state.itemGeneration {
+            clearSkipLookup()
+        }
+        if state.status == .failed {
+            clearSkipLookup()
+            return
+        }
+        guard let aniSkip, aniSkipMALID != nil || resolveAniSkipMALID != nil,
+              let number = episode.episode, number.isFinite, number >= 0,
+              let duration = state.duration, duration.isFinite, duration > 0, state.itemGeneration != 0,
+              skipLookupGeneration != state.itemGeneration else { return }
+        let visit = sessionID
+        let generation = state.itemGeneration
+        let title = anime.title
+        let operationID = UUID()
+        skipLookupGeneration = generation
+        let task = Task { @MainActor [weak self, aniSkipMALID, resolveAniSkipMALID] in
+            defer { self?.finishTestingOperation(operationID) }
+            do {
+                let malID: Int?
+                if let aniSkipMALID {
+                    malID = aniSkipMALID
+                } else {
+                    malID = try await resolveAniSkipMALID?(title)
+                }
+                guard let malID, malID > 0, self?.isCurrentSkipLookup(visit: visit, generation: generation) == true else { return }
+                self?.aniSkipMALID = malID
+                let episode = AniSkipEpisode(malID: malID, number: Double(number))
+                let segments = try await aniSkip.segments(for: episode, duration: duration)
+                guard self?.isCurrentSkipLookup(visit: visit, generation: generation) == true else { return }
+                self?.skipSegments = segments
+            } catch {
+                // Optional metadata must not interrupt playback.
+            }
+        }
+        skipLookupTask = task
+        retainTestingOperation(task, operationID: operationID)
+    }
+
+    private func isCurrentSkipLookup(visit: UUID, generation: UInt64) -> Bool {
+        !Task.isCancelled && isActive && sessionID == visit
+            && skipLookupGeneration == generation && transport.itemGeneration == generation
+    }
+
+    private func clearSkipLookup() {
+        skipLookupTask?.cancel()
+        skipLookupTask = nil
+        skipLookupGeneration = nil
+        if !skipSegments.isEmpty {
+            skipSegments = []
+        }
     }
 
     // MARK: - Selection intents
@@ -316,6 +524,7 @@ final class VideoPlayerViewModel: ObservableObject {
         let session = sessionID
         let coordinator = playbackCoordinator
         let authority = streamAuthority
+        let precedingPositionWrite = completesInitialLoad ? localPositionTasksByEpisode[episode.key]?.task : nil
         preparationOperationID = operationID
         logStarted(kind: .playerPreparation, operationID: operationID)
 
@@ -323,6 +532,7 @@ final class VideoPlayerViewModel: ObservableObject {
             defer { self?.finishTestingOperation(operationID) }
             do {
                 let preparation = try await coordinator.prepare(video: video, authority: authority)
+                await precedingPositionWrite?.value
                 self?.completePreparation(
                     preparation,
                     operationID: operationID,
@@ -429,6 +639,7 @@ final class VideoPlayerViewModel: ObservableObject {
     /// The playing stream was stopped because the network policy no longer admits it.
     private func playbackWasRefused(_ outcome: HostNetworkPolicyOutcome) {
         guard isActive else { return }
+        clearSkipLookup()
         playbackSurface = nil
         loadPhase = .failure(Self.message(for: outcome))
     }
@@ -482,29 +693,54 @@ final class VideoPlayerViewModel: ObservableObject {
     }
 
     private func savedResumeTime() -> Double? {
-        guard let saved = dependencies.progress.savedPlaybackTime(
-            media: mediaIdentity,
-            episodeID: episode.key
-        ), saved.isFinite, saved >= Self.minimumResumeTime else { return nil }
+        guard let saved = checkpoint(for: episode.key), saved >= Self.minimumResumeTime else { return nil }
+        return saved
+    }
+
+    private func checkpoint(for episodeID: String) -> Double? {
+        if let checkpoint = episodeCheckpoints[episodeID] { return checkpoint }
+        guard let saved = dependencies.progress.savedPlaybackTime(media: mediaIdentity, episodeID: episodeID),
+              saved.isFinite, saved >= 0 else { return nil }
+        // The durable store remembers only one position per series, not one per episode.
+        episodeCheckpoints[episodeID] = saved
         return saved
     }
 
     private func saveTime(_ seconds: Double) {
-        guard seconds.isFinite, seconds >= 0, seconds != lastSavedTime else { return }
+        guard seconds.isFinite, seconds >= 0 else { return }
+        let episodeID = episode.key
+        episodeCheckpoints[episodeID] = seconds
+        guard seconds != lastSavedTime else { return }
         lastSavedTime = seconds
         let operationID = UUID()
         let progress = dependencies.progress
         let identity = mediaIdentity
-        let episodeKey = episode.key
-        let preceding = timeWriteTask
-        let task = Task { @MainActor [weak self, progress] in
+        let completion = visitCompletion
+        let task = enqueueLocalPositionWork(episodeID: episodeID, operationID: operationID) { [weak self] in
             defer { self?.finishTestingOperation(operationID) }
-            await preceding?.value
-            // Saving the time is best effort; playback carries on if it fails.
-            try? await progress.savePlaybackTime(seconds, media: identity, episodeID: episodeKey)
+            // If we left while the mark was pending, save where we stopped only if it failed.
+            guard completion?.markedWatched != true else { return }
+            try? await progress.savePlaybackTime(seconds, media: identity, episodeID: episodeID)
         }
-        timeWriteTask = task
         retainTestingOperation(task, operationID: operationID)
+    }
+
+    private func enqueueLocalPositionWork(
+        episodeID: String,
+        operationID: UUID,
+        _ work: @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never> {
+        let preceding = localPositionTask
+        let task = Task { @MainActor [weak self] in
+            await preceding?.value
+            await work()
+            if let self, self.localPositionTasksByEpisode[episodeID]?.id == operationID {
+                self.localPositionTasksByEpisode[episodeID] = nil
+            }
+        }
+        localPositionTask = task
+        localPositionTasksByEpisode[episodeID] = (operationID, task)
+        return task
     }
 
     private func isCurrentPreparation(
@@ -580,6 +816,7 @@ final class VideoPlayerViewModel: ObservableObject {
         subtitleOperationID = nil
         activeSubtitleToken = nil
         parsedSubtitles = cues
+        updateSubtitle(at: transport.position)
         logFinishedOnce(kind: .subtitleLoad, operationID: operationID, outcome: .succeeded)
     }
 
@@ -652,13 +889,15 @@ final class VideoPlayerViewModel: ObservableObject {
            currentTime / duration >= 0.8 {
             hasTrackedProgress = true
             beginProgressEffects()
-            // Watched: reopening the episode starts over, and Resume moves to the next one.
-            saveTime(0)
         } else if !hasTrackedProgress, currentTime.isFinite, currentTime >= 0,
                   abs(currentTime - (lastSavedTime ?? 0)) >= Self.timeSaveInterval {
             saveTime(currentTime)
         }
 
+        updateSubtitle(at: currentTime)
+    }
+
+    private func updateSubtitle(at currentTime: Double) {
         let activeCue = parsedSubtitles.first {
             currentTime >= $0.start && currentTime <= $0.end
         }
@@ -671,68 +910,62 @@ final class VideoPlayerViewModel: ObservableObject {
     // MARK: - Watched progress
 
     private func beginProgressEffects() {
-        guard isActive, progressOperationID == nil else { return }
         let operationID = UUID()
-        let session = sessionID
+        let opening = openingID
         let progress = dependencies.progress
         let tracker = dependencies.tracker
         let mediaIdentity = mediaIdentity
         let context = completionContext
-        let episode = episode
+        let episodeID = episode.key
+        let episodeNumber = episode.episode
         let trackerProgress = Self.trackerProgress(for: episode)
-        progressOperationID = operationID
+        let completion = VisitCompletion()
+        visitCompletion = completion
         logStarted(kind: .playbackProgress, operationID: operationID)
 
-        let task = Task { @MainActor [weak self, progress, tracker] in
-            defer { self?.finishTestingOperation(operationID) }
+        // Accepted local work owns its episode and context even after a switch or Close.
+        let local = enqueueLocalPositionWork(episodeID: episodeID, operationID: operationID) { [weak self] in
             do {
-                try await progress.markEpisodeWatched(
-                    context: context,
-                    episodeID: episode.key,
-                    episodeNumber: episode.episode
-                )
-                guard let self,
-                      self.isCurrentProgress(operationID: operationID, session: session) else {
-                    return
-                }
-                if let trackerProgress {
-                    await tracker.updateVideoProgress(
-                        media: mediaIdentity,
-                        progress: trackerProgress
-                    )
-                }
-                self.finishProgress(operationID: operationID, outcome: .succeeded)
+                try await progress.markEpisodeWatched(context: context, episodeID: episodeID, episodeNumber: episodeNumber)
             } catch {
-                self?.finishProgress(
-                    operationID: operationID,
-                    outcome: .failed(.persistence)
-                )
+                self?.logFinishedOnce(kind: .playbackProgress, operationID: operationID, outcome: .failed(.persistence))
+                return
             }
+
+            completion.markedWatched = true
+            if let self, self.openingID == opening {
+                self.episodeCheckpoints[episodeID] = 0
+            }
+            try? await progress.savePlaybackTime(0, media: mediaIdentity, episodeID: episodeID)
         }
-        progressTask = task
-        retainTestingOperation(task, operationID: operationID)
-    }
 
-    private func isCurrentProgress(operationID: UUID, session: UUID) -> Bool {
-        isActive
-            && sessionID == session
-            && progressOperationID == operationID
-            && !Task.isCancelled
-    }
-
-    private func finishProgress(
-        operationID: UUID,
-        outcome: PresentationEventOutcome
-    ) {
-        guard progressOperationID == operationID else { return }
-        progressTask = nil
-        progressOperationID = nil
-        logFinishedOnce(kind: .playbackProgress, operationID: operationID, outcome: outcome)
+        let shouldContinue: @MainActor () -> Bool = { [weak self] in
+            guard let self else { return false }
+            return self.isActive && self.openingID == opening
+        }
+        let precedingRemote = remoteProgressTask
+        let remote = Task { @MainActor [weak self] in
+            defer { self?.finishTestingOperation(operationID) }
+            await local.value
+            await precedingRemote?.value
+            guard completion.markedWatched else { return }
+            guard !Task.isCancelled, shouldContinue() else {
+                self?.logFinishedOnce(kind: .playbackProgress, operationID: operationID, outcome: .cancelled)
+                return
+            }
+            if let trackerProgress {
+                await tracker.updateVideoProgress(media: mediaIdentity, progress: trackerProgress, shouldContinue: shouldContinue)
+            }
+            self?.logFinishedOnce(kind: .playbackProgress, operationID: operationID, outcome: .succeeded)
+        }
+        remoteProgressTask = remote
+        retainTestingOperation(remote, operationID: operationID)
     }
 
     static func trackerProgress(for episode: Anime.Episode) -> Int? {
-        if let episodeNumber = episode.episode {
-            return Int(episodeNumber)
+        if let episodeNumber = episode.episode, episodeNumber.isFinite,
+           let number = Int(exactly: episodeNumber.rounded(.towardZero)) {
+            return number
         }
         return TrackerProgressParser.number(inTitle: episode.title ?? episode.key)
     }
@@ -795,15 +1028,6 @@ final class VideoPlayerViewModel: ObservableObject {
         activeSubtitleToken = nil
     }
 
-    private func cancelProgress(outcome: PresentationEventOutcome) {
-        if let operationID = progressOperationID {
-            logFinishedOnce(kind: .playbackProgress, operationID: operationID, outcome: outcome)
-        }
-        progressTask?.cancel()
-        progressTask = nil
-        progressOperationID = nil
-    }
-
     private func logStarted(kind: PresentationEventKind, operationID: UUID) {
         dependencies.presentationLogger.log(
             .started(feature: .videoPlayer, kind: kind, operationID: operationID)
@@ -841,7 +1065,7 @@ final class VideoPlayerViewModel: ObservableObject {
     }
 
     func waitForCurrentProgressForTesting() async {
-        await progressTask?.value
+        await remoteProgressTask?.value
     }
 
     func waitForAllOperationsForTesting() async {

@@ -10,6 +10,14 @@
       }
     },
     {
+      "identity" : "bangumi-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/AtiinLabs/bangumi-sdk.git",
+      "state" : {
+        "revision" : "2bb4365c59dcb0784ed4f5c377937b7a6d3aae64"
+      }
+    },
+    {
       "identity" : "grdb.swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/groue/GRDB.swift",

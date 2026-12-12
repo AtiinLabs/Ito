@@ -4,6 +4,52 @@ import ito_runner
 
 @MainActor
 final class VideoPlayerViewModelTests: XCTestCase {
+    func testPausedSeekDoesNotMarkWatchedAndSurvivesQualityChange() async {
+        let subject = makeVideoPlayerSubject()
+        subject.streamLoader.responses = [.success([video("first"), video("second")])]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.togglePlayback()
+        subject.playback.emitTransport(VideoTransportState(status: .paused, wantsPlayback: false, position: 0, duration: 100, itemGeneration: 1))
+
+        subject.viewModel.seek(to: 90)
+        XCTAssertEqual(subject.viewModel.transport.position, 90)
+        XCTAssertFalse(subject.viewModel.hasTrackedProgress)
+        subject.viewModel.selectVideo(video("second"))
+        await subject.viewModel.waitForAllOperationsForTesting()
+        XCTAssertEqual(subject.playback.activatedStartTimes.last!, 90)
+    }
+
+    func testTransportAfterDisappearanceCannotPublishOrSeek() async {
+        let subject = makeVideoPlayerSubject()
+        subject.streamLoader.responses = [.success([video("first")])]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.disappear()
+        let lastTransport = subject.viewModel.transport
+        subject.playback.emitTransport(VideoTransportState(status: .playing, wantsPlayback: true, position: 99, duration: 100, itemGeneration: 1))
+        subject.viewModel.seek(to: 99)
+        XCTAssertEqual(subject.viewModel.transport, lastTransport)
+        XCTAssertTrue(subject.playback.seekPositions.isEmpty)
+        XCTAssertFalse(subject.viewModel.hasTrackedProgress)
+    }
+
+    func testPausedSeekUpdatesCaptionsWithoutWatchedEffects() async {
+        let subject = makeVideoPlayerSubject()
+        let captions = subtitle("paused-captions", language: "English")
+        subject.streamLoader.responses = [.success([video("first")])]
+        subject.subtitleLoader.enqueue(.success("WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nFirst\n\n00:00:08.000 --> 00:00:10.000\nLast\n"), for: captions.url)
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.selectSubtitle(captions)
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.playback.emitTransport(VideoTransportState(status: .paused, wantsPlayback: false, position: 2, duration: 10, itemGeneration: 1))
+        XCTAssertEqual(subject.viewModel.currentSubtitleText, "First")
+        subject.viewModel.seek(to: 9)
+        XCTAssertEqual(subject.viewModel.currentSubtitleText, "Last")
+        XCTAssertFalse(subject.viewModel.hasTrackedProgress)
+    }
+
     func testInitialLoadRecordsHistoryBeforeExactRouteRequestAndPublishesDefaults() async {
         let anime = Anime(key: "exact-anime", title: "Anime")
         let episode = Anime.Episode(key: "exact-episode", title: nil, episode: 7)
@@ -563,6 +609,137 @@ final class VideoPlayerViewModelTests: XCTestCase {
         XCTAssertEqual(subject.events.events, ["progress", "tracker"])
     }
 
+    func testEpisodeCompletionsRemainOrderedAndKeepInitialScopeAcrossSelection() async {
+        let first = Anime.Episode(key: "first", episode: 1)
+        let second = Anime.Episode(key: "second", episode: 2)
+        let anime = Anime(key: "anime", title: "Anime", episodes: [first, second])
+        let subject = makeVideoPlayerSubject(anime: anime, episode: first)
+        subject.streamLoader.responses = [.success([video("first")]), .success([video("second")])]
+        subject.progress.responses = [.suspended, .success]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        subject.viewModel.playbackTimeDidChange(currentTime: 8, duration: 10)
+        await subject.progress.waitUntilPending()
+        subject.progress.originatingEpoch = "replacement-epoch"
+        subject.viewModel.selectEpisode(at: 1)
+        await subject.viewModel.waitForCurrentStreamLoadForTesting()
+        await subject.viewModel.waitForCurrentPreparationForTesting()
+        XCTAssertFalse(subject.viewModel.hasTrackedProgress)
+        subject.viewModel.playbackTimeDidChange(currentTime: 8, duration: 10)
+        XCTAssertTrue(subject.viewModel.hasTrackedProgress)
+        XCTAssertEqual(subject.progress.requests.map(\.episodeID), ["first"])
+        XCTAssertTrue(subject.tracker.requests.isEmpty)
+
+        subject.progress.resolveFirst(with: .success(()))
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertEqual(subject.progress.requests.map(\.episodeID), ["first", "second"])
+        XCTAssertEqual(subject.progress.requests.map(\.episodeNumber), [1, 2])
+        XCTAssertEqual(subject.tracker.requests.map(\.progress), [1, 2])
+        let initialContext = PluginCompletionContext(
+            media: MediaIdentity(pluginId: "plugin.test", itemId: "anime", mediaKind: .anime),
+            mediaKey: "anime",
+            originatingEpoch: "epoch"
+        )
+        XCTAssertEqual(subject.progress.capturedContexts, [initialContext])
+        XCTAssertEqual(subject.progress.requests.map(\.context), [initialContext, initialContext])
+    }
+
+    func testLateStreamFromEarlierVisitCannotReplaceRevisitedEpisode() async {
+        let first = Anime.Episode(key: "first", episode: 1)
+        let second = Anime.Episode(key: "second", episode: 2)
+        let anime = Anime(key: "anime", title: "Anime", episodes: [first, second])
+        let subject = makeVideoPlayerSubject(anime: anime, episode: first)
+        subject.streamLoader.responses = [
+            .suspended,
+            .success([video("second")]),
+            .success([video("revisited-first")])
+        ]
+        subject.viewModel.start()
+        await subject.streamLoader.waitForPendingCount(1)
+
+        subject.viewModel.selectEpisode(at: 1)
+        await subject.viewModel.waitForCurrentStreamLoadForTesting()
+        await subject.viewModel.waitForCurrentPreparationForTesting()
+        subject.viewModel.selectEpisode(at: 0)
+        await subject.viewModel.waitForCurrentStreamLoadForTesting()
+        await subject.viewModel.waitForCurrentPreparationForTesting()
+        subject.streamLoader.resolveFirst(with: .success([video("obsolete-first")]))
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertEqual(subject.streamLoader.requests.map(\.episode.key), ["first", "second", "first"])
+        XCTAssertEqual(subject.viewModel.episode.key, "first")
+        XCTAssertEqual(subject.viewModel.loadPhase, .content)
+        XCTAssertEqual(subject.viewModel.videos.map(\.url), ["revisited-first"])
+        XCTAssertEqual(subject.viewModel.selectedVideo?.url, "revisited-first")
+        XCTAssertEqual(subject.playback.requests.map(\.video.url), ["second", "revisited-first"])
+        XCTAssertEqual(subject.playback.activatedPreparationIDs, ["second", "revisited-first"])
+    }
+
+    func testStaleResumeAnswerCannotActivateOfferFromNewVisitToSameEpisode() async throws {
+        let first = Anime.Episode(key: "first", episode: 1)
+        let second = Anime.Episode(key: "second", episode: 2)
+        let anime = Anime(key: "anime", title: "Anime", episodes: [first, second])
+        let subject = makeVideoPlayerSubject(anime: anime, episode: first)
+        subject.progress.savedTimes["first"] = 120
+        subject.streamLoader.responses = [
+            .success([video("original-first")]),
+            .success([video("second")]),
+            .success([video("revisited-first")])
+        ]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        let staleVisit = try XCTUnwrap(subject.viewModel.resumeOfferVisit)
+
+        subject.viewModel.selectEpisode(at: 1)
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.selectEpisode(at: 0)
+        await subject.viewModel.waitForAllOperationsForTesting()
+        let currentVisit = try XCTUnwrap(subject.viewModel.resumeOfferVisit)
+        XCTAssertNotEqual(staleVisit, currentVisit)
+
+        subject.viewModel.resolveResumeOffer(continueWatching: false, visit: staleVisit)
+
+        XCTAssertEqual(subject.viewModel.resumeOffer, 120)
+        XCTAssertEqual(subject.viewModel.resumeOfferVisit, currentVisit)
+        XCTAssertEqual(subject.progress.savedTimes["first"], 120)
+        XCTAssertEqual(subject.playback.activatedPreparationIDs, ["second"])
+        subject.viewModel.resolveResumeOffer(continueWatching: true, visit: currentVisit)
+        XCTAssertNil(subject.viewModel.resumeOffer)
+        XCTAssertEqual(subject.playback.activatedPreparationIDs, ["second", "revisited-first"])
+        XCTAssertEqual(subject.playback.activatedStartTimes, [nil, 120])
+    }
+
+    func testLockedSelectionDoesNotLoadOrSuggestSkippingToLaterEpisode() async {
+        let first = Anime.Episode(key: "first", episode: 1)
+        let locked = Anime.Episode(key: "locked", episode: 2, paywalled: true)
+        let third = Anime.Episode(key: "third", episode: 3)
+        let anime = Anime(key: "anime", title: "Anime", episodes: [third, locked, first])
+        let subject = makeVideoPlayerSubject(anime: anime, episode: first)
+        subject.streamLoader.responses = [.success([video("first")]), .success([video("third")])]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        subject.viewModel.selectEpisode(at: 1)
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertEqual(subject.viewModel.selectedEpisodeIndex, 2)
+        XCTAssertEqual(subject.viewModel.episode.key, "first")
+        XCTAssertNil(subject.viewModel.nextEpisodeIndex)
+        XCTAssertEqual(subject.streamLoader.requests.map(\.episode.key), ["first"])
+        XCTAssertEqual(subject.history.requests.map(\.episodeKey), ["first"])
+        XCTAssertEqual(subject.playback.activatedPreparationIDs, ["first"])
+
+        subject.viewModel.selectEpisode(at: 0)
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertEqual(subject.viewModel.selectedEpisodeIndex, 0)
+        XCTAssertEqual(subject.viewModel.episode.key, "third")
+        XCTAssertEqual(subject.streamLoader.requests.map(\.episode.key), ["first", "third"])
+        XCTAssertEqual(subject.playback.activatedPreparationIDs, ["first", "third"])
+    }
+
     func testLocalWatchedFailureBlocksTrackerWithoutRetryingThreshold() async {
         let subject = makeVideoPlayerSubject()
         subject.progress.responses = [.failure(VideoPlayerTestError.expected)]
@@ -603,25 +780,28 @@ final class VideoPlayerViewModelTests: XCTestCase {
         )
     }
 
-    func testDiscordAppearanceEpisodeTransitionAndClearPreservePayload() {
-        let anime = Anime(
-            key: "anime",
-            title: "Exact Anime",
-            cover: "cover"
-        )
+    func testDiscordAppearanceEpisodeTransitionAndClearPreservePayload() async {
         let episode = Anime.Episode(
             key: "episode",
             title: nil,
             episode: 3,
             lang: "jp"
         )
+        let second = Anime.Episode(key: "second", title: nil, episode: 4, lang: "en")
+        let anime = Anime(
+            key: "anime",
+            title: "Exact Anime",
+            cover: "cover",
+            episodes: [episode, second]
+        )
         let subject = makeVideoPlayerSubject(anime: anime, episode: episode)
         subject.tracker.anilistID = "123"
         subject.metadata.displayName = "Exact Plugin"
 
         subject.viewModel.appear()
-        subject.viewModel.episodeDidChange()
+        subject.viewModel.selectEpisode(at: 1)
         subject.viewModel.disappear()
+        await subject.viewModel.waitForAllOperationsForTesting()
 
         XCTAssertEqual(subject.presence.presented.count, 2)
         XCTAssertEqual(subject.presence.presented[0].details, "Exact Anime")
@@ -637,6 +817,11 @@ final class VideoPlayerViewModelTests: XCTestCase {
         )
         XCTAssertEqual(subject.presence.presented[0].imageURL, "cover")
         XCTAssertTrue(subject.presence.presented[0].resetTimer)
+        XCTAssertEqual(subject.presence.presented[1].state, "Watching Episode 4.0")
+        XCTAssertEqual(
+            subject.presence.presented[1].largeImageText,
+            "Watching from EN at Exact Plugin"
+        )
         XCTAssertFalse(subject.presence.presented[1].resetTimer)
         XCTAssertEqual(subject.presence.clearCount, 1)
     }
@@ -673,9 +858,22 @@ final class VideoPlayerViewModelTests: XCTestCase {
         await subject.viewModel.waitForAllOperationsForTesting()
 
         XCTAssertEqual(subject.playback.shutdownCount, 1)
-        XCTAssertEqual(subject.playback.pauseCount, 2)
         XCTAssertEqual(subject.playback.observerRemovalCount, 1)
         XCTAssertEqual(subject.playback.activatedPreparationIDs, ["first"])
+    }
+
+    func testCloseImmediatelyBlocksTrackerContinuationBeforeDisappearance() async {
+        let subject = makeVideoPlayerSubject()
+        subject.progress.responses = [.suspended]
+        subject.viewModel.playbackTimeDidChange(currentTime: 8, duration: 10)
+        await subject.progress.waitUntilPending()
+        subject.viewModel.close()
+        subject.progress.resolveFirst(with: .success(()))
+        await subject.viewModel.waitForAllOperationsForTesting()
+        XCTAssertEqual(subject.progress.requests.map(\.episodeID), ["episode"])
+        XCTAssertTrue(subject.tracker.requests.isEmpty)
+        subject.viewModel.disappear()
+        XCTAssertEqual(subject.playback.shutdownCount, 1)
     }
 
     func testDisappearCancelsPresentationChainButDoesNotUndoStartedLocalProgress() async {

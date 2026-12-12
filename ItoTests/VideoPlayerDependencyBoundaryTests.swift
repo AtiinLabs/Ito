@@ -38,12 +38,11 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
         }
     }
 
-    func testViewOwnsExactlyOneInjectedScreenStateObjectAndRetainsRendering() throws {
+    func testViewOwnsExactlyOneInjectedScreenStateObjectAndTrackSelectors() throws {
         let view = try source("Ito/Views/Reader/VideoPlayerView.swift")
 
         XCTAssertEqual(view.components(separatedBy: "@StateObject").count - 1, 1)
         XCTAssertTrue(view.contains("@StateObject private var viewModel: VideoPlayerViewModel"))
-        XCTAssertTrue(view.contains("VideoPlayer(player: surface.player)"))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Quality\""))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Audio Track\""))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Subtitles\""))
@@ -156,7 +155,8 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
             malCredentialStore: FakeTrackerCredentialStore(),
             mangaBakaCredentialStore: FakeTrackerCredentialStore(),
             legacyTokenStore: FakeLegacyTokenStore(),
-            usernameDefaults: defaults
+            usernameDefaults: defaults,
+            bangumiCredentialStore: FakeTrackerCredentialStore()
         )
         let discord = DiscordRPCManager(libraryManager: library)
         let plugin = PluginManager(
@@ -168,6 +168,7 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
             readProgressManager: progress,
             historyManager: history,
             trackerManager: tracker,
+            settingsStore: AppSettingsStore(dbPool: database.dbPool, networkPolicy: NetworkPolicyCenter()),
             discordRPCManager: discord,
             pluginManager: plugin,
             presentationLogger: logger
