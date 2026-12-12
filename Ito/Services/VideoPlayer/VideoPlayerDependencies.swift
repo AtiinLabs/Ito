@@ -129,12 +129,23 @@ protocol VideoPlaybackCoordinating: AnyObject {
     func play()
     func pause()
     @discardableResult func seek(to seconds: Double) -> Bool
+    @discardableResult func seek(by offset: Double) -> Double?
+    @discardableResult func setPlaybackBoost(_ active: Bool) -> Bool
+    func requestThumbnail(at seconds: Double, completion: @escaping @MainActor (CGImage?) -> Void)
+    func cancelThumbnail()
+    func setThumbnailActive(_ active: Bool)
     func shutdown()
 }
 
 @MainActor
 final class AVPlayerVideoPlaybackSurface: VideoPlaybackSurface {
     let player: AVPlayer
+
+    /// Per-player gain; this never changes the device's system volume.
+    var volume: Float {
+        get { player.volume }
+        set { player.volume = min(max(newValue, 0), 1) }
+    }
 
     init(player: AVPlayer) {
         self.player = player
@@ -210,16 +221,27 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     private var networkObservationID: UUID?
     private var itemGeneration: UInt64 = 0
     private var seekGeneration: UInt64 = 0
+    private var pendingSeekTarget: Double?
+    private var isPlaybackBoosted = false
     private var isSeeking = false
     private var initialSeekTarget: Double?
     private var hasActivatedItem = false
     private var transportState = VideoTransportState.idle
+    private var thumbnailGenerator: (any VideoFrameGenerating)?
+    private var thumbnailRequestID: UUID?
+    private var isThumbnailActive = true
+    private let makeThumbnailGenerator: @MainActor (AVAsset) -> any VideoFrameGenerating
+    private var activeAuthority: NetworkRequestAuthority?
 #if DEBUG
     var onPolicyEvaluation: (() -> Void)?
 #endif
 
-    init(audioSession: any VideoAudioSessionManaging = AVAudioSessionVideoPlaybackManager()) {
+    init(
+        audioSession: any VideoAudioSessionManaging = AVAudioSessionVideoPlaybackManager(),
+        makeThumbnailGenerator: @escaping @MainActor (AVAsset) -> any VideoFrameGenerating = { VideoThumbnailGenerator(asset: $0) }
+    ) {
         self.audioSession = audioSession
+        self.makeThumbnailGenerator = makeThumbnailGenerator
     }
 
     func prepare(video: Anime.Video, authority: NetworkRequestAuthority?) async throws -> (any VideoPlaybackPreparation)? {
@@ -267,8 +289,10 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         let preserveIntent = hasActivatedItem
         itemGeneration &+= 1
         invalidateItemObservations()
+        activeAuthority = preparation.authority
         timeUpdate = onTimeUpdate
         if let player {
+            player.pause()
             player.replaceCurrentItem(with: preparation.item)
         } else {
             let player = AVPlayer(playerItem: preparation.item)
@@ -306,9 +330,10 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     }
 
     private func observeTimeControl(of player: AVPlayer) {
-        timeControlObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] _, _ in
-            Task { @MainActor [weak self] in
-                self?.refreshTransportStatus()
+        timeControlObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] player, _ in
+            Task { @MainActor [weak self, weak player] in
+                guard let self, let player, self.player === player else { return }
+                self.refreshTransportStatus()
             }
         }
     }
@@ -322,6 +347,8 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
             Task { @MainActor [weak self] in
                 guard let self, self.isCurrent(item, generation: generation) else { return }
                 self.isSeeking = false
+                self.pendingSeekTarget = nil
+                self.isPlaybackBoosted = false
                 self.publish(status: .ended, wantsPlayback: false, position: self.currentPosition, duration: self.currentDuration)
             }
         }
@@ -381,10 +408,12 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         generation: UInt64,
         seekID: UInt64
     ) {
+        pendingSeekTarget = target.seconds
         item.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
             Task { @MainActor [weak self] in
                 guard let self, self.isCurrent(item, generation: generation), self.seekGeneration == seekID else { return }
                 self.isSeeking = false
+                self.pendingSeekTarget = nil
                 if finished {
                     self.publish(
                         status: self.transportState.wantsPlayback ? .waiting : .paused,
@@ -412,6 +441,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
 
     func pause() {
         guard let player else { return }
+        isPlaybackBoosted = false
         publish(status: transportState.status, wantsPlayback: false, position: transportState.position, duration: transportState.duration)
         player.pause()
     }
@@ -430,6 +460,30 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
             seekID: seekID
         )
         return true
+    }
+
+    func seek(by offset: Double) -> Double? {
+        guard offset.isFinite, let range = currentSeekableRange else { return nil }
+        let position = pendingSeekTarget ?? currentPosition
+        let target = min(max(position + offset, range.lowerBound), range.upperBound)
+        guard target != position, seek(to: target) else { return nil }
+        return target
+    }
+
+    func setPlaybackBoost(_ active: Bool) -> Bool {
+        guard let player, player.currentItem != nil else { return false }
+        if active, !transportState.wantsPlayback { return false }
+        if isPlaybackBoosted != active {
+            isPlaybackBoosted = active
+            if transportState.wantsPlayback, !isSeeking {
+                if active {
+                    player.rate = 2
+                } else {
+                    player.play()
+                }
+            }
+        }
+        return isPlaybackBoosted
     }
 
     private var currentStatus: VideoPlaybackStatus {
@@ -473,7 +527,11 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         if transportState.wantsPlayback {
             audioSession.activateForPlayback()
             hasActivatedAudioSession = true
-            player.play()
+            if isPlaybackBoosted {
+                player.rate = 2
+            } else {
+                player.play()
+            }
         } else {
             player.pause()
         }
@@ -496,13 +554,60 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         transportUpdateHandler?(state)
     }
 
+    func requestThumbnail(at seconds: Double, completion: @escaping @MainActor (CGImage?) -> Void) {
+        cancelThumbnail()
+        guard isThumbnailActive, seconds.isFinite, let item = player?.currentItem,
+              let range = currentSeekableRange, range.contains(seconds),
+              let asset = item.asset as? AVURLAsset else {
+            completion(nil)
+            return
+        }
+        guard asset.url.isFileURL || activeAuthority != nil else {
+            completion(nil)
+            return
+        }
+        do { try activeAuthority?.checkInteractive() } catch {
+            completion(nil)
+            return
+        }
+        if thumbnailGenerator == nil { thumbnailGenerator = makeThumbnailGenerator(asset) }
+        let requestID = UUID()
+        thumbnailRequestID = requestID
+        let generation = itemGeneration
+        thumbnailGenerator?.request(at: seconds) { [weak self, weak item] image in
+            guard let self, let item, self.isThumbnailActive, self.thumbnailRequestID == requestID,
+                  self.isCurrent(item, generation: generation) else { return }
+            self.thumbnailRequestID = nil
+            do { try self.activeAuthority?.checkInteractive() } catch {
+                completion(nil)
+                return
+            }
+            completion(image)
+        }
+    }
+
+    func cancelThumbnail() {
+        thumbnailRequestID = nil
+        thumbnailGenerator?.cancel()
+    }
+
+    func setThumbnailActive(_ active: Bool) {
+        isThumbnailActive = active
+        if !active { cancelThumbnail() }
+    }
+
     private func isCurrent(_ item: AVPlayerItem, generation: UInt64) -> Bool {
         generation == itemGeneration && player?.currentItem === item
     }
 
     private func invalidateItemObservations() {
+        cancelThumbnail()
+        thumbnailGenerator = nil
+        activeAuthority = nil
         readyObservation = nil
         initialSeekTarget = nil
+        pendingSeekTarget = nil
+        isPlaybackBoosted = false
         observerGeneration &+= 1
         if let periodicObserverToken, let player {
             player.removeTimeObserver(periodicObserverToken)
@@ -528,6 +633,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
 #if DEBUG
                 defer { self.onPolicyEvaluation?() }
 #endif
+                do { try authority.checkInteractive() } catch { self.cancelThumbnail() }
                 do {
                     try authority.checkLiveSurface()
                 } catch let outcome as HostNetworkPolicyOutcome {
@@ -560,11 +666,8 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         itemGeneration &+= 1
         hasActivatedItem = false
         publish(status: .paused, wantsPlayback: false, position: transportState.position, duration: nil)
-        observerGeneration &+= 1
-        if let periodicObserverToken, let player {
-            player.removeTimeObserver(periodicObserverToken)
-            self.periodicObserverToken = nil
-        }
+        player = nil
+        surface = nil
         timeControlObservation = nil
         if hasActivatedAudioSession {
             hasActivatedAudioSession = false
@@ -657,7 +760,11 @@ extension HistoryManager: VideoPlayerHistoryRecording {
 protocol VideoPlayerTrackerUpdating: AnyObject {
     func videoPlayerAnilistID(for media: MediaIdentity) -> String?
     func videoPlayerMyAnimeListID(for media: MediaIdentity) -> Int?
-    func updateVideoProgress(media: MediaIdentity, progress: Int) async
+    func updateVideoProgress(
+        media: MediaIdentity,
+        progress: Int,
+        shouldContinue: @escaping @MainActor () -> Bool
+    ) async
 }
 
 extension VideoPlayerTrackerUpdating {
@@ -675,8 +782,12 @@ extension TrackerManager: VideoPlayerTrackerUpdating {
         return id.id
     }
 
-    func updateVideoProgress(media: MediaIdentity, progress: Int) async {
-        await updateProgress(media: media, progress: progress)
+    func updateVideoProgress(
+        media: MediaIdentity,
+        progress: Int,
+        shouldContinue: @escaping @MainActor () -> Bool
+    ) async {
+        await updateProgress(media: media, progress: progress, shouldContinue: shouldContinue)
     }
 }
 
@@ -737,11 +848,16 @@ struct PreparedVideoPlayerDependencies {
     let presentationLogger: any PresentationEventLogging
     /// The authority for one playback operation of a source, or nil where no network policy exists (tests, previews).
     var playbackAuthority: @MainActor (String, PluginNetworkOperation) -> NetworkRequestAuthority? = { _, _ in nil }
+    var subtitleAppearanceUpdates: AnyPublisher<String, Never> = Just("").eraseToAnyPublisher()
+    var saveSubtitleAppearance: @MainActor (String) async throws -> Void = { _ in
+        throw CocoaError(.fileWriteUnknown)
+    }
 
     static func production(
         readProgressManager: ReadProgressManager,
         historyManager: HistoryManager,
         trackerManager: TrackerManager,
+        settingsStore: AppSettingsStore,
         discordRPCManager: DiscordRPCManager,
         pluginManager: PluginManager,
         presentationLogger: any PresentationEventLogging
@@ -760,7 +876,9 @@ struct PreparedVideoPlayerDependencies {
             presentationLogger: presentationLogger,
             playbackAuthority: { pluginID, operation in
                 NetworkRequestAuthority(contexts: contexts, context: contexts.context(pluginID: pluginID, operation))
-            }
+            },
+            subtitleAppearanceUpdates: settingsStore.$videoSubtitleAppearance.eraseToAnyPublisher(),
+            saveSubtitleAppearance: { try await settingsStore.set($0, for: AppPreferenceCatalog.videoSubtitleAppearance) }
         )
     }
 
@@ -829,9 +947,14 @@ private final class UnavailableVideoPlayerDependencies:
         return nil
     }
 
-    func updateVideoProgress(media: MediaIdentity, progress: Int) async {
+    func updateVideoProgress(
+        media: MediaIdentity,
+        progress: Int,
+        shouldContinue: @escaping @MainActor () -> Bool
+    ) async {
         _ = media
         _ = progress
+        _ = shouldContinue
     }
 
     func presentVideoPlayerPresence(_ presence: VideoPlayerPresence) {
@@ -877,5 +1000,12 @@ private final class UnavailableVideoPlaybackCoordinator: VideoPlaybackCoordinati
     func play() {}
     func pause() {}
     func seek(to seconds: Double) -> Bool { false }
+    func seek(by offset: Double) -> Double? { nil }
+    func setPlaybackBoost(_ active: Bool) -> Bool { false }
+    func requestThumbnail(at seconds: Double, completion: @escaping @MainActor (CGImage?) -> Void) {
+        completion(nil)
+    }
+    func cancelThumbnail() {}
+    func setThumbnailActive(_ active: Bool) {}
     func shutdown() {}
 }

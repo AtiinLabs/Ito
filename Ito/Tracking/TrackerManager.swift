@@ -306,10 +306,29 @@ public final class TrackerManager: ObservableObject {
     }
 
     /// Automatic progress writes have no durable retry queue; each invocation reports only to diagnostics.
-    public func updateProgress(media: MediaIdentity, progress: Int) async {
-        let mappings = trackerMappings[media] ?? [:]
-        for provider in authenticatedProviders {
+    /// The continuation policy is checked before each provider attempt, not during an in-flight request.
+    public func updateProgress(
+        media: MediaIdentity,
+        progress: Int,
+        shouldContinue: @MainActor () -> Bool = { true }
+    ) async {
+        await Self.dispatchProgress(
+            progress: progress,
+            mappings: trackerMappings[media] ?? [:],
+            providers: authenticatedProviders,
+            shouldContinue: shouldContinue
+        )
+    }
+
+    static func dispatchProgress(
+        progress: Int,
+        mappings: [String: String],
+        providers: [any TrackerProvider],
+        shouldContinue: @MainActor () -> Bool
+    ) async {
+        for provider in providers {
             guard let remoteMediaId = mappings[provider.identifier] else { continue }
+            guard !Task.isCancelled, shouldContinue() else { return }
             do {
                 try await provider.updateProgress(mediaId: remoteMediaId, progress: progress, status: nil)
             } catch {

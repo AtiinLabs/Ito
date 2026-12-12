@@ -252,8 +252,11 @@ History: kind of media */
 
 "App preferences" = "App preferences";
 
-/* Reader settings tab: colors and brightness */
+/* Reader settings tab: colors and brightness
+Subtitle appearance settings section. */
 "Appearance" = "Appearance";
+
+"Appearance changes apply to separate subtitle tracks. Subtitles burned into the video cannot be changed." = "Appearance changes apply to separate subtitle tracks. Subtitles burned into the video cannot be changed.";
 
 "Apply" = "Apply";
 
@@ -344,6 +347,12 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Back" = "Back";
 
+/* Subtitle appearance: color directly behind the subtitle text. */
+"Background Color" = "Background Color";
+
+/* Subtitle appearance: opacity of the background directly behind the text. */
+"Background Opacity" = "Background Opacity";
+
 "Background Updates" = "Background Updates";
 
 "Backup & Restore" = "Backup & Restore";
@@ -403,6 +412,9 @@ Title of the sheet that sets up automatic downloads for a series */
 
 /* Series details: chapter bookmarks cannot be changed in this build. */
 "Bookmarks unavailable" = "Bookmarks unavailable";
+
+/* Subtitle appearance setting for the vertical distance from the bottom edge. */
+"Bottom Placement" = "Bottom Placement";
 
 "Brightness" = "Brightness";
 
@@ -712,6 +724,8 @@ Source home shelf combining saved reading and watching progress. */
 
 "Couldn't Load Saved Item" = "Couldn't Load Saved Item";
 
+"Couldn't Save Subtitle Appearance" = "Couldn't Save Subtitle Appearance";
+
 /* Shown when a sync topic change was rejected or failed. */
 "Couldn't change this setting. Ito reloaded the current server state." = "Couldn't change this setting. Ito reloaded the current server state.";
 
@@ -875,6 +889,9 @@ Confirm permanent deletion of selected downloads */
 
 "Dependency repaired" = "Dependency repaired";
 
+/* Subtitle text edge style: a shadow that makes the letters appear inset, not an emotional state. */
+"Depressed" = "Depressed";
+
 "Details unavailable" = "Details unavailable";
 
 "Developer" = "Developer";
@@ -936,6 +953,8 @@ Review sheet: close */
 
 /* Series details: a server action finished and the server reported it done. */
 "Done on the server" = "Done on the server";
+
+"Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." = "Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom.";
 
 /* Backfill sheet: queue the ticked chapters
 Chapter menu: save this chapter for offline reading */
@@ -1039,6 +1058,9 @@ Storage settings offline downloads section */
 
 /* Downloads storage usage and volume free space */
 "Downloads use %@ · %@ available" = "Downloads use %1$@ · %2$@ available";
+
+/* Subtitle text edge style: a shadow behind the letters. */
+"Drop Shadow" = "Drop Shadow";
 
 "Drop a .ito plugin file here, or browse repositories to find and install plugins." = "Drop a .ito plugin file here, or browse repositories to find and install plugins.";
 
@@ -1184,6 +1206,8 @@ Subtitle naming the currently watched episode */
 
 "Files opens when you continue." = "Files opens when you continue.";
 
+"Fill Video" = "Fill Video";
+
 /* History: filter button */
 "Filter" = "Filter";
 
@@ -1224,6 +1248,15 @@ Subtitle naming the currently watched episode */
 
 /* Let the source choose which visible upload to download. Uploads form one reading position only when the source supplies a shared logical-unit ID; otherwise each listed upload is separate. */
 "Follow the source's preferred edition" = "Follow the source's preferred edition";
+
+/* Subtitle appearance setting for the typeface family. */
+"Font Family" = "Font Family";
+
+/* Subtitle appearance setting for the font size. */
+"Font Size" = "Font Size";
+
+/* Explains that customized subtitle font sizes scale with the system accessibility text size. */
+"Font size follows the device's Dynamic Type setting." = "Font size follows the device's Dynamic Type setting.";
 
 "Format" = "Format";
 
@@ -1615,6 +1648,8 @@ Rule sheet: section that shows the limits of automatic downloads */
 
 "Local progress not updated" = "Local progress not updated";
 
+"Lock Playback Controls" = "Lock Playback Controls";
+
 /* Review row: the chapter is locked behind a paywall
 Upload row: the source marks this upload locked for the account, so it cannot be downloaded.
 VoiceOver label for a chapter or episode the source has locked behind payment or early access. */
@@ -1746,6 +1781,9 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Reading font: generic monospaced face */
 "Monospace" = "Monospace";
 
+/* Subtitle font family: characters have equal widths. */
+"Monospaced" = "Monospaced";
+
 /* Download preset editor: the More type. */
 "More Chapters" = "More Chapters";
 
@@ -1861,6 +1899,8 @@ Title of the sheet previewing a Mark Previous as Read action */
 
 /* Download preset editor: the Next type. */
 "Next Chapters" = "Next Chapters";
+
+"Next Episode" = "Next Episode";
 
 "Next Page" = "Next Page";
 
@@ -2328,8 +2368,15 @@ Sync status row: changes that stopped and need review */
 /* Starts or resumes video playback */
 "Play" = "Play";
 
+/* Video player settings section. */
+"Playback" = "Playback";
+
 /* Accessibility label for the video timeline slider */
 "Playback Position" = "Playback Position";
+
+"Playback Settings" = "Playback Settings";
+
+"Playback Volume" = "Playback Volume";
 
 /* Error shown when the video player fails after loading a stream */
 "Playback couldn’t continue." = "Playback couldn’t continue.";
@@ -2395,7 +2442,8 @@ Sync status row: changes that stopped and need review */
 
 "Preserved local" = "Preserved local";
 
-/* Section header above the counts of what will be sent */
+/* Section header above the counts of what will be sent
+Subtitle appearance settings section containing a live sample. */
 "Preview" = "Preview";
 
 /* Featured carousel control: shows the previous item. */
@@ -2432,6 +2480,9 @@ Sync status row: changes that stopped and need review */
 
 /* Chapter download status: waiting for its turn */
 "Queued" = "Queued";
+
+/* Subtitle text edge style: a shadow that makes the letters appear raised. */
+"Raised" = "Raised";
 
 /* Badge on a ranked poster showing the item's position in the shelf. */
 "Rank %lld" = "Rank %lld";
@@ -2678,11 +2729,16 @@ Manual replacement confirmation title */
 /* Confirmation of scoped settings reset */
 "Reset Network and Prefetch Settings?" = "Reset Network and Prefetch Settings?";
 
+/* Reset all custom subtitle appearance settings and restore the device settings. */
+"Reset to System Defaults" = "Reset to System Defaults";
+
 "Resolve Conflicting Data" = "Resolve Conflicting Data";
 
 "Restore" = "Restore";
 
 "Restore Failed" = "Restore Failed";
+
+"Restore Orientation" = "Restore Orientation";
 
 "Restore Report" = "Restore Report";
 
@@ -2788,6 +2844,10 @@ Downloads queue: retry a failed or paused job */
 /* Reading mode */
 "Right to Left" = "Right to Left";
 
+"Rotate to Landscape" = "Rotate to Landscape";
+
+"Rotate your device to change the video orientation. The current window may not allow rotation." = "Rotate your device to change the video orientation. The current window may not allow rotation.";
+
 /* Reading font: the system rounded face */
 "Rounded" = "Rounded";
 
@@ -2798,6 +2858,9 @@ Downloads queue: retry a failed or paused job */
 
 /* Warning shown when only the path of a server address changed */
 "Same host, different path. Review this as a new server." = "Same host, different path. Review this as a new server.";
+
+/* Example subtitle text in the live appearance preview. */
+"Sample subtitle" = "Sample subtitle";
 
 /* Download preset editor: save the preset. */
 "Save" = "Save";
@@ -3289,6 +3352,12 @@ History: the source a series was read on was removed */
 /* Leave positions unavailable when the preferred group is missing. */
 "Strict selection" = "Strict selection";
 
+/* Title of the sheet for customizing soft subtitle appearance. */
+"Subtitle Appearance" = "Subtitle Appearance";
+
+/* VoiceOver label for the sample subtitle shown in subtitle appearance settings. */
+"Subtitle preview" = "Subtitle preview";
+
 /* Subtitle button when no subtitle is selected */
 "Subtitles" = "Subtitles";
 
@@ -3369,6 +3438,15 @@ Reading font: the system font */
 
 /* Reader settings tab: font size and family */
 "Text" = "Text";
+
+/* Subtitle appearance: color of the subtitle letters. */
+"Text Color" = "Text Color";
+
+/* Subtitle appearance setting for the outline or shadow around subtitle text. */
+"Text Edge" = "Text Edge";
+
+/* Subtitle appearance: opacity of the subtitle letters. */
+"Text Opacity" = "Text Opacity";
 
 "That doesn't look like this provider's return address." = "That doesn't look like this provider's return address.";
 
@@ -4030,6 +4108,9 @@ Series details: detail asking the user to retry a read-state change that was not
 
 "Unexpected response" = "Unexpected response";
 
+/* Subtitle text edge style: an even shadow around the letters. */
+"Uniform" = "Uniform";
+
 "Unknown" = "Unknown";
 
 "Unknown Chapter" = "Unknown Chapter";
@@ -4045,6 +4126,8 @@ Series details: detail asking the user to retry a read-state change that was not
 
 /* Replacement confirmation: the source does not provide a revision for this chapter */
 "Unknown revision" = "Unknown revision";
+
+"Unlock Playback Controls" = "Unlock Playback Controls";
 
 /* Reader failure: the offline copy is stored under data protection and the device is locked. */
 "Unlock your device to read this chapter." = "Unlock your device to read this chapter.";
@@ -4130,6 +4213,9 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 /* Button that maps a server category to the suggested Ito category */
 "Use Suggestion" = "Use Suggestion";
 
+/* Keep subtitle appearance linked to the device's Subtitles & Captioning preferences. */
+"Use System Defaults" = "Use System Defaults";
+
 "Use a Personal Access Token" = "Use a Personal Access Token";
 
 /* Use only the explicitly ordered fallback groups. */
@@ -4145,6 +4231,8 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 
 /* Reading mode */
 "Vertical" = "Vertical";
+
+"Video Zoom" = "Video Zoom";
 
 /* Discord status button */
 "View App On GitHub" = "View App On GitHub";
@@ -4289,6 +4377,12 @@ Download state: an automatic download is queued, but the space for automatic dow
 /* Reader background theme */
 "White" = "White";
 
+/* Subtitle appearance: color of the larger box surrounding the text background. */
+"Window Color" = "Window Color";
+
+/* Subtitle appearance: opacity of the larger box surrounding the text background. */
+"Window Opacity" = "Window Opacity";
+
 /* Anime season */
 "Winter" = "Winter";
 
@@ -4325,6 +4419,8 @@ Download state: an automatic download is queued, but the space for automatic dow
 
 /* Automatic downloads: the alert when a limit or setting could not be saved */
 "Your change could not be saved. Try again." = "Your change could not be saved. Try again.";
+
+"Your changes apply to this playback, but could not be saved. Open Playback Settings and try again." = "Your changes apply to this playback, but could not be saved. Open Playback Settings and try again.";
 
 "Your changes could not be saved. Please try again." = "Your changes could not be saved. Please try again.";
 

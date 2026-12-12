@@ -43,7 +43,7 @@ struct MediaDetailReaderViewFactory {
                 signIn: signIn
             )
             .id(id)
-        case .anime(_, let runner, let pluginID, let media, let episode):
+        case .anime(let id, let runner, let pluginID, let media, let episode):
             VideoPlayerView(
                 viewModel: makeVideoPlayerViewModel(
                     runner: runner,
@@ -52,6 +52,7 @@ struct MediaDetailReaderViewFactory {
                     episode: episode
                 )
             )
+            .id(id)
         case .text(let id, let content, let pluginID, let entry, let chapter):
             ReaderRouteView(
                 coordinator: makeRoute(content: content, pluginID: pluginID, entry: entry, chapter: chapter, format: .text),

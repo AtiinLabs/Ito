@@ -9,6 +9,7 @@ struct UITestLaunchConfiguration {
     nonisolated static let resetStorageArgument = "--ui-test-reset-storage"
     nonisolated static let videoPlayerArgument = "--ui-test-video-player"
     nonisolated static let videoFixtureEnvironmentKey = "ITO_UI_TEST_VIDEO_BASE64"
+    nonisolated static let videoSecondEpisodeResultEnvironmentKey = "ITO_UI_TEST_VIDEO_SECOND_EPISODE_RESULT"
     nonisolated static let videoFixtureFileName = "video-controls.mp4"
     nonisolated static let videoFixturePluginID = "ui-test-video"
     nonisolated static let videoFixtureAnimeKey = "ui-test-video-anime"
@@ -262,20 +263,30 @@ enum VideoPlayerUITestFixture {
     }
 
     static func playerView(url: URL) -> VideoPlayerView {
-        let anime = Anime(
-            key: UITestLaunchConfiguration.videoFixtureAnimeKey,
-            title: UITestLaunchConfiguration.videoFixtureTitle
-        )
         let episode = Anime.Episode(
             key: UITestLaunchConfiguration.videoFixtureEpisodeKey,
             title: UITestLaunchConfiguration.videoFixtureTitle,
             episode: 1
         )
-        let dependencies = PreparedVideoPlayerDependencies.unavailable(
+        let nextEpisode = Anime.Episode(key: "ui-test-episode-2", title: "Episode 2", episode: 2)
+        let anime = Anime(
+            key: UITestLaunchConfiguration.videoFixtureAnimeKey,
+            title: UITestLaunchConfiguration.videoFixtureTitle,
+            episodes: [episode, nextEpisode]
+        )
+        var dependencies = PreparedVideoPlayerDependencies.unavailable(
             makePlaybackCoordinator: { AVPlayerVideoPlaybackCoordinator() }
         )
+        let preferences = LocalVideoSubtitlePreferences()
+        dependencies.subtitleAppearanceUpdates = preferences.$rawValue.eraseToAnyPublisher()
+        dependencies.saveSubtitleAppearance = { preferences.rawValue = $0 }
         let viewModel = VideoPlayerViewModel(
-            streamLoader: LocalVideoStreamLoader(url: url),
+            streamLoader: LocalVideoStreamLoader(
+                url: url,
+                secondEpisodeResult: ProcessInfo.processInfo.environment[
+                    UITestLaunchConfiguration.videoSecondEpisodeResultEnvironmentKey
+                ]
+            ),
             pluginID: UITestLaunchConfiguration.videoFixturePluginID,
             anime: anime,
             episode: episode,
@@ -288,11 +299,18 @@ enum VideoPlayerUITestFixture {
 }
 
 @MainActor
+private final class LocalVideoSubtitlePreferences {
+    @Published var rawValue = ""
+}
+
+@MainActor
 private final class LocalVideoStreamLoader: VideoStreamLoading {
     private let url: URL
+    private let secondEpisodeResult: String?
 
-    init(url: URL) {
+    init(url: URL, secondEpisodeResult: String?) {
         self.url = url
+        self.secondEpisodeResult = secondEpisodeResult
     }
 
     func videos(
@@ -301,7 +319,10 @@ private final class LocalVideoStreamLoader: VideoStreamLoading {
         operation: PluginNetworkOperation
     ) async throws -> [Anime.Video] {
         _ = anime
-        _ = episode
+        if episode.key == "ui-test-episode-2" {
+            if secondEpisodeResult == "empty" { return [] }
+            if secondEpisodeResult == "error" { throw CocoaError(.fileReadUnknown) }
+        }
         _ = operation
         return [Anime.Video(url: url.absoluteString, quality: UITestLaunchConfiguration.videoFixtureQuality)]
     }

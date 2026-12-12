@@ -1501,7 +1501,7 @@
 
     },
     "Appearance" : {
-      "comment" : "Reader settings tab: colors and brightness"
+      "comment" : "Reader settings tab: colors and brightness\nSubtitle appearance settings section."
     },
     "Apply" : {
 
@@ -4311,6 +4311,114 @@
     "This entry is unavailable or private on Bangumi. Make sure it is accessible to your account." : {
 
     },
+    "Appearance changes apply to separate subtitle tracks. Subtitles burned into the video cannot be changed." : {
+
+    },
+    "Background Color" : {
+      "comment" : "Subtitle appearance: color directly behind the subtitle text."
+    },
+    "Background Opacity" : {
+      "comment" : "Subtitle appearance: opacity of the background directly behind the text."
+    },
+    "Bottom Placement" : {
+      "comment" : "Subtitle appearance setting for the vertical distance from the bottom edge."
+    },
+    "Couldn't Save Subtitle Appearance" : {
+
+    },
+    "Depressed" : {
+      "comment" : "Subtitle text edge style: a shadow that makes the letters appear inset, not an emotional state."
+    },
+    "Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." : {
+
+    },
+    "Drop Shadow" : {
+      "comment" : "Subtitle text edge style: a shadow behind the letters."
+    },
+    "Fill Video" : {
+
+    },
+    "Font Family" : {
+      "comment" : "Subtitle appearance setting for the typeface family."
+    },
+    "Font Size" : {
+      "comment" : "Subtitle appearance setting for the font size."
+    },
+    "Font size follows the device's Dynamic Type setting." : {
+      "comment" : "Explains that customized subtitle font sizes scale with the system accessibility text size."
+    },
+    "Lock Playback Controls" : {
+
+    },
+    "Monospaced" : {
+      "comment" : "Subtitle font family: characters have equal widths."
+    },
+    "Next Episode" : {
+
+    },
+    "Playback" : {
+      "comment" : "Video player settings section."
+    },
+    "Playback Settings" : {
+
+    },
+    "Playback Volume" : {
+
+    },
+    "Raised" : {
+      "comment" : "Subtitle text edge style: a shadow that makes the letters appear raised."
+    },
+    "Reset to System Defaults" : {
+      "comment" : "Reset all custom subtitle appearance settings and restore the device settings."
+    },
+    "Restore Orientation" : {
+
+    },
+    "Rotate to Landscape" : {
+
+    },
+    "Rotate your device to change the video orientation. The current window may not allow rotation." : {
+
+    },
+    "Sample subtitle" : {
+      "comment" : "Example subtitle text in the live appearance preview."
+    },
+    "Subtitle Appearance" : {
+      "comment" : "Title of the sheet for customizing soft subtitle appearance."
+    },
+    "Subtitle preview" : {
+      "comment" : "VoiceOver label for the sample subtitle shown in subtitle appearance settings."
+    },
+    "Text Color" : {
+      "comment" : "Subtitle appearance: color of the subtitle letters."
+    },
+    "Text Edge" : {
+      "comment" : "Subtitle appearance setting for the outline or shadow around subtitle text."
+    },
+    "Text Opacity" : {
+      "comment" : "Subtitle appearance: opacity of the subtitle letters."
+    },
+    "Uniform" : {
+      "comment" : "Subtitle text edge style: an even shadow around the letters."
+    },
+    "Unlock Playback Controls" : {
+
+    },
+    "Use System Defaults" : {
+      "comment" : "Keep subtitle appearance linked to the device's Subtitles & Captioning preferences."
+    },
+    "Video Zoom" : {
+
+    },
+    "Window Color" : {
+      "comment" : "Subtitle appearance: color of the larger box surrounding the text background."
+    },
+    "Window Opacity" : {
+      "comment" : "Subtitle appearance: opacity of the larger box surrounding the text background."
+    },
+    "Your changes apply to this playback, but could not be saved. Open Playback Settings and try again." : {
+
+    },
     "Pause" : {
       "comment" : "Pauses video playback\nRule sheet: pause the rule"
     },
@@ -4463,7 +4571,7 @@
 
     },
     "Preview" : {
-      "comment" : "Section header above the counts of what will be sent"
+      "comment" : "Section header above the counts of what will be sent\nSubtitle appearance settings section containing a live sample."
     },
     "Previous" : {
       "comment" : "Featured carousel control: shows the previous item."

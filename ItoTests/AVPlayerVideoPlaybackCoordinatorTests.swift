@@ -18,6 +18,77 @@ final class AVPlayerVideoPlaybackCoordinatorTests: XCTestCase {
         }
     }
 
+    private func localPlayer() async throws -> AVPlayerVideoPlaybackCoordinator {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "video-controls", withExtension: "mp4"))
+        let coordinator = AVPlayerVideoPlaybackCoordinator(audioSession: AudioSessionSpy())
+        let ready = expectation(description: "Local clip exposes a seekable range")
+        var fulfilled = false
+        coordinator.transportUpdateHandler = { state in
+            if state.seekableRange != nil, !fulfilled {
+                fulfilled = true
+                ready.fulfill()
+            }
+        }
+        let prepared = try await coordinator.prepare(video: Anime.Video(url: url.absoluteString, quality: "test"))
+        XCTAssertTrue(coordinator.activate(try XCTUnwrap(prepared), startTime: nil) { _, _ in })
+        await fulfillment(of: [ready], timeout: 5)
+        coordinator.pause()
+        return coordinator
+    }
+
+    func testTemporaryBoostRestoresRateAndCannotStartPausedPlayback() async throws {
+        let coordinator = try await localPlayer()
+        defer { coordinator.shutdown() }
+        let surface = try XCTUnwrap(coordinator.surface as? AVPlayerVideoPlaybackSurface)
+        XCTAssertFalse(coordinator.setPlaybackBoost(true))
+        XCTAssertEqual(surface.player.rate, 0)
+        coordinator.play()
+        XCTAssertTrue(coordinator.setPlaybackBoost(true))
+        XCTAssertEqual(surface.player.rate, 2)
+        XCTAssertFalse(coordinator.setPlaybackBoost(false))
+        XCTAssertEqual(surface.player.rate, 1)
+        _ = coordinator.setPlaybackBoost(true)
+        coordinator.pause()
+        coordinator.play()
+        XCTAssertEqual(surface.player.rate, 1)
+    }
+
+    func testRelativeSeeksAccumulatePendingTargetsAndClampAtBothEnds() async throws {
+        let coordinator = try await localPlayer()
+        defer { coordinator.shutdown() }
+        let settled = expectation(description: "Latest relative seek wins")
+        var fulfilled = false
+        coordinator.transportUpdateHandler = { state in
+            if abs(state.position - 3) < 0.05, !fulfilled {
+                fulfilled = true
+                XCTAssertFalse(state.wantsPlayback)
+                settled.fulfill()
+            }
+        }
+        XCTAssertTrue(coordinator.seek(to: 12))
+        XCTAssertEqual(coordinator.seek(by: 10), 13)
+        XCTAssertEqual(coordinator.seek(by: -10), 3)
+        XCTAssertNil(coordinator.seek(by: .infinity))
+        await fulfillment(of: [settled], timeout: 5)
+        XCTAssertEqual(coordinator.seek(by: -10), 0)
+    }
+
+    func testScrubPreviewUsesBoundedFramesFromTheAdmittedAsset() async throws {
+        let coordinator = try await localPlayer()
+        defer { coordinator.shutdown() }
+        let preview = expectation(description: "Local scrub preview")
+        coordinator.requestThumbnail(at: 1) { image in
+            XCTAssertNotNil(image)
+            if let image {
+                XCTAssertLessThanOrEqual(image.width, 240)
+                XCTAssertLessThanOrEqual(image.height, 135)
+                XCTAssertGreaterThan(image.width, image.height)
+            }
+            preview.fulfill()
+        }
+        await fulfillment(of: [preview], timeout: 5)
+    }
+
     func testActivateAndPlayConfigureAudioSessionAndShutdownDeactivatesOnce() async throws {
         let spy = AudioSessionSpy()
         let coordinator = AVPlayerVideoPlaybackCoordinator(audioSession: spy)

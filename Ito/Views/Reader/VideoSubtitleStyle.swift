@@ -17,6 +17,41 @@ nonisolated struct VideoSubtitleStyle: Equatable {
     let windowColor: Color
     let windowCornerRadius: CGFloat
     let textEdgeStyle: MACaptionAppearanceTextEdgeStyle
+    let bottomPlacement: CGFloat
+
+    func applying(_ appearance: VideoSubtitleAppearance) -> VideoSubtitleStyle {
+        guard !appearance.usesSystemDefaults else { return self }
+
+        let pointSize = UIFontMetrics(forTextStyle: .title2).scaledValue(for: appearance.fontSize)
+        let baseFont: UIFont
+        switch appearance.fontFamily {
+        case .system:
+            baseFont = .systemFont(ofSize: pointSize, weight: .semibold)
+        case .serif, .rounded, .monospaced:
+            let design: UIFontDescriptor.SystemDesign
+            switch appearance.fontFamily {
+            case .serif: design = .serif
+            case .rounded: design = .rounded
+            case .monospaced: design = .monospaced
+            case .system: design = .default
+            }
+            let systemFont = UIFont.systemFont(ofSize: pointSize, weight: .semibold)
+            let descriptor = systemFont.fontDescriptor.withDesign(design) ?? systemFont.fontDescriptor
+            baseFont = UIFont(descriptor: descriptor, size: pointSize)
+        }
+
+        return VideoSubtitleStyle(
+            font: baseFont,
+            foregroundColor: appearance.textColor.color.opacity(appearance.textOpacity),
+            backgroundColor: appearance.backgroundColor.color.opacity(appearance.backgroundOpacity),
+            windowColor: appearance.windowColor.color.opacity(appearance.windowOpacity),
+            windowCornerRadius: windowCornerRadius,
+            textEdgeStyle: appearance.textEdgeStyle.captionStyle,
+            bottomPlacement: CGFloat(appearance.bottomPlacement)
+        )
+    }
+
+    static let defaultBottomPlacement: CGFloat = 28
 
     var edgeShadow: EdgeShadow? {
         switch textEdgeStyle {
@@ -144,7 +179,8 @@ nonisolated struct VideoSubtitleStyle: Equatable {
             backgroundColor: bgColor,
             windowColor: winColor,
             windowCornerRadius: cornerRadius,
-            textEdgeStyle: textEdgeStyle
+            textEdgeStyle: textEdgeStyle,
+            bottomPlacement: defaultBottomPlacement
         )
     }
 
@@ -159,5 +195,115 @@ nonisolated struct VideoSubtitleStyle: Equatable {
             return Color(uiColor: UIColor(cgColor: cgColor).withAlphaComponent(alpha))
         }
         return Color(uiColor: fallback.withAlphaComponent(alpha))
+    }
+}
+
+/// User-selected subtitle appearance; system preferences remain active until customized.
+nonisolated struct VideoSubtitleAppearance: Codable, Equatable, Sendable {
+    var usesSystemDefaults = true
+    var fontFamily: VideoSubtitleFontFamily = .system
+    var fontSize = 22.0
+    var textColor = VideoSubtitleColor(red: 1, green: 1, blue: 1)
+    var textOpacity = 1.0
+    var backgroundColor = VideoSubtitleColor(red: 0, green: 0, blue: 0)
+    var backgroundOpacity = 0.75
+    var windowColor = VideoSubtitleColor(red: 0, green: 0, blue: 0)
+    var windowOpacity = 0.0
+    var textEdgeStyle = VideoSubtitleTextEdge.dropShadow
+    var bottomPlacement = 28.0
+
+    static let systemDefault = VideoSubtitleAppearance()
+
+    var rawValue: String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(self),
+              let value = String(bytes: data, encoding: .utf8) else {
+            return "{}"
+        }
+        return value
+    }
+
+    init(rawValue: String) {
+        guard let data = rawValue.data(using: .utf8),
+              let appearance = try? JSONDecoder().decode(Self.self, from: data) else {
+            self = .systemDefault
+            return
+        }
+        self = appearance
+        fontSize = min(max(fontSize, 12), 48)
+        bottomPlacement = min(max(bottomPlacement, 16), 160)
+        textOpacity = min(max(textOpacity, 0), 1)
+        backgroundOpacity = min(max(backgroundOpacity, 0), 1)
+        windowOpacity = min(max(windowOpacity, 0), 1)
+        textColor.clamp()
+        backgroundColor.clamp()
+        windowColor.clamp()
+    }
+
+    init() {}
+}
+
+nonisolated enum VideoSubtitleFontFamily: String, Codable, CaseIterable, Identifiable, Sendable {
+    case system
+    case serif
+    case rounded
+    case monospaced
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "System"
+        case .serif: "Serif"
+        case .rounded: "Rounded"
+        case .monospaced: "Monospaced"
+        }
+    }
+}
+
+nonisolated struct VideoSubtitleColor: Codable, Equatable, Sendable {
+    var red: Double
+    var green: Double
+    var blue: Double
+
+    var color: Color {
+        Color(.sRGB, red: red, green: green, blue: blue)
+    }
+
+    mutating func clamp() {
+        red = min(max(red, 0), 1)
+        green = min(max(green, 0), 1)
+        blue = min(max(blue, 0), 1)
+    }
+}
+
+nonisolated enum VideoSubtitleTextEdge: String, Codable, CaseIterable, Identifiable, Sendable {
+    case none
+    case dropShadow
+    case raised
+    case depressed
+    case uniform
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .none: "None"
+        case .dropShadow: "Drop Shadow"
+        case .raised: "Raised"
+        case .depressed: "Depressed"
+        case .uniform: "Uniform"
+        }
+    }
+
+    var captionStyle: MACaptionAppearanceTextEdgeStyle {
+        switch self {
+        case .none: .none
+        case .dropShadow: .dropShadow
+        case .raised: .raised
+        case .depressed: .depressed
+        case .uniform: .uniform
+        }
     }
 }

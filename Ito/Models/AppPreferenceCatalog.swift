@@ -128,6 +128,7 @@ nonisolated public enum AppPreferenceKeys {
     public static let automaticDownloadQueueLimit = "Ito.AutomaticDownloadQueueLimit"
     public static let automaticDownloadQuotaGiB = "Ito.AutomaticDownloadQuotaGiB"
     public static let subscriptionAttentionNotifications = "Ito.SubscriptionAttentionNotifications"
+    public static let videoSubtitleAppearance = "Ito.VideoSubtitleAppearance"
 }
 
 nonisolated public enum AppPreferenceCatalog {
@@ -170,6 +171,9 @@ nonisolated public enum AppPreferenceCatalog {
     }
     /// Whether a notification may say that an automatic download rule needs a decision. Off until the person turns it on.
     public static let subscriptionAttentionNotifications = boolean(AppPreferenceKeys.subscriptionAttentionNotifications, defaultValue: false)
+    public static let videoSubtitleAppearance = AppPreferenceKey<String>(
+        name: AppPreferenceKeys.videoSubtitleAppearance, defaultValue: ""
+    ) { _ in true }
 
     private static func boolean(_ name: String, defaultValue: Bool) -> AppPreferenceKey<Bool> {
         AppPreferenceKey(name: name, defaultValue: defaultValue) { _ in true }
@@ -210,6 +214,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
     case automaticDownloadQueueLimit = "Ito.AutomaticDownloadQueueLimit"
     case automaticDownloadQuotaGiB = "Ito.AutomaticDownloadQuotaGiB"
     case subscriptionAttentionNotifications = "Ito.SubscriptionAttentionNotifications"
+    case videoSubtitleAppearance = "Ito.VideoSubtitleAppearance"
     /// Schema-only tombstone: old complete backups may carry this exact key.
     case retiredSourceHomeWideLayout = "Ito.SourceHomeWideLayout"
 
@@ -226,7 +231,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
         case .novelFontSize, .novelLineSpacing, .diskCacheLimitGB:
             return .numericNSNumber
         case .discordRPCURL, .appTheme, .novelFontFamily, .novelTheme, .networkDownloadMode,
-             .retiredSourceHomeWideLayout:
+             .retiredSourceHomeWideLayout, .videoSubtitleAppearance:
             return .string
         }
     }
@@ -252,6 +257,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
         case .automaticDownloadQueueLimit: encode(AppPreferenceCatalog.automaticDownloadQueueLimit.defaultValue)
         case .automaticDownloadQuotaGiB: encode(AppPreferenceCatalog.automaticDownloadQuotaGiB.defaultValue)
         case .diskCacheLimitGB: encode(10.0)
+        case .videoSubtitleAppearance: encode(AppPreferenceCatalog.videoSubtitleAppearance.defaultValue)
         }
     }
 
@@ -272,7 +278,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
         switch self {
         case .networkDownloadMode, .adjacentChapterPrefetchCount, .askBeforeSwitchingGroups,
              .automaticDownloadQueueLimit, .automaticDownloadQuotaGiB, .subscriptionAttentionNotifications,
-             .retiredSourceHomeWideLayout: false
+             .retiredSourceHomeWideLayout, .videoSubtitleAppearance: false
         default: true
         }
     }
@@ -283,7 +289,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
         switch self {
         case .networkDownloadMode, .adjacentChapterPrefetchCount, .askBeforeSwitchingGroups,
              .automaticDownloadQueueLimit, .automaticDownloadQuotaGiB, .subscriptionAttentionNotifications,
-             .retiredSourceHomeWideLayout: true
+             .retiredSourceHomeWideLayout, .videoSubtitleAppearance: true
         default: false
         }
     }
@@ -374,6 +380,8 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
             return (value as? Int).map { AppPreferenceCatalog.automaticDownloadQueueLimit.isValid($0) } ?? false
         case .automaticDownloadQuotaGiB:
             return (value as? Int).map { AppPreferenceCatalog.automaticDownloadQuotaGiB.isValid($0) } ?? false
+        case .videoSubtitleAppearance:
+            return value is String
         }
     }
 

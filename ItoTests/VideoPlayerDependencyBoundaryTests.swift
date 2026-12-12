@@ -155,7 +155,8 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
             malCredentialStore: FakeTrackerCredentialStore(),
             mangaBakaCredentialStore: FakeTrackerCredentialStore(),
             legacyTokenStore: FakeLegacyTokenStore(),
-            usernameDefaults: defaults
+            usernameDefaults: defaults,
+            bangumiCredentialStore: FakeTrackerCredentialStore()
         )
         let discord = DiscordRPCManager(libraryManager: library)
         let plugin = PluginManager(
@@ -167,6 +168,7 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
             readProgressManager: progress,
             historyManager: history,
             trackerManager: tracker,
+            settingsStore: AppSettingsStore(dbPool: database.dbPool, networkPolicy: NetworkPolicyCenter()),
             discordRPCManager: discord,
             pluginManager: plugin,
             presentationLogger: logger

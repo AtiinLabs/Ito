@@ -4,7 +4,47 @@ import UIKit
 import XCTest
 @testable import Ito
 
+@MainActor
 final class VideoSubtitleStyleTests: XCTestCase {
+    func testCustomAppearanceSurvivesPersistenceAndAppliesVisibleSettings() {
+        var appearance = VideoSubtitleAppearance()
+        appearance.usesSystemDefaults = false
+        appearance.fontFamily = .serif
+        appearance.fontSize = 36
+        appearance.textOpacity = 0.6
+        appearance.backgroundOpacity = 0.3
+        appearance.textEdgeStyle = .uniform
+        appearance.bottomPlacement = 84
+        let restored = VideoSubtitleAppearance(rawValue: appearance.rawValue)
+        XCTAssertEqual(restored, appearance)
+        let style = VideoSubtitleStyle.current().applying(restored)
+        XCTAssertEqual(style.font.pointSize, UIFontMetrics(forTextStyle: .title2).scaledValue(for: 36))
+        XCTAssertEqual(style.textEdgeStyle, .uniform)
+        XCTAssertEqual(style.bottomPlacement, 84)
+        XCTAssertEqual(style.foregroundColor, restored.textColor.color.opacity(0.6))
+        XCTAssertEqual(style.backgroundColor, restored.backgroundColor.color.opacity(0.3))
+    }
+
+    func testCorruptAppearanceAndResetPreserveSystemCaptionPreferences() {
+        let system = VideoSubtitleStyle.current()
+        XCTAssertEqual(system.applying(VideoSubtitleAppearance(rawValue: "invalid")), system)
+        XCTAssertEqual(system.applying(.systemDefault), system)
+    }
+
+    func testRestoredAppearanceBoundsKeepFontsAndColorsWithinEditorRanges() {
+        var stored = VideoSubtitleAppearance()
+        stored.usesSystemDefaults = false
+        stored.fontSize = 1e200
+        stored.bottomPlacement = -100
+        stored.textColor = VideoSubtitleColor(red: 3, green: -2, blue: 0.5)
+        stored.textOpacity = 100
+        let restored = VideoSubtitleAppearance(rawValue: stored.rawValue)
+        XCTAssertEqual(restored.fontSize, 48)
+        XCTAssertEqual(restored.bottomPlacement, 16)
+        XCTAssertEqual(restored.textOpacity, 1)
+        XCTAssertEqual(restored.textColor, VideoSubtitleColor(red: 1, green: 0, blue: 0.5))
+    }
+
     func testDefaultFallbackProducesReadableStyle() {
         let style = VideoSubtitleStyle.resolve(
             baseFontSize: 22,

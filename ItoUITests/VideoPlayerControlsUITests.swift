@@ -80,7 +80,239 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(waitUntilGone(skip, timeout: 5))
     }
 
-    private func openFixture() -> XCUIApplication {
+    func testDoubleTapRightClampsNearEndWhilePausedWithoutHidingControls() {
+        let app = openFixture()
+        let timeline = app.sliders["videoTimeline"]
+        let playPause = app.buttons["videoPlayPause"]
+        let controlsToggle = app.buttons["videoControlsToggle"]
+        _ = pauseAtInterior(app)
+
+        XCTAssertEqual(playPause.label, "Play")
+        XCTAssertEqual(controlsToggle.label, "Hide Playback Controls")
+
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)).doubleTap()
+
+        XCTAssertTrue(waitForPosition(timeline, "0:13"))
+        XCTAssertTrue(timeline.exists, "A double tap must not hide the transport")
+        XCTAssertEqual(playPause.label, "Play", "A seek must not start playback")
+        XCTAssertEqual(controlsToggle.label, "Hide Playback Controls", "A double tap must not toggle controls")
+    }
+
+    func testDoubleTapLeftClampsNearStartWhilePausedWithoutHidingControls() {
+        let app = openFixture()
+        let timeline = app.sliders["videoTimeline"]
+        let playPause = app.buttons["videoPlayPause"]
+        let controlsToggle = app.buttons["videoControlsToggle"]
+        _ = pauseAtInterior(app)
+
+        XCTAssertEqual(playPause.label, "Play")
+        XCTAssertEqual(controlsToggle.label, "Hide Playback Controls")
+
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).doubleTap()
+
+        XCTAssertTrue(waitForPosition(timeline, "0:00"))
+        XCTAssertTrue(timeline.exists, "A double tap must not hide the transport")
+        XCTAssertEqual(playPause.label, "Play", "A seek must not start playback")
+        XCTAssertEqual(controlsToggle.label, "Hide Playback Controls", "A double tap must not toggle controls")
+    }
+
+    func testLockedScreenIgnoresDoubleTapsUntilUnlockRestoresTransport() {
+        let app = openFixture()
+        let timeline = app.sliders["videoTimeline"]
+        let playPause = app.buttons["videoPlayPause"]
+        let baseline = pauseAtInterior(app)
+        XCTAssertEqual(playPause.label, "Play")
+
+        app.buttons["videoPlaybackSettings"].tap()
+        app.buttons["videoLock"].tap()
+        let unlock = app.buttons["videoUnlock"]
+        XCTAssertTrue(unlock.waitForExistence(timeout: 5), "The locked screen must show its unlock control")
+        XCTAssertFalse(timeline.exists, "The transport must be hidden while locked")
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)).doubleTap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).doubleTap()
+        unlock.tap()
+
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5), "Unlocking must restore the transport")
+        XCTAssertEqual(playPause.label, "Play")
+        XCTAssertTrue(waitForPosition(timeline, baseline), "Gestures must not seek while the screen is locked")
+
+        app.buttons["videoControlsToggle"]
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
+            .doubleTap()
+
+        XCTAssertTrue(waitForPosition(timeline, "0:13"), "The surface must respond to gestures after unlocking")
+        XCTAssertEqual(playPause.label, "Play")
+    }
+
+    func testPinchAndSideSwipesUpdateVideoSettingsWithoutChangingTheOtherLevel() {
+        let app = openFixture()
+        app.buttons["videoPlayPause"].tap()
+        let surface = app.buttons["videoControlsToggle"]
+        surface.pinch(withScale: 2, velocity: 2)
+        let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.35))
+        let end = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.8))
+        start.press(forDuration: 0.05, thenDragTo: end)
+        app.buttons["videoPlaybackSettings"].tap()
+        let volume = app.sliders["videoVolume"]
+        XCTAssertTrue(volume.waitForExistence(timeout: 5))
+        let loweredVolume = percentage(volume)
+        XCTAssertLessThan(loweredVolume, 0.9)
+        XCTAssertGreaterThanOrEqual(loweredVolume, 0)
+        XCTAssertGreaterThan(percentage(app.sliders["videoZoom"]), 1.5)
+        XCTAssertTrue(app.sliders["videoBrightness"].exists)
+        app.buttons["Done"].tap()
+        let leftStart = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.7))
+        let leftEnd = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.3))
+        leftStart.press(forDuration: 0.05, thenDragTo: leftEnd)
+        app.buttons["videoPlaybackSettings"].tap()
+        XCTAssertEqual(percentage(volume), loweredVolume, accuracy: 0.02)
+        let rotate = app.buttons["videoRotate"]
+        rotate.tap()
+        let guidance = app.staticTexts["Rotate your device to change the video orientation. The current window may not allow rotation."]
+        let requestedOrDenied = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in rotate.label == "Restore Orientation" || guidance.exists },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [requestedOrDenied], timeout: 5), .completed)
+        if rotate.label == "Restore Orientation" {
+            rotate.tap()
+            let restoredOrDenied = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in rotate.label == "Rotate to Landscape" || guidance.exists },
+                object: nil
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [restoredOrDenied], timeout: 5), .completed)
+        }
+    }
+
+    func testEpisodeSelectionAndCaptionSettingsRemainInsideThePlayer() {
+        let app = openFixture()
+        app.buttons["videoPlayPause"].tap()
+        app.buttons["videoNextEpisode"].tap()
+        pausePlayback(app)
+        XCTAssertTrue(waitUntilGone(app.buttons["videoNextEpisode"], timeout: 5))
+        let timeline = app.sliders["videoTimeline"]
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5))
+        app.buttons["videoEpisodes"].tap()
+        XCTAssertTrue(app.navigationBars["Episodes"].waitForExistence(timeout: 5))
+        let firstEpisode = app.buttons["videoEpisode-0"]
+        XCTAssertTrue(firstEpisode.waitForExistence(timeout: 5))
+        firstEpisode.tap()
+        pausePlayback(app)
+        XCTAssertTrue(app.buttons["videoNextEpisode"].waitForExistence(timeout: 5))
+        app.buttons["videoPlaybackSettings"].tap()
+        app.buttons["Subtitle Appearance"].tap()
+        let defaults = app.switches["Use System Defaults"]
+        XCTAssertTrue(defaults.waitForExistence(timeout: 5))
+        let nativeSwitch = defaults.switches.firstMatch
+        let control = nativeSwitch.exists ? nativeSwitch : defaults
+        XCTAssertEqual(control.value as? String, "1")
+        control.tap()
+        let switchedOff = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "0"),
+            object: control
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [switchedOff], timeout: 5), .completed)
+        let fontSize = app.sliders["videoSubtitleFontSize"]
+        XCTAssertTrue(fontSize.waitForExistence(timeout: 5))
+        let previousSize = fontSize.value as? String
+        fontSize.adjust(toNormalizedSliderPosition: 0.7)
+        XCTAssertNotEqual(fontSize.value as? String, previousSize)
+    }
+
+    func testPausedTimelineScrubCommitsAcknowledgedPosition() {
+        let app = openFixture()
+        _ = pauseAtInterior(app)
+        let timeline = app.sliders["videoTimeline"]
+        timeline.adjust(toNormalizedSliderPosition: 0.7)
+        XCTAssertTrue(waitForPosition(timeline, in: 8...11), "Releasing a paused scrub must commit the selected time, not revert to the pre-scrub position")
+        XCTAssertEqual(app.buttons["videoPlayPause"].label, "Play")
+    }
+
+    func testEmptyEpisodeKeepsCloseAndEpisodeRecoveryAvailable() {
+        verifyEpisodeRecovery(result: "empty", message: "No playable streams found.")
+    }
+
+    func testFailedEpisodeKeepsCloseAndEpisodeRecoveryAvailable() {
+        verifyEpisodeRecovery(result: "error", message: "Error Loading Video")
+    }
+
+    private func verifyEpisodeRecovery(result: String, message: String) {
+        let app = openFixture(secondEpisodeResult: result)
+        pausePlayback(app)
+        app.buttons["videoNextEpisode"].tap()
+        XCTAssertTrue(app.staticTexts[message].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["videoClose"].isHittable)
+        app.buttons["videoEpisodes"].tap()
+        let firstEpisode = app.buttons["videoEpisode-0"]
+        XCTAssertTrue(firstEpisode.waitForExistence(timeout: 5))
+        firstEpisode.tap()
+        let timeline = app.sliders["videoTimeline"]
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5))
+        pausePlayback(app)
+        XCTAssertTrue(app.buttons["videoNextEpisode"].isHittable)
+    }
+
+    private func pausePlayback(_ app: XCUIApplication) {
+        let playback = app.buttons["videoPlayPause"]
+        if !playback.exists {
+            let surface = app.buttons["videoControlsToggle"]
+            XCTAssertTrue(surface.exists || surface.waitForExistence(timeout: 5))
+            if surface.label == "Show Playback Controls" {
+                surface.tap()
+            }
+        }
+        XCTAssertTrue(playback.exists || playback.waitForExistence(timeout: 5))
+        if playback.label == "Pause" {
+            playback.tap()
+        }
+        XCTAssertEqual(playback.label, "Play")
+    }
+
+    private func pauseAtInterior(_ app: XCUIApplication) -> String {
+        let playPause = app.buttons["videoPlayPause"]
+        playPause.tap()
+        XCTAssertEqual(playPause.label, "Play")
+        let skip = app.buttons["videoSkipSegment"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        XCTAssertEqual(skip.label, "Skip Intro")
+        skip.tap()
+        let timeline = app.sliders["videoTimeline"]
+        XCTAssertTrue(waitForPosition(timeline, in: 4...9))
+        return timeline.value as? String ?? ""
+    }
+
+    private func waitForPosition(_ timeline: XCUIElement, in range: ClosedRange<Int>) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                guard let time = timeline.value as? String else { return false }
+                let parts = time.split(separator: ":").compactMap { Int($0) }
+                guard parts.count == 2 else { return false }
+                return range.contains(parts[0] * 60 + parts[1])
+            },
+            object: timeline
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+    }
+
+    private func percentage(_ element: XCUIElement) -> Double {
+        let value = (element.value as? String ?? "").filter { $0.isNumber || $0 == "." }
+        guard let number = Double(value) else {
+            XCTFail("Expected a native percentage value")
+            return .nan
+        }
+        return number / 100
+    }
+
+    private func waitForPosition(_ timeline: XCUIElement, _ expectedTime: String) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", expectedTime),
+            object: timeline
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
+    }
+
+    private func openFixture(secondEpisodeResult: String? = nil) -> XCUIApplication {
         let previousOrientation = XCUIDevice.shared.orientation
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { XCUIDevice.shared.orientation = previousOrientation }
@@ -89,10 +321,17 @@ final class VideoPlayerControlsUITests: XCTestCase {
             "--ui-test-video-player"
         ])
         app.launchEnvironment["ITO_UI_TEST_VIDEO_BASE64"] = Self.videoFixtureBase64
+        app.launchEnvironment["ITO_UI_TEST_VIDEO_SECOND_EPISODE_RESULT"] = secondEpisodeResult
         app.launch()
+        let surface = app.buttons["videoControlsToggle"]
+        XCTAssertTrue(surface.exists || surface.waitForExistence(timeout: 20), "The local H.264 player did not become ready")
+        if surface.label == "Show Playback Controls" {
+            surface.tap()
+        }
         let timeline = app.sliders["videoTimeline"]
-        XCTAssertTrue(timeline.waitForExistence(timeout: 20), "The local H.264 player did not become ready")
-        XCTAssertTrue(app.buttons["videoPlayPause"].waitForExistence(timeout: 5))
+        XCTAssertTrue(timeline.exists || timeline.waitForExistence(timeout: 5))
+        let playback = app.buttons["videoPlayPause"]
+        XCTAssertTrue(playback.exists || playback.waitForExistence(timeout: 5))
         return app
     }
 
