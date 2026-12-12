@@ -1,3 +1,4 @@
+import BangumiSDK
 import Combine
 import Foundation
 import UIKit
@@ -12,6 +13,7 @@ struct TrackerProviderPresentation: Identifiable, Equatable {
     var tracksAnime = true
     /// Where the user creates a sign-in token, for trackers without OAuth sign-in; `nil` otherwise.
     var tokenCreationURL: URL?
+    var supportsOAuthAuthentication = true
 
     var id: String { identifier }
 }
@@ -303,15 +305,15 @@ final class TrackerProviderService:
 
     func getScoreFormat(providerID: String) async throws -> TrackerScoreSession? {
         let provider = try provider(for: providerID)
-        guard let editing = provider as? any TrackerScoreEditing else { return nil }
+        guard let editing = provider as? any TrackerSessionEditing else { return nil }
         let identity = editing.scoreEditingIdentity
-        let format = try await editing.getScoreFormat()
+        let format = try await (provider as? any TrackerScoreEditing)?.getScoreFormat()
         guard editing.scoreEditingIdentity == identity else { throw TrackerScoreEditingError.accountChanged }
         return TrackerScoreSession(format: format, identity: identity)
     }
 
     func validateScoreSession(providerID: String, scoreSession: TrackerScoreSession) throws {
-        guard let editing = try provider(for: providerID) as? any TrackerScoreEditing else {
+        guard let editing = try provider(for: providerID) as? any TrackerSessionEditing else {
             throw TrackerScoreEditingError.unsupportedProvider
         }
         guard editing.scoreEditingIdentity == scoreSession.identity else {
@@ -322,7 +324,7 @@ final class TrackerProviderService:
     func getScoredMediaListEntry(
         providerID: String, mediaID: String, scoreSession: TrackerScoreSession
     ) async throws -> TrackerMediaEntry? {
-        guard let editing = try provider(for: providerID) as? any TrackerScoreEditing else {
+        guard let editing = try provider(for: providerID) as? any TrackerSessionEditing else {
             throw TrackerScoreEditingError.unsupportedProvider
         }
         return try await editing.getMediaListEntry(mediaId: mediaID, scoreSession: scoreSession)
@@ -337,8 +339,11 @@ final class TrackerProviderService:
         scoreSession: TrackerScoreSession?
     ) async throws {
         let provider = try provider(for: providerID)
+        if score != nil, !(provider is any TrackerScoreEditing) {
+            throw TrackerScoreEditingError.unsupportedProvider
+        }
         if score != nil || scoreSession != nil {
-            guard let editing = provider as? any TrackerScoreEditing else {
+            guard let editing = provider as? any TrackerSessionEditing else {
                 throw TrackerScoreEditingError.unsupportedProvider
             }
             try await editing.updateEntry(
@@ -420,7 +425,8 @@ final class TrackerProviderService:
             username: provider.username,
             credentialState: credentialState,
             tracksAnime: provider.tracksAnime,
-            tokenCreationURL: (provider as? any TrackerTokenAuthenticating)?.tokenCreationURL
+            tokenCreationURL: (provider as? any TrackerTokenAuthenticating)?.tokenCreationURL,
+            supportsOAuthAuthentication: provider.supportsOAuthAuthentication
         )
     }
 }
@@ -471,6 +477,9 @@ final class TrackerExternalURLOpener: TrackerExternalURLOpening {
         case MangaBakaCredentialRepository.providerID:
             guard let id = Int(media.id), id > 0 else { return nil }
             return URL(string: "https://mangabaka.org/manga/\(id)")
+        case BangumiCredentialRepository.providerID:
+            guard let id = BangumiMediaID(rawValue: media.id) else { return nil }
+            return URL(string: "https://bgm.tv/subject/\(id.id)")
         default:
             return nil
         }
@@ -682,7 +691,10 @@ extension TrackerMedia {
         if let malID = MALMediaID(rawValue: id) {
             return malID.kind == .manga
         }
-        // AniList and MangaBaka formats; MyAnimeList ids carry their kind above.
+        if let bangumiID = BangumiMediaID(rawValue: id) {
+            return bangumiID.subjectType == .book
+        }
+        // Fall back to format metadata for providers whose IDs do not carry a media kind.
         return ["MANGA", "NOVEL", "ONE_SHOT", "MANHWA", "MANHUA", "OEL"].contains(format)
     }
 }

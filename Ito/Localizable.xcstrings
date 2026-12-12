@@ -2932,6 +2932,9 @@
     "Hiatus" : {
       "comment" : "Series status: paused"
     },
+    "Hide Details" : {
+      "comment" : "Toolbar button that hides the detail column so the list fills the width."
+    },
     "Hide Earlier" : {
       "comment" : "History: collapse a series' earlier chapters"
     },
@@ -4230,8 +4233,86 @@
     "Partly done on the server" : {
       "comment" : "Banner: a server action finished for some chapters and failed for others\nSeries details: a server action finished for some chapters and failed for others."
     },
+    "Hide Playback Controls" : {
+      "comment" : "Accessibility action on the video surface"
+    },
+    "Play" : {
+      "comment" : "Starts or resumes video playback"
+    },
+    "Playback Position" : {
+      "comment" : "Accessibility label for the video timeline slider"
+    },
+    "Playback couldn’t continue." : {
+      "comment" : "Error shown when the video player fails after loading a stream"
+    },
+    "Show Playback Controls" : {
+      "comment" : "Accessibility action on the video surface"
+    },
+    "Skip Intro" : {
+      "comment" : "Button that seeks to the end of an anime opening"
+    },
+    "Skip Outro" : {
+      "comment" : "Button that seeks to the end of an anime ending"
+    },
+    "Bangumi accepted part of this update. Review the entry in Bangumi before trying again." : {
+
+    },
+    "Bangumi did not confirm this progress. Review the entry on Bangumi before trying again." : {
+
+    },
+    "Bangumi does not support the selected library status." : {
+
+    },
+    "Bangumi progress cannot be lowered in Ito. Change it on Bangumi." : {
+
+    },
+    "Bangumi rejected this personal access token. Create a new token with the needed permissions and sign in again." : {
+
+    },
+    "Bangumi reports library state %lld, which Ito does not support yet." : {
+      "comment" : "The interpolated number is the tracker’s unknown collection status code."
+    },
+    "Bangumi returned an incomplete episode list. Try again before saving progress." : {
+
+    },
+    "Bangumi returned an incomplete or mismatched entry. Check that this entry is accessible in Bangumi." : {
+
+    },
+    "Bangumi sign-in could not be saved securely. Try again." : {
+
+    },
+    "Bangumi's episode ordering is ambiguous. Ito could not safely update progress." : {
+
+    },
+    "Create a token that can read and update your Bangumi collection. Paste it here, and renew it on Bangumi when it expires." : {
+
+    },
+    "Ito could not confirm whether Bangumi saved this update. Check the entry before trying again." : {
+
+    },
+    "Not signed in to Bangumi." : {
+
+    },
+    "Sign in to Bangumi with a personal access token." : {
+
+    },
+    "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed." : {
+
+    },
+    "The linked Bangumi id is invalid." : {
+
+    },
+    "The requested progress is outside Bangumi's supported range." : {
+
+    },
+    "The saved Bangumi credential could not be read. Sign in again." : {
+
+    },
+    "This entry is unavailable or private on Bangumi. Make sure it is accessible to your account." : {
+
+    },
     "Pause" : {
-      "comment" : "Rule sheet: pause the rule"
+      "comment" : "Pauses video playback\nRule sheet: pause the rule"
     },
     "Paused" : {
       "comment" : "Automatic downloads: status of a rule the person paused\nMark Previous preview: sending read state to the server is paused\nSync status row: changes that stopped and need review"
@@ -5390,11 +5471,14 @@
     "Show" : {
       "comment" : "History: which kinds of media to list"
     },
-    "Show List" : {
-      "comment" : "Toolbar button that reveals the list column beside the detail."
+    "Show Details" : {
+      "comment" : "Toolbar button that reveals the detail column beside the list."
     },
     "Show less" : {
 
+    },
+    "Show List" : {
+      "comment" : "Toolbar button that reveals the list column beside the detail."
     },
     "Show management pages" : {
       "comment" : "Capability: browse this server's management pages"

@@ -90,6 +90,8 @@ final class TrackerSettingsViewModel: ObservableObject {
             return String(localized: "Ito syncs progress for series you are watching or reading on MyAnimeList. Automatic sync only moves progress forward and leaves ratings unchanged; you can edit your rating in the tracker sheet. Ito never deletes entries or changes dates, tags or comments.")
         case MangaBakaCredentialRepository.providerID:
             return String(localized: "Ito updates chapter progress for manga and novels you are reading on MangaBaka. Automatic sync leaves ratings unchanged; you can edit your rating in the tracker sheet. Dates and notes are left as they are. Series data from MangaBaka is licensed CC BY-NC-SA 4.0.")
+        case BangumiCredentialRepository.providerID:
+            return String(localized: "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed.")
         default:
             return String(localized: "Sync your progress automatically with \(provider.name).")
         }

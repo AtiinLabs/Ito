@@ -12,8 +12,8 @@ struct TrackerManagerCredentialInjectionTests {
         let subject = try makeSubject(secureStore: secureStore, legacyStore: legacyStore)
         defer { subject.cleanup() }
 
-        #expect(subject.manager.providers.map(\.identifier) == ["anilist", "myanimelist", "mangabaka"])
-        #expect(subject.manager.providers.map(\.name) == ["AniList", "MyAnimeList", "MangaBaka"])
+        #expect(subject.manager.providers.map(\.identifier) == ["anilist", "myanimelist", "mangabaka", "bangumi"])
+        #expect(subject.manager.providers.map(\.name) == ["AniList", "MyAnimeList", "MangaBaka", "Bangumi"])
         #expect(subject.manager.authenticatedProviders.isEmpty)
         #expect(!subject.manager.hasAuthenticatedLink(
             for: MediaIdentity(pluginId: "legacy", canonicalMediaId: "local-fixture", mediaKind: .manga)
@@ -102,7 +102,8 @@ struct TrackerManagerCredentialInjectionTests {
             malCredentialStore: FakeTrackerCredentialStore(),
             mangaBakaCredentialStore: FakeTrackerCredentialStore(),
             legacyTokenStore: legacyStore,
-            usernameDefaults: defaults
+            usernameDefaults: defaults,
+            bangumiCredentialStore: FakeTrackerCredentialStore()
         )
         return TrackerManagerSubject(
             manager: manager,

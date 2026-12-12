@@ -53,6 +53,10 @@ final class TrackerDetailsViewModel: ObservableObject {
         "CURRENT", "PLANNING", "COMPLETED", "DROPPED", "PAUSED", "REPEATING"
     ]
 
+    var availableStatuses: ArraySlice<String> {
+        providerID == BangumiCredentialRepository.providerID ? Self.statuses.dropLast() : Self.statuses[...]
+    }
+
     let providerID: String
     let providerName: String
     let mediaIdentity: MediaIdentity
@@ -317,7 +321,9 @@ final class TrackerDetailsViewModel: ObservableObject {
            remoteEntryState == .existing,
            status != "REPEATING",
            let loadedProgress, let newProgress = Int(progress), newProgress < loadedProgress {
-            failure = .progressWouldDecrease(providerName: providerName)
+            failure = providerID == BangumiCredentialRepository.providerID
+                ? .remoteUpdateExplanation(String(localized: "Bangumi progress cannot be lowered in Ito. Change it on Bangumi."))
+                : .progressWouldDecrease(providerName: providerName)
             isPresentingFailureAlert = true
             return
         }
@@ -336,8 +342,8 @@ final class TrackerDetailsViewModel: ObservableObject {
             : abs(selectedScore - (loadedScore ?? 0)) > 0.000_001
         let savedScore = scoreFormat != nil && scoreChanged ? selectedScore : nil
         let savedScoreSession = scoreSession
-        // A rating-only save must not overwrite progress advanced while the sheet was open.
-        let omitUnchanged = scoreFormat != nil && remoteEntryState == .existing
+        // Session-bound saves omit untouched fields, including progress-only editors.
+        let omitUnchanged = scoreSession != nil && remoteEntryState == .existing
         let submittedProgress = omitUnchanged && savedProgress == loadedProgress ? nil : savedProgress
         let repeatingDecrease: Bool
         if TrackerWriteRules.movesProgressForwardOnly(providerID), savedStatus == "REPEATING",

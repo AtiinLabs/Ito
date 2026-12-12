@@ -4,6 +4,52 @@ import ito_runner
 
 @MainActor
 final class VideoPlayerViewModelTests: XCTestCase {
+    func testPausedSeekDoesNotMarkWatchedAndSurvivesQualityChange() async {
+        let subject = makeVideoPlayerSubject()
+        subject.streamLoader.responses = [.success([video("first"), video("second")])]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.togglePlayback()
+        subject.playback.emitTransport(VideoTransportState(status: .paused, wantsPlayback: false, position: 0, duration: 100, itemGeneration: 1))
+
+        subject.viewModel.seek(to: 90)
+        XCTAssertEqual(subject.viewModel.transport.position, 90)
+        XCTAssertFalse(subject.viewModel.hasTrackedProgress)
+        subject.viewModel.selectVideo(video("second"))
+        await subject.viewModel.waitForAllOperationsForTesting()
+        XCTAssertEqual(subject.playback.activatedStartTimes.last!, 90)
+    }
+
+    func testTransportAfterDisappearanceCannotPublishOrSeek() async {
+        let subject = makeVideoPlayerSubject()
+        subject.streamLoader.responses = [.success([video("first")])]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.disappear()
+        let lastTransport = subject.viewModel.transport
+        subject.playback.emitTransport(VideoTransportState(status: .playing, wantsPlayback: true, position: 99, duration: 100, itemGeneration: 1))
+        subject.viewModel.seek(to: 99)
+        XCTAssertEqual(subject.viewModel.transport, lastTransport)
+        XCTAssertTrue(subject.playback.seekPositions.isEmpty)
+        XCTAssertFalse(subject.viewModel.hasTrackedProgress)
+    }
+
+    func testPausedSeekUpdatesCaptionsWithoutWatchedEffects() async {
+        let subject = makeVideoPlayerSubject()
+        let captions = subtitle("paused-captions", language: "English")
+        subject.streamLoader.responses = [.success([video("first")])]
+        subject.subtitleLoader.enqueue(.success("WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nFirst\n\n00:00:08.000 --> 00:00:10.000\nLast\n"), for: captions.url)
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.selectSubtitle(captions)
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.playback.emitTransport(VideoTransportState(status: .paused, wantsPlayback: false, position: 2, duration: 10, itemGeneration: 1))
+        XCTAssertEqual(subject.viewModel.currentSubtitleText, "First")
+        subject.viewModel.seek(to: 9)
+        XCTAssertEqual(subject.viewModel.currentSubtitleText, "Last")
+        XCTAssertFalse(subject.viewModel.hasTrackedProgress)
+    }
+
     func testInitialLoadRecordsHistoryBeforeExactRouteRequestAndPublishesDefaults() async {
         let anime = Anime(key: "exact-anime", title: "Anime")
         let episode = Anime.Episode(key: "exact-episode", title: nil, episode: 7)

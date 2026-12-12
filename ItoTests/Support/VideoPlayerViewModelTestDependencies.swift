@@ -217,6 +217,9 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
 
     private(set) var surface: (any VideoPlaybackSurface)?
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)?
+    var transportUpdateHandler: (@MainActor (VideoTransportState) -> Void)?
+    private(set) var seekPositions: [Double] = []
+    private var transportState = VideoTransportState.idle
     var responses: [String: [Response]] = [:]
     private(set) var requests: [Request] = []
     private(set) var activatedPreparationIDs: [String] = []
@@ -279,15 +282,31 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
         activatedStartTimes.append(startTime)
         playCount += 1
         resumeActivationWaiters()
+        emitTransport(VideoTransportState(status: .playing, wantsPlayback: true, position: startTime ?? 0, duration: nil, itemGeneration: UInt64(activatedPreparationIDs.count)))
         return true
     }
 
     func play() {
         playCount += 1
+        emitTransport(VideoTransportState(status: .playing, wantsPlayback: true, position: transportState.position, duration: transportState.duration, itemGeneration: transportState.itemGeneration))
     }
 
     func pause() {
         pauseCount += 1
+        emitTransport(VideoTransportState(status: .paused, wantsPlayback: false, position: transportState.position, duration: transportState.duration, itemGeneration: transportState.itemGeneration))
+    }
+
+    @discardableResult
+    func seek(to seconds: Double) -> Bool {
+        guard seconds.isFinite, seconds >= 0 else { return false }
+        seekPositions.append(seconds)
+        emitTransport(VideoTransportState(status: transportState.status, wantsPlayback: transportState.wantsPlayback, position: seconds, duration: transportState.duration, itemGeneration: transportState.itemGeneration))
+        return true
+    }
+
+    func emitTransport(_ state: VideoTransportState) {
+        transportState = state
+        transportUpdateHandler?(state)
     }
 
     func shutdown() {

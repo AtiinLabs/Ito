@@ -23,6 +23,14 @@ public final class TrackerManager: ObservableObject {
     @Published private(set) var credentialBootstrapState: CredentialBootstrapState = .notStarted
     @Published private(set) var malCredentialBootstrapState: CredentialBootstrapState = .notStarted
     @Published private(set) var mangaBakaCredentialBootstrapState: CredentialBootstrapState = .notStarted
+    var bangumiCredentialBootstrapState: CredentialBootstrapState {
+        switch bangumiTracker.credentialBootstrapState {
+        case .notStarted: .notStarted
+        case .ready: .ready
+        case .retryableProtectedDataFailure: .retryableProtectedDataFailure
+        case .permanentFailure: .permanentFailure
+        }
+    }
 
     public let providers: [any TrackerProvider]
 
@@ -30,9 +38,11 @@ public final class TrackerManager: ObservableObject {
     private let anilistTracker: AnilistTracker
     private let malTracker: MALTracker
     private let mangaBakaTracker: MangaBakaTracker
+    private let bangumiTracker: BangumiTracker
     private var credentialBootstrapTask: Task<AniListCredentialRepository.BootstrapOutcome, any Error>?
     private var malBootstrapTask: Task<MALCredentialRepository.BootstrapState, Never>?
     private var mangaBakaBootstrapTask: Task<MangaBakaCredentialRepository.BootstrapState, Never>?
+    private var bangumiBootstrapTask: Task<BangumiCredentialRepository.BootstrapState, Never>?
 
     init(
         dbPool: DatabasePool,
@@ -44,11 +54,12 @@ public final class TrackerManager: ObservableObject {
         backgroundExecution: BackgroundExecution = .none,
         malSession: URLSession? = nil,
         mangaBakaSession: URLSession? = nil,
-        networkContexts: PluginNetworkContexts? = nil
+        networkContexts: PluginNetworkContexts? = nil,
+        bangumiCredentialStore: (any TrackerCredentialStoring)? = nil,
+        bangumiSession: URLSession? = nil
     ) {
         self.dbPool = dbPool
-        // One authority provider for the three trackers. Without a live policy (tests, previews) they keep the
-        // plain shared session and are not gated.
+        // Each provider owns its credentials; all share the runtime's network policy.
         let authorities = AppNetworkAuthorityProvider()
         let gatedSession: URLSession
         if let networkContexts {
@@ -99,7 +110,13 @@ public final class TrackerManager: ObservableObject {
             session: mangaBakaSession,
             authorities: authorities
         )
-        providers = [tracker, malTracker, mangaBakaTracker]
+        bangumiTracker = BangumiTracker(
+            credentialRepository: BangumiCredentialRepository(store: bangumiCredentialStore ?? credentialStore),
+            usernameDefaults: usernameDefaults,
+            session: bangumiSession ?? gatedSession,
+            authorities: authorities
+        )
+        providers = [tracker, malTracker, mangaBakaTracker, bangumiTracker]
     }
 
     func reload() async throws {
@@ -117,13 +134,15 @@ public final class TrackerManager: ObservableObject {
         async let anilist: Void = bootstrapAniListCredentials()
         async let mal: Void = bootstrapMALCredentials()
         async let mangaBaka: Void = bootstrapMangaBakaCredentials()
-        _ = await (anilist, mal, mangaBaka)
+        async let bangumi: Void = bootstrapBangumiCredentials()
+        _ = await (anilist, mal, mangaBaka, bangumi)
     }
 
     func credentialBootstrapState(for providerID: String) -> CredentialBootstrapState {
         switch providerID {
         case malTracker.identifier: malCredentialBootstrapState
         case mangaBakaTracker.identifier: mangaBakaCredentialBootstrapState
+        case bangumiTracker.identifier: bangumiCredentialBootstrapState
         default: credentialBootstrapState
         }
     }
@@ -176,6 +195,13 @@ public final class TrackerManager: ObservableObject {
         }
     }
 
+    private func bootstrapBangumiCredentials() async {
+        let task = bangumiBootstrapTask ?? Task { await bangumiTracker.bootstrapCredentials() }
+        bangumiBootstrapTask = task
+        _ = await task.value
+        bangumiBootstrapTask = nil
+    }
+
     private func finishBootstrap(
         _ task: Task<AniListCredentialRepository.BootstrapOutcome, any Error>
     ) async {
@@ -203,7 +229,7 @@ public final class TrackerManager: ObservableObject {
     ) async throws {
         let guardIdentity: (TrackerScoreIdentity, UUID)?
         if let scoreSession {
-            guard let provider = providers.first(where: { $0.identifier == providerId }) as? any TrackerScoreEditing else {
+            guard let provider = providers.first(where: { $0.identifier == providerId }) as? any TrackerSessionEditing else {
                 throw TrackerScoreEditingError.unsupportedProvider
             }
             guardIdentity = (provider.scoreIdentity, scoreSession.identity)

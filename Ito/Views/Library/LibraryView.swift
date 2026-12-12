@@ -23,6 +23,7 @@ struct LibraryView: View {
                 message: Text("Choose a series to see its details.", comment: "Message of the Library detail placeholder shown when no series is selected")
             ),
             listWidthRule: .library,
+            splitToggleMode: .toggleDetail,
             willCollapse: { listScreen = LibraryPaneRules.screenAfterCollapse(listScreen) },
             list: { libraryRoot },
             detail: { viewFactory.makeLibraryDetail($0) }
@@ -216,6 +217,7 @@ struct LibraryView: View {
             .padding(.top, viewModel.layoutStyle == .sectioned ? 4 : 16)
             .padding(.bottom, 16)
         }
+        .accessibilityIdentifier("librarySeriesScroll")
         .refreshable { await viewModel.requestUpdate() }
         .sheet(item: categoryAssignmentBinding) { intent in
             viewFactory.makeCategoryAssignmentSheet(itemID: intent.id)
