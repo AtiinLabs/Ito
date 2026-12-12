@@ -100,7 +100,7 @@ struct VideoPlayerView: View {
             }
         }
         .background(VideoPlayerSceneGeometryBridge(geometry: sceneGeometry))
-        .statusBar(hidden: landscapeRequested)
+        .statusBar(hidden: true)
         .sheet(isPresented: $showPlaybackSettings) { playbackSettings }
         .sheet(isPresented: $showEpisodes) { episodeSelector }
         .alert("Couldn't Save Subtitle Appearance", isPresented: $viewModel.subtitleAppearanceSaveFailed) {
