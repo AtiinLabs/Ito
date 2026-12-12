@@ -624,7 +624,10 @@ struct VideoPlayerTestSubject {
 func makeVideoPlayerSubject(
     anime: Anime = Anime(key: "anime", title: "Anime"),
     episode: Anime.Episode = Anime.Episode(key: "episode", title: "Episode 1", episode: 1),
-    progressOverride: (any VideoPlayerProgressTracking)? = nil
+    progressOverride: (any VideoPlayerProgressTracking)? = nil,
+    aniSkip: (any AniSkipLoading)? = nil,
+    malID: Int? = nil,
+    resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)? = nil
 ) -> VideoPlayerTestSubject {
     let events = VideoPlayerEventRecorder()
     let streamLoader = VideoStreamLoaderFake(events: events)
@@ -651,7 +654,10 @@ func makeVideoPlayerSubject(
         pluginID: "plugin.test",
         anime: anime,
         episode: episode,
-        dependencies: dependencies
+        dependencies: dependencies,
+        aniSkip: aniSkip,
+        malID: malID,
+        resolveAniSkipMALID: resolveAniSkipMALID
     )
     return VideoPlayerTestSubject(
         viewModel: viewModel,

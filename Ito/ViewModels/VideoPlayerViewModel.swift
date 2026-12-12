@@ -48,7 +48,8 @@ final class VideoPlayerViewModel: ObservableObject {
     /// Captured once per player session; every episode in the session shares it.
     private let completionContext: PluginCompletionContext
     private let aniSkip: (any AniSkipLoading)?
-    private let malID: Int?
+    private let resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)?
+    private var aniSkipMALID: Int?
 
     private var isActive = true
     private var streamAuthority: NetworkRequestAuthority?
@@ -101,7 +102,8 @@ final class VideoPlayerViewModel: ObservableObject {
         episode: Anime.Episode,
         dependencies: PreparedVideoPlayerDependencies,
         aniSkip: (any AniSkipLoading)? = nil,
-        malID: Int? = nil
+        malID: Int? = nil,
+        resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)? = nil
     ) {
         self.streamLoader = streamLoader
         self.pluginID = pluginID
@@ -109,7 +111,8 @@ final class VideoPlayerViewModel: ObservableObject {
         self.episode = episode
         self.dependencies = dependencies
         self.aniSkip = aniSkip
-        self.malID = malID
+        aniSkipMALID = malID
+        self.resolveAniSkipMALID = resolveAniSkipMALID
         let catalog = VideoEpisodeCatalog(episodes: anime.episodes ?? [])
         episodeCatalog = catalog
         let selectedIndex = catalog.index(of: episode)
@@ -332,20 +335,41 @@ final class VideoPlayerViewModel: ObservableObject {
             clearSkipLookup()
             return
         }
-        guard let aniSkip, let malID, malID > 0, let number = episode.episode, number.isFinite, number >= 0,
-              let duration = state.duration, state.itemGeneration != 0,
+        guard let aniSkip, aniSkipMALID != nil || resolveAniSkipMALID != nil,
+              let number = episode.episode, number.isFinite, number >= 0,
+              let duration = state.duration, duration.isFinite, duration > 0, state.itemGeneration != 0,
               skipLookupGeneration != state.itemGeneration else { return }
-        let aniSkipEpisode = AniSkipEpisode(malID: malID, number: Double(number))
         let visit = sessionID
         let generation = state.itemGeneration
+        let title = anime.title
+        let operationID = UUID()
         skipLookupGeneration = generation
-        skipLookupTask = Task { @MainActor [weak self] in
-            guard let segments = try? await aniSkip.segments(for: aniSkipEpisode, duration: duration),
-                  !Task.isCancelled,
-                  let self, self.isActive, self.sessionID == visit, self.skipLookupGeneration == generation,
-                  self.transport.itemGeneration == generation else { return }
-            self.skipSegments = segments
+        let task = Task { @MainActor [weak self, aniSkipMALID, resolveAniSkipMALID] in
+            defer { self?.finishTestingOperation(operationID) }
+            do {
+                let malID: Int?
+                if let aniSkipMALID {
+                    malID = aniSkipMALID
+                } else {
+                    malID = try await resolveAniSkipMALID?(title)
+                }
+                guard let malID, malID > 0, self?.isCurrentSkipLookup(visit: visit, generation: generation) == true else { return }
+                self?.aniSkipMALID = malID
+                let episode = AniSkipEpisode(malID: malID, number: Double(number))
+                let segments = try await aniSkip.segments(for: episode, duration: duration)
+                guard self?.isCurrentSkipLookup(visit: visit, generation: generation) == true else { return }
+                self?.skipSegments = segments
+            } catch {
+                // Optional metadata must not interrupt playback.
+            }
         }
+        skipLookupTask = task
+        retainTestingOperation(task, operationID: operationID)
+    }
+
+    private func isCurrentSkipLookup(visit: UUID, generation: UInt64) -> Bool {
+        !Task.isCancelled && isActive && sessionID == visit
+            && skipLookupGeneration == generation && transport.itemGeneration == generation
     }
 
     private func clearSkipLookup() {
