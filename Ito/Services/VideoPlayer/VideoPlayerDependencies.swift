@@ -171,23 +171,41 @@ extension VideoPlaybackCoordinating {
 
 @MainActor
 protocol VideoAudioSessionManaging: AnyObject {
-    func activateForPlayback()
+    func activateForPlayback(completion: @escaping @MainActor @Sendable () -> Void)
     func deactivateAfterPlayback()
 }
 
 @MainActor
 final class AVAudioSessionVideoPlaybackManager: VideoAudioSessionManaging {
-    func activateForPlayback() {
 #if os(iOS)
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .moviePlayback, options: [])
-        try? session.setActive(true)
+    private static let worker = DispatchQueue(label: "moe.itoapp.ito.video-audio-session")
+    private static var owners = Set<ObjectIdentifier>()
+#endif
+
+    func activateForPlayback(completion: @escaping @MainActor @Sendable () -> Void) {
+#if os(iOS)
+        Self.owners.insert(ObjectIdentifier(self))
+        // Category changes and activation can both block. Serialize the process-wide session
+        // off the main thread, including on systems without asynchronous activation APIs.
+        Self.worker.async {
+            let session = AVAudioSession.sharedInstance()
+            if session.category != .playback || session.mode != .moviePlayback || !session.categoryOptions.isEmpty {
+                try? session.setCategory(.playback, mode: .moviePlayback, options: [])
+            }
+            try? session.setActive(true)
+            Task { @MainActor in completion() }
+        }
+#else
+        completion()
 #endif
     }
 
     func deactivateAfterPlayback() {
 #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        guard Self.owners.remove(ObjectIdentifier(self)) != nil, Self.owners.isEmpty else { return }
+        Self.worker.async {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
 #endif
     }
 }
@@ -208,7 +226,8 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)?
 
     private let audioSession: any VideoAudioSessionManaging
-    private var hasActivatedAudioSession = false
+    private var ownsAudioSession = false
+    private var audioActivationID: UUID?
     private var player: AVPlayer?
     private var periodicObserverToken: Any?
     private var observerGeneration: UInt64 = 0
@@ -436,7 +455,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
             return
         }
         publish(status: transportState.status, wantsPlayback: true, position: transportState.position, duration: transportState.duration)
-        applyPlaybackIntent()
+        applyPlaybackIntent(reactivateAudio: true)
     }
 
     func pause() {
@@ -475,12 +494,8 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         if active, !transportState.wantsPlayback { return false }
         if isPlaybackBoosted != active {
             isPlaybackBoosted = active
-            if transportState.wantsPlayback, !isSeeking {
-                if active {
-                    player.rate = 2
-                } else {
-                    player.play()
-                }
+            if transportState.wantsPlayback {
+                applyPlaybackIntent()
             }
         }
         return isPlaybackBoosted
@@ -522,19 +537,47 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         return nil
     }
 
-    private func applyPlaybackIntent() {
-        guard let player, player.currentItem != nil, !isSeeking else { return }
-        if transportState.wantsPlayback {
-            audioSession.activateForPlayback()
-            hasActivatedAudioSession = true
-            if isPlaybackBoosted {
-                player.rate = 2
-            } else {
-                player.play()
-            }
-        } else {
+    private func applyPlaybackIntent(reactivateAudio: Bool = false) {
+        guard let player, let item = player.currentItem, !isSeeking else { return }
+        guard transportState.wantsPlayback else {
             player.pause()
+            return
         }
+        guard item.status != .failed, transportState.status != .ended else { return }
+        guard audioActivationID == nil else { return }
+        if !ownsAudioSession || reactivateAudio {
+            let activationID = UUID()
+            audioActivationID = activationID
+            ownsAudioSession = true
+            audioSession.activateForPlayback { [weak self] in
+                guard let self, self.audioActivationID == activationID else { return }
+                self.audioActivationID = nil
+                self.applyPlaybackIntent()
+            }
+            return
+        }
+        if let activeAuthority {
+            do {
+                try activeAuthority.checkLiveSurface()
+            } catch let outcome as HostNetworkPolicyOutcome {
+                stopForRefusal(outcome)
+                return
+            } catch {
+                return
+            }
+        }
+        if isPlaybackBoosted {
+            player.rate = 2
+        } else {
+            player.play()
+        }
+    }
+
+    private func releaseAudioSession() {
+        audioActivationID = nil
+        guard ownsAudioSession else { return }
+        ownsAudioSession = false
+        audioSession.deactivateAfterPlayback()
     }
 
     private func publish(status: VideoPlaybackStatus, wantsPlayback: Bool, position: Double, duration: Double?) {
@@ -652,6 +695,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         timeUpdate = nil
         itemGeneration &+= 1
         hasActivatedItem = false
+        releaseAudioSession()
         publish(status: .failed, wantsPlayback: false, position: transportState.position, duration: transportState.duration)
         networkRefusalHandler?(outcome)
     }
@@ -669,10 +713,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         player = nil
         surface = nil
         timeControlObservation = nil
-        if hasActivatedAudioSession {
-            hasActivatedAudioSession = false
-            audioSession.deactivateAfterPlayback()
-        }
+        releaseAudioSession()
     }
 
     private func installPeriodicObserverIfNeeded() {
