@@ -291,6 +291,7 @@ final class TrackerDetailsServiceFake: TrackerDetailsServicing {
     var queuedLoadResults: [Result<TrackerMediaEntry?, any Error>] = []
     var queuedUpdateResults: [Result<Void, any Error>] = []
     var scoreFormat: TrackerScoreFormat?
+    var bindsProgressSession = false
     var scoreFormatError: (any Error)?
     var scoreIdentity = UUID()
     var onLoadStarted: (() -> Void)?
@@ -327,7 +328,8 @@ final class TrackerDetailsServiceFake: TrackerDetailsServicing {
     func getScoreFormat(providerID: String) async throws -> TrackerScoreSession? {
         _ = providerID
         if let scoreFormatError { throw scoreFormatError }
-        return scoreFormat.map { TrackerScoreSession(format: $0, identity: scoreIdentity) }
+        guard scoreFormat != nil || bindsProgressSession else { return nil }
+        return TrackerScoreSession(format: scoreFormat, identity: scoreIdentity)
     }
 
     func validateScoreSession(providerID: String, scoreSession: TrackerScoreSession) throws {

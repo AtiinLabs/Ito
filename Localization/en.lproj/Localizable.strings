@@ -357,6 +357,27 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Backup State" = "Backup State";
 
+"Bangumi accepted part of this update. Review the entry in Bangumi before trying again." = "Bangumi accepted part of this update. Review the entry in Bangumi before trying again.";
+
+"Bangumi did not confirm this progress. Review the entry on Bangumi before trying again." = "Bangumi did not confirm this progress. Review the entry on Bangumi before trying again.";
+
+"Bangumi does not support the selected library status." = "Bangumi does not support the selected library status.";
+
+"Bangumi progress cannot be lowered in Ito. Change it on Bangumi." = "Bangumi progress cannot be lowered in Ito. Change it on Bangumi.";
+
+"Bangumi rejected this personal access token. Create a new token with the needed permissions and sign in again." = "Bangumi rejected this personal access token. Create a new token with the needed permissions and sign in again.";
+
+/* The interpolated number is the tracker’s unknown collection status code. */
+"Bangumi reports library state %lld, which Ito does not support yet." = "Bangumi reports library state %lld, which Ito does not support yet.";
+
+"Bangumi returned an incomplete episode list. Try again before saving progress." = "Bangumi returned an incomplete episode list. Try again before saving progress.";
+
+"Bangumi returned an incomplete or mismatched entry. Check that this entry is accessible in Bangumi." = "Bangumi returned an incomplete or mismatched entry. Check that this entry is accessible in Bangumi.";
+
+"Bangumi sign-in could not be saved securely. Try again." = "Bangumi sign-in could not be saved securely. Try again.";
+
+"Bangumi's episode ordering is ambiguous. Ito could not safely update progress." = "Bangumi's episode ordering is ambiguous. Ito could not safely update progress.";
+
 /* Accessibility value for the Discover banner hero: which banner is shown out of how many. */
 "Banner %lld of %lld" = "Banner %1$lld of %2$lld";
 
@@ -780,6 +801,8 @@ Source home shelf combining saved reading and watching progress. */
 "Create a Token on %@" = "Create a Token on %@";
 
 "Create a list below to organize your library." = "Create a list below to organize your library.";
+
+"Create a token that can read and update your Bangumi collection. Paste it here, and renew it on Bangumi when it expires." = "Create a token that can read and update your Bangumi collection. Paste it here, and renew it on Bangumi when it expires.";
 
 /* Button that creates an Ito category named after the server category and maps to it */
 "Create in Ito" = "Create in Ito";
@@ -1376,6 +1399,8 @@ Button. The person states they looked at the server themselves after a request w
 
 /* Stand-in name for a mapped Ito category whose name isn't loaded yet */
 "Ito category" = "Ito category";
+
+"Ito could not confirm whether Bangumi saved this update. Check the entry before trying again." = "Ito could not confirm whether Bangumi saved this update. Check the entry before trying again.";
 
 /* Automatic downloads: the alert when the device Settings app could not be opened */
 "Ito could not open the device Settings app. Open it yourself and allow notifications for Ito." = "Ito could not open the device Settings app. Open it yourself and allow notifications for Ito.";
@@ -2000,6 +2025,8 @@ Dismisses the server connection review without connecting */
 "Not selected" = "Not selected";
 
 "Not set" = "Not set";
+
+"Not signed in to Bangumi." = "Not signed in to Bangumi.";
 
 "Not signed in to MangaBaka." = "Not signed in to MangaBaka.";
 
@@ -3092,12 +3119,16 @@ Title for the current server connection status */
 
 "Sign Out" = "Sign Out";
 
+"Sign in to Bangumi with a personal access token." = "Sign in to Bangumi with a personal access token.";
+
 "Sign in to MangaBaka again." = "Sign in to MangaBaka again.";
 
 /* Capability: sign in to this server */
 "Sign in to this server" = "Sign in to this server";
 
 "Sign in to this source to continue." = "Sign in to this source to continue.";
+
+"Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed." = "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed.";
 
 "Signing in through" = "Signing in through";
 
@@ -3439,6 +3470,8 @@ Reading font: the system font */
 
 "The library update check could not finish. Please try again." = "The library update check could not finish. Please try again.";
 
+"The linked Bangumi id is invalid." = "The linked Bangumi id is invalid.";
+
 "The linked MangaBaka id is invalid." = "The linked MangaBaka id is invalid.";
 
 "The linked MyAnimeList id is invalid." = "The linked MyAnimeList id is invalid.";
@@ -3495,6 +3528,10 @@ Reading font: the system font */
 "The repository package identifier is invalid." = "The repository package identifier is invalid.";
 
 "The request may have reached the server. It may still be running or may have finished. Check its current state before trying again; Ito doesn't roll back or resend anything on its own." = "The request may have reached the server. It may still be running or may have finished. Check its current state before trying again; Ito doesn't roll back or resend anything on its own.";
+
+"The requested progress is outside Bangumi's supported range." = "The requested progress is outside Bangumi's supported range.";
+
+"The saved Bangumi credential could not be read. Sign in again." = "The saved Bangumi credential could not be read. Sign in again.";
 
 /* Automatic downloads: the accepted chapter list cannot be used, so nothing was done */
 "The saved chapter list can't be used, so nothing was queued. Wait for the next check." = "The saved chapter list can't be used, so nothing was queued. Wait for the next check.";
@@ -3730,6 +3767,8 @@ Shown when a chapter has no offline copy and no installed source can load it. Us
 
 /* Series details: a saved chapter cannot be replaced, because its source settings changed after it was saved or it was saved under another series. */
 "This copy can't be replaced." = "This copy can't be replaced.";
+
+"This entry is unavailable or private on Bangumi. Make sure it is accessible to your account." = "This entry is unavailable or private on Bangumi. Make sure it is accessible to your account.";
 
 "This episode is locked on the source." = "This episode is locked on the source.";
 

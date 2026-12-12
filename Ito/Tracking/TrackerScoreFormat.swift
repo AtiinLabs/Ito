@@ -103,7 +103,8 @@ nonisolated final class TrackerScoreIdentity: @unchecked Sendable {
 }
 
 struct TrackerScoreSession: Equatable, Sendable {
-    let format: TrackerScoreFormat
+    /// Nil for account-bound progress editors that do not offer rating changes.
+    let format: TrackerScoreFormat?
     let identity: UUID
 }
 
@@ -131,13 +132,17 @@ nonisolated enum TrackerScoreEditingError: TrackerUserFacingError, Equatable, Se
 }
 
 @MainActor
-protocol TrackerScoreEditing: TrackerProvider {
+protocol TrackerSessionEditing: TrackerProvider {
     var scoreIdentity: TrackerScoreIdentity { get }
     var scoreEditingIdentity: UUID { get }
-    func getScoreFormat() async throws -> TrackerScoreFormat
     func getMediaListEntry(mediaId: String, scoreSession: TrackerScoreSession) async throws -> TrackerMediaEntry?
     /// A nil score preserves the rating; zero clears it.
     func updateEntry(
         mediaId: String, progress: Int?, status: String?, score: Double?, scoreSession: TrackerScoreSession?
     ) async throws
+}
+
+@MainActor
+protocol TrackerScoreEditing: TrackerSessionEditing {
+    func getScoreFormat() async throws -> TrackerScoreFormat
 }

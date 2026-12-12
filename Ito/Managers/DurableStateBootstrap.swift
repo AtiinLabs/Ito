@@ -426,7 +426,8 @@ public final class DurableStateBootstrap: ObservableObject {
             legacyTokenStore: legacyTokenStore,
             usernameDefaults: usernameDefaults,
             backgroundExecution: .application,
-            networkContexts: pluginSettings.networkContexts
+            networkContexts: pluginSettings.networkContexts,
+            bangumiCredentialStore: trackerCredentialStore
         )
         let repositories = RepoManager(
             dbPool: dbPool,

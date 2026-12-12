@@ -44,6 +44,8 @@ public protocol TrackerProvider: ObservableObject {
     var username: String? { get }
     /// Whether the tracker lists anime. Trackers that do not are offered for manga and novels only.
     var tracksAnime: Bool { get }
+    /// False for services that currently require personal-token sign-in.
+    var supportsOAuthAuthentication: Bool { get }
 
     func authenticate(using oauthManager: OAuthManager) async throws
     func logout() async throws
@@ -51,6 +53,10 @@ public protocol TrackerProvider: ObservableObject {
     func searchMedia(title: String, isAnime: Bool) async throws -> [TrackerMedia]
     func updateProgress(mediaId: String, progress: Int?, status: String?) async throws
     func getMediaListEntry(mediaId: String) async throws -> TrackerMediaEntry?
+}
+
+extension TrackerProvider {
+    public var supportsOAuthAuthentication: Bool { true }
 }
 
 /// A tracker the user signs in to by pasting a token created on the tracker's website, for
@@ -75,7 +81,7 @@ nonisolated enum TrackerTokenError: Error, Equatable, Sendable, LocalizedError {
 
 /// A tracker error with a message written for the user, shown on tracker screens instead of a
 /// generic failure. Messages must not contain tokens or server responses.
-protocol TrackerUserFacingError: Error {
+nonisolated protocol TrackerUserFacingError: Error {
     var userMessage: String { get }
 }
 
@@ -84,6 +90,8 @@ nonisolated enum TrackerWriteRules {
     /// when starting a reread or rewatch, and automatic sync only advances entries the user is
     /// reading or watching.
     static func movesProgressForwardOnly(_ providerID: String) -> Bool {
-        providerID == MALCredentialRepository.providerID || providerID == MangaBakaCredentialRepository.providerID
+        providerID == MALCredentialRepository.providerID
+            || providerID == MangaBakaCredentialRepository.providerID
+            || providerID == BangumiCredentialRepository.providerID
     }
 }

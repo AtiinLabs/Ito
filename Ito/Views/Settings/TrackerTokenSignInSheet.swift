@@ -25,10 +25,14 @@ struct TrackerTokenSignInSheet: View {
                 }
 
                 if let url = provider.tokenCreationURL {
-                    Section(
-                        footer: Text("Create a Personal Access Token in your \(provider.name) settings, then paste it here.")
-                    ) {
+                    Section {
                         Link("Create a Token on \(provider.name)", destination: url)
+                    } footer: {
+                        if provider.identifier == BangumiCredentialRepository.providerID {
+                            Text("Create a token that can read and update your Bangumi collection. Paste it here, and renew it on Bangumi when it expires.")
+                        } else {
+                            Text("Create a Personal Access Token in your \(provider.name) settings, then paste it here.")
+                        }
                     }
                 }
             }
@@ -44,6 +48,7 @@ struct TrackerTokenSignInSheet: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
     }
 
     private func submit() {

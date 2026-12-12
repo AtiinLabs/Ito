@@ -597,6 +597,57 @@ extension TrackerDetailsViewModelTests {
         }
     }
 
+    func testProgressOnlySessionOmitsUntouchedStatusAndNeverOffersRatingsOrRepeating() async {
+        let service = scoringService()
+        service.scoreFormat = nil
+        service.bindsProgressSession = true
+        let model = makeViewModel(service: service, isLinked: true, providerID: "bangumi")
+        await loadScoring(model)
+        XCTAssertNil(model.scoreFormat)
+        XCTAssertFalse(model.availableStatuses.contains("REPEATING"))
+        model.progress = "13"
+        await saveScoring(model)
+        XCTAssertEqual(service.updateInvocations, [
+            .init(providerID: "bangumi", mediaID: "remote-1", progress: 13, status: nil, score: nil)
+        ])
+    }
+
+    func testProgressOnlyDraftRejectsAnAccountReplacementBeforeWritingOrLinking() async {
+        let service = scoringService()
+        service.scoreFormat = nil
+        service.bindsProgressSession = true
+        let links = TrackerLinkStoreFake()
+        let model = makeViewModel(service: service, links: links, providerID: "bangumi")
+        await loadScoring(model)
+        service.scoreIdentity = UUID()
+        model.progress = "13"
+        await saveScoring(model)
+        XCTAssertTrue(service.updateInvocations.isEmpty)
+        XCTAssertFalse(model.isLocallyLinked)
+        XCTAssertNil(model.output)
+        XCTAssertEqual(model.failure, .remoteUpdateExplanation(TrackerScoreEditingError.accountChanged.userMessage))
+    }
+
+    func testUnconfirmedBangumiProgressCannotPublishSuccessOrBecomeALinkedBaseline() async {
+        let service = scoringService()
+        service.scoreFormat = nil
+        service.bindsProgressSession = true
+        service.queuedUpdateResults = [.failure(BangumiTrackerError.unconfirmedProgress)]
+        let links = TrackerLinkStoreFake()
+        let model = makeViewModel(service: service, links: links, providerID: "bangumi")
+        await loadScoring(model)
+        model.progress = "13"
+        await saveScoring(model)
+        XCTAssertFalse(model.isLocallyLinked)
+        XCTAssertNil(model.output)
+        XCTAssertEqual(model.failure, .remoteUpdateExplanation(BangumiTrackerError.unconfirmedProgress.userMessage))
+        model.dismissFailure()
+        service.queuedUpdateResults = [.success(())]
+        await saveScoring(model)
+        XCTAssertEqual(service.updateInvocations.map(\.progress), [13, 13])
+        XCTAssertTrue(model.isLocallyLinked)
+    }
+
     func testNumericRatingDraftRejectsInvalidTextWithoutSavingAnOldValue() async {
         let service = scoringService()
         service.scoreFormat = .numeric100
