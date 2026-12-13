@@ -6,6 +6,42 @@ final class DuoPaneLayoutUITests: XCTestCase {
     }
 
     @MainActor
+    func testLibrarySearchAfterRelaunchInTabbedLayout() {
+        verifyTabbedLibrarySearch(orientation: .portrait)
+    }
+
+    @MainActor
+    func testLibrarySearchAfterRelaunchInTabbedSplitLayout() {
+        verifyTabbedLibrarySearch(orientation: .landscapeLeft)
+    }
+
+    @MainActor
+    private func verifyTabbedLibrarySearch(orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication.english(arguments: ["--ui-test-reset-storage", "--ui-test-backup-wipe"])
+        app.launch()
+        let item = app.staticTexts["Disposable Backup Fixture"]
+        XCTAssertTrue(item.waitForExistence(timeout: 30))
+        app.buttons["Switch to tabbed layout"].tap()
+        XCTAssertTrue(app.buttons["Switch to sectioned layout"].exists)
+
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "--ui-test-reset-storage" }
+        app.launch()
+        XCTAssertTrue(item.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Switch to sectioned layout"].exists, "The app should cold-launch with the category pills")
+
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "Search should be available without switching layouts")
+        XCTAssertTrue(search.isHittable)
+        search.tap()
+        search.typeText("No matching series")
+        XCTAssertTrue(app.staticTexts["No Results"].waitForExistence(timeout: 5))
+        XCTAssertFalse(item.exists)
+    }
+
+    @MainActor
     func testUnfoldedLandscapeSplitLayoutAndLibraryDetailToggle() throws {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
