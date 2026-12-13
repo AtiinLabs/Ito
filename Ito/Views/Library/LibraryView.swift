@@ -79,9 +79,10 @@ struct LibraryView: View {
         .clipShape(TrailingEdgeClip(layoutDirection: layoutDirection))
         .navigationTitle("Library")
         .toolbar { toolbarContent }
+        // The tabbed layout has a horizontal scroll view above the grid, so don't rely on scroll-to-reveal there.
         .searchable(
             text: $viewModel.searchText,
-            placement: .navigationBarDrawer(displayMode: .automatic),
+            placement: .navigationBarDrawer(displayMode: viewModel.layoutStyle == .tabbed ? .always : .automatic),
             prompt: "Search library"
         )
         .fileExporter(
