@@ -33,6 +33,22 @@ final class AVPlayerVideoPlaybackCoordinatorTests: XCTestCase {
         }
     }
 
+    func testSharedDubWithNoEnglishRenditionDoesNotPrepare() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "video-controls", withExtension: "mp4"))
+        let video = Anime.Video(url: url.absoluteString, quality: "Auto DUB")
+        let coordinator = AVPlayerVideoPlaybackCoordinator(audioSession: AudioSessionSpy())
+
+        do {
+            _ = try await coordinator.prepare(video: video, authority: nil, audioPreference: .english(sharedStream: true))
+            XCTFail("A shared dub must have an English rendition.")
+        } catch VideoAudioSelectionError.englishUnavailable {
+            XCTAssertNil(coordinator.surface)
+        }
+
+        let dedicated = try await coordinator.prepare(video: video, authority: nil, audioPreference: .english(sharedStream: false))
+        XCTAssertNotNil(dedicated, "A dedicated dub does not need alternate-audio metadata.")
+    }
+
     private func localPlayer(
         audioSession: AudioSessionSpy = AudioSessionSpy(),
         pauseAfterReady: Bool = true

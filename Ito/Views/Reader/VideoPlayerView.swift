@@ -108,6 +108,11 @@ struct VideoPlayerView: View {
         } message: {
             Text("Your changes apply to this playback, but could not be saved. Open Playback Settings and try again.")
         }
+        .alert("Error Loading Video", isPresented: $viewModel.englishAudioUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(VideoAudioSelectionError.englishUnavailable.localizedDescription)
+        }
         .confirmationDialog("Select Quality", isPresented: $showQualitySelector) {
             ForEach(Array(viewModel.videos.enumerated()), id: \.offset) { _, video in
                 Button(video.quality) {
@@ -313,6 +318,9 @@ struct VideoPlayerView: View {
                 .foregroundColor(.gray)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
+            if viewModel.videos.count > 1 {
+                Button("Select Quality") { showQualitySelector = true }
+            }
         }
     }
 

@@ -109,6 +109,46 @@ nonisolated struct VideoTransportState: Equatable, Sendable {
     )
 }
 
+enum VideoAudioPreference: Equatable {
+    case japanese
+    case english(sharedStream: Bool)
+
+    /// These sources use SUB and DUB as standalone, English-language stream labels.
+    static func forStream(_ video: Anime.Video, among videos: [Anime.Video], pluginID: String) -> Self? {
+        guard pluginID == "com.kunihir0.anikoto" || pluginID == "com.kunihir0.hianime" else { return nil }
+        let labels = video.quality.split(whereSeparator: \.isWhitespace)
+        if labels.contains("DUB") {
+            let shared = videos.contains {
+                $0.url == video.url && ($0.headers ?? [:]) == (video.headers ?? [:])
+                    && $0.quality.split(whereSeparator: \.isWhitespace).contains("SUB")
+            }
+            return .english(sharedStream: shared)
+        }
+        return labels.contains("SUB") ? .japanese : nil
+    }
+
+    func matches(_ tag: String?) -> Bool {
+        let base = tag?.split(separator: "-", maxSplits: 1).first?.lowercased()
+        switch self {
+        case .japanese: return base == "ja" || base == "jpn"
+        case .english: return base == "en" || base == "eng"
+        }
+    }
+
+    func requiresMatch(hasTaggedAudio: Bool) -> Bool {
+        guard case .english(let sharedStream) = self else { return false }
+        return sharedStream || hasTaggedAudio
+    }
+}
+
+enum VideoAudioSelectionError: LocalizedError {
+    case englishUnavailable
+
+    var errorDescription: String? {
+        String(localized: "English audio isn’t available for this stream.", comment: "Video player: selecting a dub stream with no English audio option")
+    }
+}
+
 @MainActor
 protocol VideoPlaybackCoordinating: AnyObject {
     var surface: (any VideoPlaybackSurface)? { get }
@@ -119,7 +159,11 @@ protocol VideoPlaybackCoordinating: AnyObject {
 
     /// Admits and prepares `video`. A refusal by the network policy is thrown as its typed outcome before any
     /// remote asset exists; a nil result is a video that cannot be played for another reason.
-    func prepare(video: Anime.Video, authority: NetworkRequestAuthority?) async throws -> (any VideoPlaybackPreparation)?
+    func prepare(
+        video: Anime.Video,
+        authority: NetworkRequestAuthority?,
+        audioPreference: VideoAudioPreference?
+    ) async throws -> (any VideoPlaybackPreparation)?
     /// Starts playing `preparation`, from `startTime` seconds when given.
     func activate(
         _ preparation: any VideoPlaybackPreparation,
@@ -164,8 +208,8 @@ final class AVPlayerVideoPlaybackPreparation: VideoPlaybackPreparation {
 }
 
 extension VideoPlaybackCoordinating {
-    func prepare(video: Anime.Video) async throws -> (any VideoPlaybackPreparation)? {
-        try await prepare(video: video, authority: nil)
+    func prepare(video: Anime.Video, authority: NetworkRequestAuthority? = nil) async throws -> (any VideoPlaybackPreparation)? {
+        try await prepare(video: video, authority: authority, audioPreference: nil)
     }
 }
 
@@ -263,7 +307,11 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         self.makeThumbnailGenerator = makeThumbnailGenerator
     }
 
-    func prepare(video: Anime.Video, authority: NetworkRequestAuthority?) async throws -> (any VideoPlaybackPreparation)? {
+    func prepare(
+        video: Anime.Video,
+        authority: NetworkRequestAuthority?,
+        audioPreference: VideoAudioPreference?
+    ) async throws -> (any VideoPlaybackPreparation)? {
         guard let url = URL(string: video.url) else { return nil }
         var options = Self.assetOptions(for: video)
         let scheme = url.scheme?.lowercased()
@@ -276,6 +324,23 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         let asset = AVURLAsset(url: url, options: options)
         let item = AVPlayerItem(asset: asset)
         item.canUseNetworkResourcesForLiveStreamingWhilePaused = false
+        if let audioPreference {
+            let group = try await withTaskCancellationHandler {
+                try await asset.loadMediaSelectionGroup(for: .audible)
+            } onCancel: {
+                asset.cancelLoading()
+            }
+            try Task.checkCancellation()
+            if let remoteAuthority { try remoteAuthority.check() }
+            if let group, let option = group.options.first(where: { audioPreference.matches($0.extendedLanguageTag) }) {
+                item.select(option, in: group)
+            } else if audioPreference.requiresMatch(hasTaggedAudio: group?.options.contains(where: {
+                if let tag = $0.extendedLanguageTag { return !tag.isEmpty && tag != "und" }
+                return false
+            }) ?? false) {
+                throw VideoAudioSelectionError.englishUnavailable
+            }
+        }
         return AVPlayerVideoPlaybackPreparation(item: item, authority: remoteAuthority)
     }
 
@@ -1021,9 +1086,11 @@ private final class UnavailableVideoPlaybackCoordinator: VideoPlaybackCoordinati
     var networkRefusalHandler: (@MainActor (HostNetworkPolicyOutcome) -> Void)?
     var transportUpdateHandler: (@MainActor (VideoTransportState) -> Void)?
 
-    func prepare(video: Anime.Video, authority: NetworkRequestAuthority?) async throws -> (any VideoPlaybackPreparation)? {
-        _ = video
-        _ = authority
+    func prepare(
+        video: Anime.Video,
+        authority: NetworkRequestAuthority?,
+        audioPreference: VideoAudioPreference?
+    ) async throws -> (any VideoPlaybackPreparation)? {
         return nil
     }
 

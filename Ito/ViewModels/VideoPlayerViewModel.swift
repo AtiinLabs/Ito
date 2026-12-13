@@ -32,6 +32,7 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published private(set) var episode: Anime.Episode
     @Published private(set) var subtitleAppearanceRaw = ""
     @Published var subtitleAppearanceSaveFailed = false
+    @Published var englishAudioUnavailable = false
 
     var resumeOfferVisit: UUID? { deferredActivation?.session }
     let episodeCatalog: VideoEpisodeCatalog
@@ -174,6 +175,7 @@ final class VideoPlayerViewModel: ObservableObject {
         streamAuthority = nil
         activePlaybackGeneration = 0
         videos = []
+        englishAudioUnavailable = false
         selectedVideo = nil
         selectedAudioTrack = nil
         selectedSubtitle = nil
@@ -385,8 +387,12 @@ final class VideoPlayerViewModel: ObservableObject {
 
     func selectVideo(_ video: Anime.Video) {
         guard isActive else { return }
-        selectedVideo = video
-        beginPreparation(for: video, completesInitialLoad: false)
+        englishAudioUnavailable = false
+        let needsInitialPlayback = playbackSurface == nil
+        if needsInitialPlayback {
+            loadPhase = .loading
+        }
+        beginPreparation(for: video, completesInitialLoad: needsInitialPlayback)
     }
 
     func selectAudioTrack(_ track: Anime.AudioTrack) {
@@ -524,6 +530,7 @@ final class VideoPlayerViewModel: ObservableObject {
         let session = sessionID
         let coordinator = playbackCoordinator
         let authority = streamAuthority
+        let audioPreference = VideoAudioPreference.forStream(video, among: videos, pluginID: pluginID)
         let precedingPositionWrite = completesInitialLoad ? localPositionTasksByEpisode[episode.key]?.task : nil
         preparationOperationID = operationID
         logStarted(kind: .playerPreparation, operationID: operationID)
@@ -531,10 +538,11 @@ final class VideoPlayerViewModel: ObservableObject {
         let task = Task { @MainActor [weak self, coordinator] in
             defer { self?.finishTestingOperation(operationID) }
             do {
-                let preparation = try await coordinator.prepare(video: video, authority: authority)
+                let preparation = try await coordinator.prepare(video: video, authority: authority, audioPreference: audioPreference)
                 await precedingPositionWrite?.value
                 self?.completePreparation(
                     preparation,
+                    video: video,
                     operationID: operationID,
                     session: session,
                     generation: generation,
@@ -556,6 +564,7 @@ final class VideoPlayerViewModel: ObservableObject {
 
     private func completePreparation(
         _ preparation: (any VideoPlaybackPreparation)?,
+        video: Anime.Video,
         operationID: UUID,
         session: UUID,
         generation: UInt64,
@@ -595,6 +604,10 @@ final class VideoPlayerViewModel: ObservableObject {
         } else {
             activated = false
         }
+        if activated {
+            selectedVideo = video
+            if case .failure = loadPhase { loadPhase = .content }
+        }
 
         // A refusal at activation already showed itself as the failure; only a load still in progress completes.
         if completesInitialLoad, loadPhase == .loading {
@@ -628,6 +641,8 @@ final class VideoPlayerViewModel: ObservableObject {
         preparationOperationID = nil
         if completesInitialLoad || error is HostNetworkPolicyOutcome {
             loadPhase = .failure(Self.message(for: error))
+        } else if error is VideoAudioSelectionError {
+            englishAudioUnavailable = true
         }
         logFinishedOnce(
             kind: .playerPreparation,

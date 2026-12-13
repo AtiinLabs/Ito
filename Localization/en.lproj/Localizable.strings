@@ -1082,6 +1082,9 @@ Storage settings offline downloads section */
 /* Distinguishes an explicitly empty source-provided group name from no group name. */
 "Empty source label" = "Empty source label";
 
+/* Video player: selecting a dub stream with no English audio option */
+"English audio isn’t available for this stream." = "English audio isn’t available for this stream.";
+
 "Enter a name for your new list." = "Enter a name for your new list.";
 
 "Enter a new value to replace it" = "Enter a new value to replace it";
