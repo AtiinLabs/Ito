@@ -321,9 +321,43 @@ final class VideoPlayerViewModelTests: XCTestCase {
         subject.playback.emit(currentTime: 8, duration: 10)
         await subject.viewModel.waitForAllOperationsForTesting()
 
-        XCTAssertEqual(subject.viewModel.selectedVideo?.url, "invalid")
+        XCTAssertEqual(subject.viewModel.selectedVideo?.url, "first")
         XCTAssertEqual(subject.playback.activatedPreparationIDs, ["first"])
         XCTAssertEqual(subject.progress.requests.count, 1)
+    }
+
+    func testSharedDubRequestsEnglishAndKeepsSubWhenEnglishIsUnavailable() async {
+        let sub = video("shared", quality: "Auto SUB Ryu")
+        let dub = video("shared", quality: "Auto DUB Ryu")
+        let subject = makeVideoPlayerSubject(pluginID: "com.kunihir0.hianime")
+        subject.streamLoader.responses = [.success([sub, dub])]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.playback.enqueue(.unavailableAudio, for: "shared")
+        subject.viewModel.selectVideo(dub)
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertEqual(subject.playback.requests.map(\.audioPreference), [.japanese, .english(sharedStream: true)])
+        XCTAssertEqual(subject.viewModel.selectedVideo?.quality, sub.quality)
+        XCTAssertTrue(subject.viewModel.englishAudioUnavailable)
+        XCTAssertEqual(subject.playback.activatedPreparationIDs, ["shared"])
+    }
+
+    func testDedicatedDubAndOtherSourcesKeepTheirExistingStreamSemantics() async {
+        let sub = video("sub", quality: "Auto Hard SUB")
+        let dub = video("dub", quality: "Auto DUB")
+        for pluginID in ["com.kunihir0.anikoto", "plugin.test"] {
+            let subject = makeVideoPlayerSubject(pluginID: pluginID)
+            subject.streamLoader.responses = [.success([dub, sub])]
+            subject.viewModel.start()
+            await subject.viewModel.waitForAllOperationsForTesting()
+
+            XCTAssertEqual(subject.viewModel.selectedVideo?.url, dub.url)
+            XCTAssertEqual(
+                subject.playback.requests.last?.audioPreference,
+                pluginID == "com.kunihir0.anikoto" ? .english(sharedStream: false) : nil
+            )
+        }
     }
 
     func testQualitySelectionPreservesCurrentAudioAndSubtitleAndReloadsSubtitle() async {

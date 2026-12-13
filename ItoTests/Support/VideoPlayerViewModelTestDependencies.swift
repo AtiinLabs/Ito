@@ -199,11 +199,13 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
         case invalid
         case suspended
         case refused(HostNetworkPolicyOutcome)
+        case unavailableAudio
     }
 
     struct Request {
         let video: Anime.Video
         let authority: NetworkRequestAuthority?
+        let audioPreference: VideoAudioPreference?
     }
 
     private struct Pending {
@@ -241,8 +243,12 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
         responses[videoURL, default: []].append(response)
     }
 
-    func prepare(video: Anime.Video, authority: NetworkRequestAuthority?) async throws -> (any VideoPlaybackPreparation)? {
-        requests.append(Request(video: video, authority: authority))
+    func prepare(
+        video: Anime.Video,
+        authority: NetworkRequestAuthority?,
+        audioPreference: VideoAudioPreference?
+    ) async throws -> (any VideoPlaybackPreparation)? {
+        requests.append(Request(video: video, authority: authority, audioPreference: audioPreference))
         let response = responses[video.url]?.isEmpty == false
             ? responses[video.url]?.removeFirst()
             : .preparation(video.url)
@@ -253,6 +259,8 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
             return nil
         case .refused(let outcome):
             throw outcome
+        case .unavailableAudio:
+            throw VideoAudioSelectionError.englishUnavailable
         case .suspended:
             return await withCheckedContinuation { continuation in
                 pending.append(Pending(videoURL: video.url, continuation: continuation))
@@ -624,6 +632,7 @@ struct VideoPlayerTestSubject {
 func makeVideoPlayerSubject(
     anime: Anime = Anime(key: "anime", title: "Anime"),
     episode: Anime.Episode = Anime.Episode(key: "episode", title: "Episode 1", episode: 1),
+    pluginID: String = "plugin.test",
     progressOverride: (any VideoPlayerProgressTracking)? = nil,
     aniSkip: (any AniSkipLoading)? = nil,
     malID: Int? = nil,
@@ -651,7 +660,7 @@ func makeVideoPlayerSubject(
     )
     let viewModel = VideoPlayerViewModel(
         streamLoader: streamLoader,
-        pluginID: "plugin.test",
+        pluginID: pluginID,
         anime: anime,
         episode: episode,
         dependencies: dependencies,

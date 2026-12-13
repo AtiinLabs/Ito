@@ -2615,6 +2615,9 @@
     "Empty source label" : {
       "comment" : "Distinguishes an explicitly empty source-provided group name from no group name."
     },
+    "English audio isn’t available for this stream." : {
+      "comment" : "Video player: selecting a dub stream with no English audio option"
+    },
     "Enter a name for your new list." : {
 
     },
