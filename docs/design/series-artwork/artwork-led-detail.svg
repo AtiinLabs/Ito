@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 565" role="img" aria-label="Ito concept: neutral Library beside a vivid artwork-themed series detail">
+  <style>
+    :root { --surface: #101a2e; --fg: #f1f7ff; --muted: #a1b1cb; --border: #536786; --c1: #11bebb; --c2: #126f97; --c4: #533cac; --c5: #b7f6e7; }
+  </style>
+  <defs>
+    <clipPath id="detail"><rect x="232" y="24" width="510" height="512" rx="22"/></clipPath>
+    <linearGradient id="art" x2="0.85" y2="1">
+      <stop stop-color="var(--c1)"/>
+      <stop offset=".54" stop-color="var(--c2)"/>
+      <stop offset="1" stop-color="var(--c4)"/>
+    </linearGradient>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="var(--surface)" stop-opacity="0"/>
+      <stop offset=".55" stop-color="var(--surface)" stop-opacity=".52"/>
+      <stop offset="1" stop-color="var(--surface)" stop-opacity=".92"/>
+    </linearGradient>
+  </defs>
+  <g font-family="system-ui,sans-serif">
+    <rect x="24" y="24" width="194" height="512" rx="22" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="43" y="65" fill="var(--fg)" font-size="22" font-weight="700">Library</text>
+    <rect x="43" y="83" width="40" height="23" rx="11" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="55" y="99" fill="var(--fg)" font-size="12">All</text>
+    <g fill="var(--muted)" opacity=".21">
+      <rect x="43" y="124" width="69" height="97" rx="9"/><rect x="125" y="124" width="69" height="97" rx="9"/>
+      <rect x="43" y="253" width="69" height="97" rx="9"/><rect x="125" y="253" width="69" height="97" rx="9"/>
+      <rect x="43" y="382" width="69" height="97" rx="9"/><rect x="125" y="382" width="69" height="97" rx="9"/>
+    </g>
+    <g fill="var(--muted)" opacity=".42">
+      <rect x="43" y="228" width="53" height="5" rx="2"/><rect x="125" y="228" width="48" height="5" rx="2"/>
+      <rect x="43" y="357" width="57" height="5" rx="2"/><rect x="125" y="357" width="51" height="5" rx="2"/>
+      <rect x="43" y="486" width="51" height="5" rx="2"/><rect x="125" y="486" width="55" height="5" rx="2"/>
+    </g>
+    <g clip-path="url(#detail)">
+      <rect x="232" y="24" width="510" height="512" fill="var(--surface)"/>
+      <rect x="232" y="24" width="510" height="512" fill="url(#art)" opacity=".25"/>
+      <rect x="232" y="24" width="510" height="260" fill="url(#art)"/>
+      <circle cx="568" cy="111" r="67" fill="var(--c5)" opacity=".68"/>
+      <g fill="var(--surface)" opacity=".55">
+        <path d="M232 246 326 191 380 200 418 154 469 164 530 105 566 160 627 123 742 224V285H232Z"/>
+        <path d="M470 227 503 174 531 132 548 166 543 190 625 235Z"/>
+      </g>
+      <path d="M232 220Q350 159 467 232T742 174V285H232Z" fill="var(--c4)" opacity=".74"/>
+      <path d="M233 214Q352 159 457 220T741 171" stroke="var(--c5)" stroke-width="2" fill="none" opacity=".75"/>
+      <g fill="var(--surface)">
+        <circle cx="388" cy="73" r="3"/><circle cx="446" cy="110" r="2"/><circle cx="580" cy="55" r="3"/>
+        <circle cx="649" cy="91" r="3"/><circle cx="686" cy="138" r="2"/><circle cx="316" cy="129" r="2"/>
+      </g>
+      <rect x="232" y="131" width="510" height="211" fill="url(#fade)"/>
+      <rect x="255" y="48" width="34" height="34" rx="17" fill="var(--surface)" opacity=".84"/>
+      <path d="m275 57-8 8 8 8" stroke="var(--fg)" fill="none" stroke-width="2"/>
+      <rect x="684" y="48" width="34" height="34" rx="17" fill="var(--surface)" opacity=".84"/>
+      <text x="701" y="69" text-anchor="middle" fill="var(--fg)" font-size="17">···</text>
+      <rect x="256" y="224" width="59" height="82" rx="8" fill="var(--c4)" stroke="var(--border)"/>
+      <path d="M265 288 283 244 306 277 296 298Z" fill="var(--c5)" opacity=".8"/>
+      <text x="330" y="258" fill="var(--fg)" font-size="26" font-weight="750">Ichi the Witch</text>
+      <text x="331" y="280" fill="var(--fg)" opacity=".78" font-size="12">Manga · Releasing</text>
+      <rect x="330" y="293" width="94" height="35" rx="17" fill="var(--surface)" stroke="var(--border)"/>
+      <text x="377" y="315" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">▶  Read</text>
+      <text x="451" y="315" fill="var(--fg)" font-size="13">＋ Save</text>
+      <path d="M256 347H718" stroke="var(--border)"/>
+      <text x="256" y="373" fill="var(--fg)" font-size="16" font-weight="700">Synopsis</text>
+      <text x="256" y="396" fill="var(--fg)" opacity=".82" font-size="13">Magic is alive and well in the world, inside beings called Majiks.</text>
+      <text x="256" y="439" fill="var(--fg)" font-size="17" font-weight="700">Chapters</text>
+      <path d="M256 454H718M256 495H718" stroke="var(--border)"/>
+      <text x="256" y="480" fill="var(--fg)" font-size="13">Chapter 1</text>
+      <text x="256" y="521" fill="var(--fg)" font-size="13">Chapter 2</text>
+      <text x="702" y="480" fill="var(--fg)" font-size="16">›</text>
+      <text x="702" y="521" fill="var(--fg)" font-size="16">›</text>
+    </g>
+    <rect x="232" y="24" width="510" height="512" rx="22" fill="none" stroke="var(--border)"/>
+  </g>
+</svg>
