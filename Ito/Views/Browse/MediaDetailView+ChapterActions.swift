@@ -68,51 +68,76 @@ extension MediaDetailView {
     // MARK: Server actions
 
     /// Source Actions and Select sit at the trailing edge; selection mode swaps them for Done.
+    @available(iOS 16.0, *)
     @ToolbarContentBuilder
     var serverToolbar: some ToolbarContent {
-        ToolbarItem(placement: .navigationBarTrailing) {
-            if viewModel.serverActions.isSelecting {
-                Button {
-                    viewModel.serverActions.endSelection()
-                } label: {
-                    Text("Done", comment: "Button that leaves chapter selection mode")
-                        .frame(minHeight: 44)
-                }
-            } else {
-                HStack(spacing: 0) {
+        if viewModel.serverActions.isSelecting {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                doneSelectionButton
+            }
+        } else {
+            if !viewModel.serverActions.entryActions.isEmpty {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     sourceActionsMenu
-                    if viewModel.serverActions.offersChapterActions {
-                        Button {
-                            viewModel.serverActions.beginSelection()
-                        } label: {
-                            Text("Select", comment: "Button that starts selecting chapters for server actions")
-                                .frame(minHeight: 44)
-                        }
-                        .disabled(!viewModel.serverActions.canStartAction)
-                    }
+                }
+            }
+            if viewModel.serverActions.offersChapterActions {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    selectChaptersButton
                 }
             }
         }
     }
 
+    var legacyServerToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            if viewModel.serverActions.isSelecting {
+                doneSelectionButton
+            } else {
+                if !viewModel.serverActions.entryActions.isEmpty {
+                    sourceActionsMenu
+                }
+                if viewModel.serverActions.offersChapterActions {
+                    selectChaptersButton
+                }
+            }
+        }
+    }
+
+    private var doneSelectionButton: some View {
+        Button {
+            viewModel.serverActions.endSelection()
+        } label: {
+            Text("Done", comment: "Button that leaves chapter selection mode")
+                .frame(minHeight: 44)
+        }
+    }
+
+    private var selectChaptersButton: some View {
+        Button {
+            viewModel.serverActions.beginSelection()
+        } label: {
+            Text("Select", comment: "Button that starts selecting chapters for server actions")
+                .frame(minHeight: 44)
+        }
+        .disabled(!viewModel.serverActions.canStartAction)
+    }
+
     /// The server's actions for the series itself. They run on the server and are loaded fresh when the screen opens.
-    @ViewBuilder
     private var sourceActionsMenu: some View {
         let actions = viewModel.serverActions.entryActions
-        if !actions.isEmpty {
-            Menu {
-                ForEach(actions, id: \.id) { action in
-                    Button(action.title, role: action.risk == .destructive ? .destructive : nil) {
-                        Task { await viewModel.serverActions.perform(actionID: action.id, target: .entry) }
-                    }
-                    .disabled(!action.enabled || !viewModel.serverActions.canStartAction)
+        return Menu {
+            ForEach(actions, id: \.id) { action in
+                Button(action.title, role: action.risk == .destructive ? .destructive : nil) {
+                    Task { await viewModel.serverActions.perform(actionID: action.id, target: .entry) }
                 }
-            } label: {
-                Image(systemName: "server.rack")
-                    .frame(minWidth: 44, minHeight: 44)
+                .disabled(!action.enabled || !viewModel.serverActions.canStartAction)
             }
-            .accessibilityLabel(Text("Source Actions", comment: "VoiceOver label of the menu of actions the source's server offers for this series"))
+        } label: {
+            Image(systemName: "server.rack")
+                .frame(minWidth: 44, minHeight: 44)
         }
+        .accessibilityLabel(Text("Source Actions", comment: "VoiceOver label of the menu of actions the source's server offers for this series"))
     }
 
     /// Selection mode's bottom bar: the exact number selected and the server actions for them.

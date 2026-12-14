@@ -183,7 +183,16 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             )
     }
 
+    @ViewBuilder
     private var navigationContent: some View {
+        if #available(iOS 16.0, *) {
+            navigationPresentation
+        } else {
+            navigationPresentation
+        }
+    }
+
+    private var navigationPresentation: some View {
         screenContent
             .animation(.easeIn(duration: 0.6), value: viewModel.theme)
             .onPreferenceChange(NavTitleVisibilityKey.self) { hidden in
@@ -193,7 +202,6 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(showNavTitle ? viewModel.media.title : "")
-            .toolbar { serverToolbar }
             .confirmationDialog(
                 String(localized: "On the Server", comment: "Title of the list of actions the server offers for chapters; they run on the server, not on this iPhone"),
                 isPresented: Binding(
