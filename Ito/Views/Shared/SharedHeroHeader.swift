@@ -1,9 +1,35 @@
 import SwiftUI
 import Nuke
 import NukeUI
-import Combine
+
+/// An opaque, muted artwork-tinted surface shared by a series detail hero and its content.
+struct SeriesArtworkAtmosphere: View {
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    let theme: ThemeColors?
+
+    var body: some View {
+        let canvas = Color(uiColor: .systemBackground)
+        let useNeutralSurface = colorSchemeContrast == .increased || reduceTransparency
+
+        canvas
+            .overlay {
+                if !useNeutralSurface, let theme {
+                    Color(hex: theme.dominantHex)
+                        .opacity(0.14)
+                        .overlay(Color(hex: theme.secondaryHex).opacity(0.10))
+                }
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: theme)
+    }
+}
 
 public struct SharedHeroHeader: View {
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     @Environment(\.sourceCoverRequests) private var coverRequests
     private let imageSourceID: String?
 
@@ -18,9 +44,20 @@ public struct SharedHeroHeader: View {
     public let statusLabel: String?
     /// Shown as given next to the status badge: the plugin's name, or a Discover label.
     public let sourceLabel: String
+    public let artworkTheme: ThemeColors?
     public var onImageLoaded: ((UIImage) -> Void)?
 
-    public init(title: String, backdropURL: String? = nil, coverURL: String?, authorOrStudio: String?, statusLabel: String?, sourceLabel: String, sourcePluginID: String? = nil, onImageLoaded: ((UIImage) -> Void)? = nil) {
+    public init(
+        title: String,
+        backdropURL: String? = nil,
+        coverURL: String?,
+        authorOrStudio: String?,
+        statusLabel: String?,
+        sourceLabel: String,
+        sourcePluginID: String? = nil,
+        artworkTheme: ThemeColors? = nil,
+        onImageLoaded: ((UIImage) -> Void)? = nil
+    ) {
         self.title = title
         self.imageSourceID = sourcePluginID
         self.backdropURL = backdropURL
@@ -28,64 +65,99 @@ public struct SharedHeroHeader: View {
         self.authorOrStudio = authorOrStudio
         self.statusLabel = statusLabel
         self.sourceLabel = sourceLabel
+        self.artworkTheme = artworkTheme
         self.onImageLoaded = onImageLoaded
     }
 
-    private let heroHeight: CGFloat = 340
+    private let artworkHeight: CGFloat = 248
+    private let posterOverlap: CGFloat = 72
+
+    private var usesNeutralSurface: Bool {
+        colorSchemeContrast == .increased || reduceTransparency
+    }
+
+    private var showsArtwork: Bool {
+        !usesNeutralSurface && (backdropURL != nil || coverURL != nil)
+    }
 
     public var body: some View {
-        ZStack(alignment: .bottom) {
-            coverBackground
-
-            LinearGradient(
-                gradient: Gradient(stops: [
-                    .init(color: .clear, location: 0.0),
-                    .init(color: .black.opacity(0.15), location: 0.4),
-                    .init(color: .black.opacity(0.72), location: 1.0)
-                ]),
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea(edges: .top)
+        let overlap = showsArtwork ? posterOverlap : 0
+        VStack(spacing: -overlap) {
+            if showsArtwork {
+                heroArtwork
+                    .frame(height: artworkHeight)
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: 0.35),
+                                .init(color: .clear, location: 1)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
 
             HStack(alignment: .bottom, spacing: 14) {
                 sharpCoverView
-                heroMetadata.padding(.bottom, 20)
+                heroMetadata
+                    // Keep adaptive text below the photo, even when larger type wraps the title.
+                    .padding(.top, overlap)
+                    .padding(.bottom, 12)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
+            .padding(.top, showsArtwork ? 0 : 16)
             .padding(.bottom, 16)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: heroHeight)
+        .background(SeriesArtworkAtmosphere(theme: artworkTheme))
         .clipped()
-        .ignoresSafeArea(edges: .top)
+    }
+
+    @ViewBuilder
+    private var heroArtwork: some View {
+        if let backdropURL,
+           let url = URL(string: backdropURL),
+           let request = imageRequest(url) {
+            ZStack {
+                coverBackground
+                LazyImage(request: request) { state in
+                    if let image = state.image {
+                        Color.clear.overlay(image.resizable().scaledToFill())
+                    } else {
+                        Color.clear
+                    }
+                }
+                .processors([.resize(width: 900)])
+                .frame(maxWidth: .infinity, maxHeight: artworkHeight)
+                .clipped()
+            }
+        } else {
+            coverBackground
+        }
     }
 
     @ViewBuilder
     private var coverBackground: some View {
-        let backgroundURL = backdropURL ?? coverURL
-        if let bgURL = backgroundURL, let url = URL(string: bgURL) {
-            LazyImage(request: imageRequest(url)) { state in
+        if let coverURL, let url = URL(string: coverURL), let request = imageRequest(url) {
+            LazyImage(request: request) { state in
                 if let image = state.image {
                     Color.clear
                         .overlay(image.resizable().scaledToFill())
                         .clipped()
                 } else {
-                    Color(.secondarySystemBackground)
+                    Color.clear
                 }
             }
             .processors([.resize(width: 400)])
-            .frame(maxWidth: .infinity, maxHeight: heroHeight)
-            .blur(radius: 28, opaque: true)
-            .padding(-28)
-            .frame(maxWidth: .infinity, maxHeight: heroHeight)
+            .frame(maxWidth: .infinity, maxHeight: artworkHeight)
+            .blur(radius: 22)
             .clipped()
-            .ignoresSafeArea(edges: .top)
-            .overlay(Color.black.opacity(0.35))
         } else {
-            Color(.secondarySystemBackground)
-                .frame(height: heroHeight)
-                .ignoresSafeArea(edges: .top)
+            Color.clear
         }
     }
 
@@ -126,15 +198,14 @@ public struct SharedHeroHeader: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(.title2).fontWeight(.bold)
-                .foregroundColor(.white)
+                .foregroundStyle(.primary)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-                .shadow(color: .black.opacity(0.4), radius: 4, x: 0, y: 1)
 
             if let authorOrStudio = authorOrStudio, !authorOrStudio.isEmpty {
                 Text(authorOrStudio)
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
@@ -150,10 +221,13 @@ public struct SharedHeroHeader: View {
 
 private struct HeroBadge: View {
     let label: String
+
     var body: some View {
         Text(label).font(.caption2).fontWeight(.medium)
             .lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(.white.opacity(0.2)).foregroundColor(.white).cornerRadius(5)
+            .background(Color(.tertiarySystemFill))
+            .foregroundStyle(.primary)
+            .cornerRadius(5)
     }
 }

@@ -215,19 +215,10 @@ struct MediaDetailView<M: MediaDisplayable>: View {
     }
 
     private var screenContent: some View {
-        ZStack {
-            mediaBackground
-            mediaScroll
-        }
-    }
-
-    @ViewBuilder
-    private var mediaBackground: some View {
-        if let theme = viewModel.theme {
-            Color(hex: theme.dominantHex).ignoresSafeArea()
-            Rectangle().fill(.regularMaterial).ignoresSafeArea()
-        } else {
-            Color(uiColor: .systemBackground).ignoresSafeArea()
+        mediaScroll.background {
+            SeriesArtworkAtmosphere(theme: viewModel.theme)
+                .ignoresSafeArea(.container, edges: .vertical)
+                .allowsHitTesting(false)
         }
     }
 
@@ -288,6 +279,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             statusLabel: viewModel.media.displayStatus,
             sourceLabel: viewModel.sourceName,
             sourcePluginID: viewModel.pluginID,
+            artworkTheme: viewModel.theme,
             onImageLoaded: viewModel.heroImageLoaded
         )
         .background(
@@ -301,7 +293,6 @@ struct MediaDetailView<M: MediaDisplayable>: View {
     }
 
     private var detailControls: some View {
-        let secondaryColor = viewModel.theme.map { Color(hex: $0.secondaryHex) }
         let saveAction: () -> Void = {
             Task { await viewModel.toggleSave() }
         }
@@ -313,7 +304,6 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             isTracked: viewModel.isTracked,
             tags: viewModel.media.tags,
             cleanDescription: viewModel.media.description?.strippingHTML(),
-            themeSecondary: secondaryColor,
             onSaveToggle: saveAction,
             onTrackToggle: trackAction
         )
@@ -619,9 +609,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
-            .tint(viewModel.theme.map { Color(hex: $0.secondaryHex) } ?? .accentColor)
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(viewModel.theme == nil ? Color.itoOnAccent : .white)
+            .itoProminentButtonStyle()
             .controlSize(.large)
         }
         .padding(16)

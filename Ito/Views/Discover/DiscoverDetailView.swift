@@ -26,8 +26,6 @@ struct DiscoverDetailView: View {
 
     private var media: DiscoverMedia { viewModel.media }
     private var resolverViewModel: SourceResolverViewModel { viewModel.sourceResolver }
-    private var themeDominant: Color? { viewModel.theme.map { Color(hex: $0.dominantHex) } }
-    private var themeSecondary: Color? { viewModel.theme.map { Color(hex: $0.secondaryHex) } }
 
     private var showingConfirmAlert: Binding<Bool> {
         Binding(
@@ -57,13 +55,9 @@ struct DiscoverDetailView: View {
 
     var body: some View {
         ZStack {
-            if let themeDominant = themeDominant {
-                themeDominant.ignoresSafeArea()
-                Rectangle().fill(.regularMaterial).ignoresSafeArea()
-            } else {
-                Color(.systemBackground).ignoresSafeArea()
-            }
-
+            SeriesArtworkAtmosphere(theme: viewModel.theme)
+                .ignoresSafeArea(.container, edges: .vertical)
+                .allowsHitTesting(false)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     SharedHeroHeader(
@@ -73,6 +67,7 @@ struct DiscoverDetailView: View {
                         authorOrStudio: media.titleRomaji != media.title ? media.titleRomaji : nil,
                         statusLabel: media.status.map(DiscoverOptionLabels.status),
                         sourceLabel: media.averageScore != nil ? "★ \(media.averageScore!)%" : (media.format.map(DiscoverOptionLabels.format) ?? String(localized: "Discover", comment: "Header label for a title without a format")),
+                        artworkTheme: viewModel.theme,
                         onImageLoaded: { uiImage in
                             viewModel.heroImageLoaded(uiImage)
                         }
@@ -105,7 +100,6 @@ struct DiscoverDetailView: View {
             )
         }
         .coordinateSpace(name: "scroll")
-        .animation(.easeIn(duration: 0.6), value: viewModel.theme)
         .onPreferenceChange(DetailNavTitleKey.self) { heroGone in
             withAnimation(.easeInOut(duration: 0.18)) { showNavTitle = heroGone }
         }
@@ -251,7 +245,8 @@ struct DiscoverDetailView: View {
                 withAnimation(.easeInOut(duration: 0.2)) { isDescriptionExpanded.toggle() }
             } label: {
                 Text(isDescriptionExpanded ? "Show less" : "Show more")
-                    .font(.caption.weight(.semibold)).foregroundStyle(themeSecondary ?? Color.accentColor)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
             }
         }
         .padding(.horizontal, 16)

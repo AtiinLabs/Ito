@@ -5,18 +5,16 @@ public struct SharedDetailContent: View {
     public let isTracked: Bool
     public let tags: [String]?
     public let cleanDescription: String?
-    public var themeSecondary: Color?
     public let onSaveToggle: () -> Void
     public let onTrackToggle: (() -> Void)?
 
     @State private var isDescriptionExpanded = false
 
-    public init(isSaved: Bool, isTracked: Bool, tags: [String]?, cleanDescription: String?, themeSecondary: Color? = nil, onSaveToggle: @escaping () -> Void, onTrackToggle: (() -> Void)? = nil) {
+    public init(isSaved: Bool, isTracked: Bool, tags: [String]?, cleanDescription: String?, onSaveToggle: @escaping () -> Void, onTrackToggle: (() -> Void)? = nil) {
         self.isSaved = isSaved
         self.isTracked = isTracked
         self.tags = tags
         self.cleanDescription = cleanDescription
-        self.themeSecondary = themeSecondary
         self.onSaveToggle = onSaveToggle
         self.onTrackToggle = onTrackToggle
     }
@@ -42,9 +40,7 @@ public struct SharedDetailContent: View {
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(themeSecondary ?? .accentColor)
-                .foregroundStyle(themeSecondary == nil ? Color.itoOnAccent : .white)
+                .itoProminentButtonStyle()
                 .controlSize(.regular)
             } else {
                 Button(action: onSaveToggle) {
@@ -64,8 +60,7 @@ public struct SharedDetailContent: View {
                             .font(.subheadline.weight(.medium))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(themeSecondary ?? .purple)
+                    .itoProminentButtonStyle()
                     .controlSize(.regular)
                 } else {
                     Button(action: onTrackToggle) {
