@@ -3,7 +3,7 @@ import NukeUI
 import Nuke
 import ito_runner
 
-private let detailHeroHeight: CGFloat = 340
+private enum DiscoverDetailAnchor { case sources }
 
 private struct DetailNavTitleKey: PreferenceKey {
     static var defaultValue: Bool = false
@@ -17,6 +17,8 @@ struct DiscoverDetailView: View {
     private let viewFactory: AppViewFactory
     @State private var isDescriptionExpanded = false
     @State private var showNavTitle = false
+    @State private var sampledArtwork: (url: URL, colors: ThemeColors?)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
 
     init(viewModel: DiscoverDetailViewModel, viewFactory: AppViewFactory) {
@@ -55,36 +57,21 @@ struct DiscoverDetailView: View {
 
     var body: some View {
         ZStack {
-            SeriesArtworkAtmosphere(theme: viewModel.theme)
+            SeriesArtworkAtmosphere(theme: artworkTheme)
                 .ignoresSafeArea(.container, edges: .vertical)
                 .allowsHitTesting(false)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    SharedHeroHeader(
-                        title: media.title,
-                        backdropURL: media.bannerImage,
-                        coverURL: media.coverImage,
-                        authorOrStudio: media.titleRomaji != media.title ? media.titleRomaji : nil,
-                        statusLabel: media.status.map(DiscoverOptionLabels.status),
-                        sourceLabel: media.averageScore != nil ? "★ \(media.averageScore!)%" : (media.format.map(DiscoverOptionLabels.format) ?? String(localized: "Discover", comment: "Header label for a title without a format")),
-                        artworkTheme: viewModel.theme,
-                        onImageLoaded: { uiImage in
-                            viewModel.heroImageLoaded(uiImage)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        heroHeader {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
+                                proxy.scrollTo(DiscoverDetailAnchor.sources, anchor: .top)
+                            }
                         }
-                    )
-                    .background(
-                        GeometryReader { geo in
-                            Color.clear.preference(
-                                key: DetailNavTitleKey.self,
-                                value: geo.frame(in: .global).maxY < 0
-                            )
-                        }
-                    )
-
-                    contentSection
+                        contentSection
+                    }
                 }
             }
-            .background(Color.clear)
             // Its rows scroll sideways and would draw into the trailing inset, under iOS 27's side tab pill.
             .clipShape(TrailingEdgeClip(layoutDirection: layoutDirection))
 
@@ -133,6 +120,59 @@ struct DiscoverDetailView: View {
         }
     }
 
+    private var artworkTheme: ThemeColors? {
+        if let sampledArtwork, isCurrentArtwork(sampledArtwork.url) {
+            return sampledArtwork.colors
+        }
+        return viewModel.theme
+    }
+
+    private func isCurrentArtwork(_ url: URL) -> Bool {
+        url == media.bannerImage.flatMap { URL(string: $0) }
+            || url == media.coverImage.flatMap { URL(string: $0) }
+    }
+
+    private func heroHeader(showSources: @escaping () -> Void) -> some View {
+        SharedHeroHeader(
+            title: media.title,
+            backdropURL: media.bannerImage,
+            coverURL: media.coverImage,
+            authorOrStudio: media.titleRomaji != media.title ? media.titleRomaji : nil,
+            statusLabel: media.status.map(DiscoverOptionLabels.status),
+            sourceLabel: media.averageScore.map { "★ \($0)%" }
+                ?? (media.format.map(DiscoverOptionLabels.format)
+                    ?? String(localized: "Discover", comment: "Header label for a title without a format")),
+            onImageLoaded: viewModel.heroImageLoaded,
+            onArtworkColors: { url, colors in
+                guard isCurrentArtwork(url) else { return }
+                if let bannerURL = media.bannerImage.flatMap({ URL(string: $0) }),
+                   sampledArtwork?.url == bannerURL, url != bannerURL { return }
+                sampledArtwork = (url, colors)
+            }
+        ) {
+            if case .savedSource(let mapping, let payload) = resolverViewModel.state {
+                Button("Open") {
+                    resolverViewModel.openSavedSource(mapping: mapping, payload: payload)
+                }
+                .itoProminentButtonStyle()
+                .disabled(resolverViewModel.processingMatchIdentity != nil)
+            } else {
+                Button(action: showSources) {
+                    Label("Read with Plugins", systemImage: "puzzlepiece.extension")
+                }
+                .itoProminentButtonStyle()
+            }
+        }
+        .background {
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: DetailNavTitleKey.self,
+                    value: geo.frame(in: .global).maxY < 0
+                )
+            }
+        }
+    }
+
     // MARK: - Content Section
 
     private var contentSection: some View {
@@ -165,6 +205,7 @@ struct DiscoverDetailView: View {
             Divider().padding(.horizontal, 16)
 
             sourceResolverSection
+                .id(DiscoverDetailAnchor.sources)
 
             if let recommendations = media.recommendations, !recommendations.isEmpty {
                 Divider().padding(.horizontal, 16)

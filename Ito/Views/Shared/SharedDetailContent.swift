@@ -1,27 +1,26 @@
 import SwiftUI
 
 public struct SharedDetailContent: View {
-    public let isSaved: Bool
     public let isTracked: Bool
     public let tags: [String]?
     public let cleanDescription: String?
-    public let onSaveToggle: () -> Void
     public let onTrackToggle: (() -> Void)?
 
     @State private var isDescriptionExpanded = false
 
-    public init(isSaved: Bool, isTracked: Bool, tags: [String]?, cleanDescription: String?, onSaveToggle: @escaping () -> Void, onTrackToggle: (() -> Void)? = nil) {
-        self.isSaved = isSaved
+    public init(isTracked: Bool, tags: [String]?, cleanDescription: String?, onTrackToggle: (() -> Void)? = nil) {
         self.isTracked = isTracked
         self.tags = tags
         self.cleanDescription = cleanDescription
-        self.onSaveToggle = onSaveToggle
         self.onTrackToggle = onTrackToggle
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            actionButtons.padding(.horizontal, 16).padding(.top, 16)
+            if let onTrackToggle {
+                trackingButton(action: onTrackToggle)
+                    .padding(.horizontal, 16)
+            }
 
             if let tags = tags, !tags.isEmpty { tagsRow(tags: tags) }
             if let desc = cleanDescription, !desc.isEmpty { descriptionSection(desc) }
@@ -32,47 +31,21 @@ public struct SharedDetailContent: View {
         .background(Color.clear)
     }
 
-    private var actionButtons: some View {
-        HStack(spacing: 10) {
-            if isSaved {
-                Button(action: onSaveToggle) {
-                    Label("Saved", systemImage: "bookmark.fill")
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity)
-                }
-                .itoProminentButtonStyle()
-                .controlSize(.regular)
-            } else {
-                Button(action: onSaveToggle) {
-                    Label("Save", systemImage: "bookmark")
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.primary)
-                .controlSize(.regular)
+    @ViewBuilder
+    private func trackingButton(action: @escaping () -> Void) -> some View {
+        if isTracked {
+            Button(action: action) {
+                Label("Tracking", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.medium))
             }
-
-            if let onTrackToggle = onTrackToggle {
-                if isTracked {
-                    Button(action: onTrackToggle) {
-                        Label("Tracking", systemImage: "checkmark.circle.fill")
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .itoProminentButtonStyle()
-                    .controlSize(.regular)
-                } else {
-                    Button(action: onTrackToggle) {
-                        Label("Track", systemImage: "arrow.triangle.2.circlepath")
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(.primary)
-                    .controlSize(.regular)
-                }
+            .itoProminentButtonStyle()
+        } else {
+            Button(action: action) {
+                Label("Track", systemImage: "arrow.triangle.2.circlepath")
+                    .font(.subheadline.weight(.medium))
             }
+            .buttonStyle(.bordered)
+            .tint(.primary)
         }
     }
 
