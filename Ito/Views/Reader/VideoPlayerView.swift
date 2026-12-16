@@ -612,6 +612,14 @@ struct VideoPlayerView: View {
                         .allowsHitTesting(false)
                 }
             Spacer(minLength: 0)
+            VideoCenterPlaybackButton(
+                isPlaying: viewModel.transport.wantsPlayback,
+                isWaiting: viewModel.transport.status == .waiting
+            ) {
+                viewModel.togglePlayback()
+                revealControls()
+            }
+            Spacer(minLength: 0)
             transportBar
                 .background(alignment: .bottom) {
                     LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
@@ -739,26 +747,6 @@ struct VideoPlayerView: View {
         let state = viewModel.transport
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                Button {
-                    viewModel.togglePlayback()
-                    revealControls()
-                } label: {
-                    let symbol = state.wantsPlayback ? "pause.fill" : "play.fill"
-                    Image(systemName: symbol)
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(state.wantsPlayback
-                    ? Text("Pause", comment: "Pauses video playback")
-                    : Text("Play", comment: "Starts or resumes video playback"))
-                .accessibilityIdentifier("videoPlayPause")
-                .keyboardShortcut(.space, modifiers: [])
-                if state.status == .waiting {
-                    ProgressView()
-                        .tint(.white)
-                }
                 if let next = viewModel.nextEpisodeIndex {
                     Button {
                         viewModel.selectEpisode(at: next)

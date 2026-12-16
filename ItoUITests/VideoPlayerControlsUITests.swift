@@ -149,11 +149,20 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let app = openFixture()
         app.buttons["videoPlayPause"].tap()
         let surface = app.buttons["videoControlsToggle"]
+        if surface.label == "Hide Playback Controls" {
+            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
+        XCTAssertTrue(waitUntilGone(app.buttons["videoPlayPause"], timeout: 5))
         surface.pinch(withScale: 2, velocity: 2)
         let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.35))
         let end = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.8))
         start.press(forDuration: 0.05, thenDragTo: end)
-        app.buttons["videoPlaybackSettings"].tap()
+        let settingsButton = app.buttons["videoPlaybackSettings"]
+        if !settingsButton.exists {
+            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        settingsButton.tap()
         let volume = app.sliders["videoVolume"]
         XCTAssertTrue(volume.waitForExistence(timeout: 5))
         let loweredVolume = percentage(volume)
@@ -165,7 +174,11 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let leftStart = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.7))
         let leftEnd = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.3))
         leftStart.press(forDuration: 0.05, thenDragTo: leftEnd)
-        app.buttons["videoPlaybackSettings"].tap()
+        if !settingsButton.exists {
+            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        settingsButton.tap()
         XCTAssertEqual(percentage(volume), loweredVolume, accuracy: 0.02)
         let rotate = app.buttons["videoRotate"]
         rotate.tap()
@@ -235,7 +248,7 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let controlsToggle = app.buttons["videoControlsToggle"]
         let settings = app.buttons["videoPlaybackSettings"]
         let fillVideo = app.switches["Fill Video"]
-        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).doubleTap()
         if !settings.exists {
             controlsToggle.tap()
         }
@@ -251,7 +264,7 @@ final class VideoPlayerControlsUITests: XCTestCase {
         app.buttons["Done"].tap()
         XCTAssertTrue(waitUntilGone(fillVideo, timeout: 5), "The Playback Settings sheet did not close")
 
-        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).doubleTap()
         if !settings.exists {
             controlsToggle.tap()
         }
