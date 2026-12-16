@@ -245,6 +245,9 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let nativeSwitch = fillVideo.switches.firstMatch
         let control = nativeSwitch.exists ? nativeSwitch : fillVideo
         XCTAssertEqual(control.value as? String, "1", "A center double tap must turn Fill Video on")
+        let zoom = app.sliders["videoZoom"]
+        XCTAssertTrue(zoom.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(percentage(zoom), 1.0, "Fill Video must zoom the surface above 100%")
         app.buttons["Done"].tap()
         XCTAssertTrue(waitUntilGone(fillVideo, timeout: 5), "The Playback Settings sheet did not close")
 
@@ -255,6 +258,19 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
         XCTAssertTrue(fillVideo.waitForExistence(timeout: 5))
+        let restoredZoom = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                guard let value = zoom.value as? String else { return false }
+                let digits = value.filter { $0.isNumber || $0 == "." }
+                return Double(digits).map { $0 / 100 == 1.0 } ?? false
+            },
+            object: nil
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [restoredZoom], timeout: 5),
+            .completed,
+            "Fill Video off must restore the surface zoom to 100%"
+        )
         let reopenedSwitch = fillVideo.switches.firstMatch
         let reopenedControl = reopenedSwitch.exists ? reopenedSwitch : fillVideo
         let switchedOff = XCTNSPredicateExpectation(
