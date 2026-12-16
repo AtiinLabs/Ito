@@ -954,7 +954,7 @@ Review sheet: close */
 /* Series details: a server action finished and the server reported it done. */
 "Done on the server" = "Done on the server";
 
-"Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." = "Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom.";
+"Double-tap the left or right side to seek 10 seconds, or the middle to fill or fit the screen. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." = "Double-tap the left or right side to seek 10 seconds, or the middle to fill or fit the screen. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom.";
 
 /* Backfill sheet: queue the ticked chapters
 Chapter menu: save this chapter for offline reading */

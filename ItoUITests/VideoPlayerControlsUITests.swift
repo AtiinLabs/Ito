@@ -229,6 +229,45 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["videoPlayPause"].label, "Play")
     }
 
+    func testDoubleTapCenterTogglesFillVideoFromPlaybackSettings() {
+        let app = openFixture()
+        pausePlayback(app)
+        let controlsToggle = app.buttons["videoControlsToggle"]
+        let settings = app.buttons["videoPlaybackSettings"]
+        let fillVideo = app.switches["Fill Video"]
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        if !settings.exists {
+            controlsToggle.tap()
+        }
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        XCTAssertTrue(fillVideo.waitForExistence(timeout: 5))
+        let nativeSwitch = fillVideo.switches.firstMatch
+        let control = nativeSwitch.exists ? nativeSwitch : fillVideo
+        XCTAssertEqual(control.value as? String, "1", "A center double tap must turn Fill Video on")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(waitUntilGone(fillVideo, timeout: 5), "The Playback Settings sheet did not close")
+
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        if !settings.exists {
+            controlsToggle.tap()
+        }
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        XCTAssertTrue(fillVideo.waitForExistence(timeout: 5))
+        let reopenedSwitch = fillVideo.switches.firstMatch
+        let reopenedControl = reopenedSwitch.exists ? reopenedSwitch : fillVideo
+        let switchedOff = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "0"),
+            object: reopenedControl
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [switchedOff], timeout: 5),
+            .completed,
+            "A second center double tap must turn Fill Video off"
+        )
+    }
+
     func testEmptyEpisodeKeepsCloseAndEpisodeRecoveryAvailable() {
         verifyEpisodeRecovery(result: "empty", message: "No playable streams found.")
     }

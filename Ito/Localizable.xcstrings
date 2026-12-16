@@ -4332,7 +4332,7 @@
     "Depressed" : {
       "comment" : "Subtitle text edge style: a shadow that makes the letters appear inset, not an emotional state."
     },
-    "Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." : {
+    "Double-tap the left or right side to seek 10 seconds, or the middle to fill or fit the screen. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." : {
 
     },
     "Drop Shadow" : {

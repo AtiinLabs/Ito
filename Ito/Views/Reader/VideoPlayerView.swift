@@ -440,6 +440,13 @@ struct VideoPlayerView: View {
                 seekFeedback = SeekFeedback(side: side, target: target)
                 controlInteraction &+= 1
             }
+        case .doubleTapCenter:
+            guard hasPresentationSize else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                // Filled or manually zoomed goes back to fit; otherwise fill.
+                setFillsVideo(!fillsVideo && videoZoom <= 1)
+            }
         case .hold(let held):
             if held {
                 if viewModel.setPlaybackBoost(true) { gesture = .boost }
@@ -963,7 +970,7 @@ struct VideoPlayerView: View {
                 } header: {
                     Text("Playback")
                 } footer: {
-                    Text("Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom.")
+                    Text("Double-tap the left or right side to seek 10 seconds, or the middle to fill or fit the screen. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom.")
                 }
                 if rotationUnavailable {
                     Text("Rotate your device to change the video orientation. The current window may not allow rotation.")
