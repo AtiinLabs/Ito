@@ -38,6 +38,7 @@ final class VideoPresentationPipeline {
     private weak var attachedItem: AVPlayerItem?
     private var watchdogBaselinePosition: Double?
     private var layerDecodeFailures = 0
+    private var framesDeliveredAtLastLayerFailure = 0
     private var notificationObservers: [NSObjectProtocol] = []
 
     init(player: AVPlayer) {
@@ -96,6 +97,7 @@ final class VideoPresentationPipeline {
         )
         renderer.setTimebase(controlTimebase)
         layerDecodeFailures = 0
+        framesDeliveredAtLastLayerFailure = 0
         watchdogBaselinePosition = nil
         return true
     }
@@ -186,9 +188,9 @@ final class VideoPresentationPipeline {
         }
         notificationObservers = names.map { name in
             let isDecodeFailure = name == decodeFailure
-            return center.addObserver(forName: name, object: nil, queue: .main) { note in
+            return center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 let source = (note.object as AnyObject?).map(ObjectIdentifier.init)
-                Task { @MainActor [weak self] in
+                Task { @MainActor in
                     self?.handleLayerNotification(from: source, isDecodeFailure: isDecodeFailure)
                 }
             }
@@ -197,12 +199,32 @@ final class VideoPresentationPipeline {
 
     private func handleLayerNotification(from source: ObjectIdentifier?, isDecodeFailure: Bool) {
         guard isOwnLayer(source), mode == .sampleBuffer, output != nil else { return }
-        guard isDecodeFailure || isLayerStalled else { return }
-        renderer.flush()
+        if isDecodeFailure || isLayerFailed {
+            recordLayerDecodeFailure()
+        } else if isLayerRequiringFlush {
+            recoverLayer()
+        }
+    }
+
+    /// Counts a decode failure toward fallback only if no frame was delivered since the previous one.
+    private func recordLayerDecodeFailure() {
+        let delivered = renderer.framesDeliveredSnapshot()
+        if delivered != framesDeliveredAtLastLayerFailure {
+            layerDecodeFailures = 0
+        }
+        framesDeliveredAtLastLayerFailure = delivered
         layerDecodeFailures += 1
         if layerDecodeFailures >= Self.decodeFailuresBeforeFallback {
             switchToPlayerLayer()
+        } else {
+            recoverLayer()
         }
+    }
+
+    /// Flushes the layer and resumes pumping so a paused layer is refilled.
+    private func recoverLayer() {
+        renderer.flush()
+        renderer.wake()
     }
 
     /// A notification without a sender is treated as ours; a sender must be this layer or its renderer.
@@ -215,9 +237,17 @@ final class VideoPresentationPipeline {
         return false
     }
 
-    private var isLayerStalled: Bool {
+    private var isLayerFailed: Bool {
         if #available(iOS 17.0, *) {
             return sampleBufferLayer.sampleBufferRenderer.status == .failed
+        }
+        return sampleBufferLayer.status == .failed
+    }
+
+    /// The layer discarded its decoder state. A flush resumes decoding; this is not a failure.
+    private var isLayerRequiringFlush: Bool {
+        if #available(iOS 17.0, *) {
+            return sampleBufferLayer.sampleBufferRenderer.requiresFlushToResumeDecoding
         }
         return sampleBufferLayer.requiresFlushToResumeDecoding
     }

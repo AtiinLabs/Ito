@@ -187,6 +187,16 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         }
     }
 
+    /// AVFoundation flushed the item output (seek). Start a new generation so frames pulled before the flush are dropped.
+    func outputSequenceWasFlushed(_ sender: AVPlayerItemOutput) {
+        queue.async { [self] in
+            frameToken = generation.advance()
+            sink?.flush()
+            idleTicks = 0
+            startTimerIfNeeded()
+        }
+    }
+
     // MARK: - Pacing
 
     private func startTimerIfNeeded() {
