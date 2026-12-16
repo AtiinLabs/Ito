@@ -302,11 +302,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                 sampledArtwork = (url, colors)
             }
         ) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) { heroActions }
-            } else {
-                HStack(spacing: 8) { heroActions }
-            }
+            heroActions
         }
         .background(
             GeometryReader { geometry in
@@ -318,18 +314,30 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         )
     }
 
-    @ViewBuilder
+    /// Resume spans the width; Save and Track share the row below at equal widths.
     private var heroActions: some View {
-        if showsResumeAction {
-            Button {
-                viewModel.resumeReading()
-            } label: {
-                Label(resumeTitle, systemImage: resumeIcon)
-                    .font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 10) {
+            if showsResumeAction {
+                Button {
+                    viewModel.resumeReading()
+                } label: {
+                    Label(resumeTitle, systemImage: resumeIcon)
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .itoProminentButtonStyle()
+                .controlSize(.large)
             }
-            .itoProminentButtonStyle()
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 10) { secondaryHeroActions }
+            } else {
+                HStack(spacing: 10) { secondaryHeroActions }
+            }
         }
+    }
 
+    @ViewBuilder
+    private var secondaryHeroActions: some View {
         Button {
             Task { await viewModel.toggleSave() }
         } label: {
@@ -338,10 +346,28 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             } icon: {
                 Image(systemName: viewModel.isSaved ? "bookmark.fill" : "bookmark")
             }
-            .font(.subheadline.weight(.medium))
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
+        .controlSize(.large)
         .tint(.primary)
+
+        if viewModel.isTrackingAvailable {
+            Button {
+                viewModel.openTrackerSheet()
+            } label: {
+                Label(
+                    viewModel.isTracked ? "Tracking" : "Track",
+                    systemImage: viewModel.isTracked ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath"
+                )
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .tint(viewModel.isTracked ? .accentColor : .primary)
+        }
     }
 
     private var showsResumeAction: Bool {
@@ -354,10 +380,8 @@ struct MediaDetailView<M: MediaDisplayable>: View {
 
     private var detailControls: some View {
         SharedDetailContent(
-            isTracked: viewModel.isTracked,
             tags: viewModel.media.tags,
-            cleanDescription: viewModel.media.description?.strippingHTML(),
-            onTrackToggle: viewModel.isTrackingAvailable ? { viewModel.openTrackerSheet() } : nil
+            cleanDescription: viewModel.media.description?.strippingHTML()
         )
     }
 

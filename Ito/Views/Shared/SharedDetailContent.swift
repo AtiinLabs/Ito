@@ -1,27 +1,18 @@
 import SwiftUI
 
 public struct SharedDetailContent: View {
-    public let isTracked: Bool
     public let tags: [String]?
     public let cleanDescription: String?
-    public let onTrackToggle: (() -> Void)?
 
     @State private var isDescriptionExpanded = false
 
-    public init(isTracked: Bool, tags: [String]?, cleanDescription: String?, onTrackToggle: (() -> Void)? = nil) {
-        self.isTracked = isTracked
+    public init(tags: [String]?, cleanDescription: String?) {
         self.tags = tags
         self.cleanDescription = cleanDescription
-        self.onTrackToggle = onTrackToggle
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if let onTrackToggle {
-                trackingButton(action: onTrackToggle)
-                    .padding(.horizontal, 16)
-            }
-
             if let tags = tags, !tags.isEmpty { tagsRow(tags: tags) }
             if let desc = cleanDescription, !desc.isEmpty { descriptionSection(desc) }
 
@@ -29,24 +20,6 @@ public struct SharedDetailContent: View {
         }
         .padding(.bottom, 16)
         .background(Color.clear)
-    }
-
-    @ViewBuilder
-    private func trackingButton(action: @escaping () -> Void) -> some View {
-        if isTracked {
-            Button(action: action) {
-                Label("Tracking", systemImage: "checkmark.circle.fill")
-                    .font(.subheadline.weight(.medium))
-            }
-            .itoProminentButtonStyle()
-        } else {
-            Button(action: action) {
-                Label("Track", systemImage: "arrow.triangle.2.circlepath")
-                    .font(.subheadline.weight(.medium))
-            }
-            .buttonStyle(.bordered)
-            .tint(.primary)
-        }
     }
 
     private func tagsRow(tags: [String]) -> some View {

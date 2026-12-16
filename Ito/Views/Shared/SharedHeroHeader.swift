@@ -119,7 +119,7 @@ struct SharedHeroHeader<Actions: View>: View {
     }
 
     private var artworkHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 250 : 310 }
-    private var metadataInset: CGFloat { dynamicTypeSize.isAccessibilitySize ? 180 : 228 }
+    private var metadataInset: CGFloat { dynamicTypeSize.isAccessibilitySize ? 170 : 200 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -238,7 +238,7 @@ struct SharedHeroHeader<Actions: View>: View {
                 }
             }
         }
-        .frame(width: 78, height: 114)
+        .frame(width: 108, height: 162)
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .shadow(color: .black.opacity(0.24), radius: 12, x: 0, y: 5)
         .accessibilityHidden(true)
@@ -247,7 +247,9 @@ struct SharedHeroHeader<Actions: View>: View {
     private var heroMetadata: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(.largeTitle.weight(.bold))
+                .font(.title.weight(.bold))
+                .lineLimit(4)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
