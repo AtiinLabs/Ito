@@ -79,10 +79,6 @@ final class VideoPictureInPictureController: NSObject, AVPictureInPictureControl
     var isPossible: Bool { controller?.isPictureInPicturePossible ?? false }
     var isActive: Bool { controller?.isPictureInPictureActive ?? false }
 
-    func setAutomaticStartFromInline(_ enabled: Bool) {
-        controller?.canStartPictureInPictureAutomaticallyFromInline = enabled
-    }
-
     func start() {
         guard let controller, controller.isPictureInPicturePossible else { return }
         controller.startPictureInPicture()

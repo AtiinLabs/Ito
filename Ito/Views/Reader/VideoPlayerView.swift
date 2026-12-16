@@ -45,6 +45,7 @@ struct VideoPlayerView: View {
     @State private var scrubPosition: Double?
     @State private var screenLocked = false
     @State private var videoZoom: CGFloat = 1
+    @State private var fillsVideo = false
     @State private var videoPresentationSize: CGSize = .zero
     @State private var surfaceSize: CGSize = .zero
     @State private var showSubtitleAppearance = false
@@ -55,7 +56,7 @@ struct VideoPlayerView: View {
 
     private enum SurfaceInteraction {
         case boost
-        case pinch(initialZoom: CGFloat)
+        case pinch(initialZoom: CGFloat, initialFillsVideo: Bool)
         case level(side: VideoSurfaceGestures.Side, initial: CGFloat, current: CGFloat)
     }
 
@@ -97,6 +98,8 @@ struct VideoPlayerView: View {
             }
         }
         .onPreferenceChange(SurfaceSizeKey.self) { surfaceSize = $0 }
+        .onChange(of: surfaceSize) { _ in refitFilledVideo() }
+        .onChange(of: videoPresentationSize) { _ in refitFilledVideo() }
         .overlay(alignment: .top) {
             if recoveryNavigationNeeded {
                 HStack(spacing: 4) { navigationControls }
@@ -444,13 +447,16 @@ struct VideoPlayerView: View {
                 endSurfaceInteraction()
             }
         case .pinchBegan:
-            gesture = .pinch(initialZoom: videoZoom)
+            gesture = .pinch(initialZoom: videoZoom, initialFillsVideo: fillsVideo)
         case .pinchChanged(let scale):
-            if case .pinch(let initialZoom) = gesture {
+            if case .pinch(let initialZoom, _) = gesture {
                 applyPinchZoom(initialZoom * scale)
             }
         case .pinchEnded(let cancelled):
-            if case .pinch(let initialZoom) = gesture, cancelled { videoZoom = initialZoom }
+            if case .pinch(let initialZoom, let initialFillsVideo) = gesture, cancelled {
+                videoZoom = initialZoom
+                fillsVideo = initialFillsVideo
+            }
             endSurfaceInteraction()
         case .dragBegan(let side, let screen):
             let initial: CGFloat
@@ -479,10 +485,6 @@ struct VideoPlayerView: View {
         }
     }
 
-    static let maxVideoZoom: CGFloat = 3
-    /// A pinch within this distance of fill snaps to fill.
-    static let fillSnapTolerance: CGFloat = 0.04
-
     private var hasPresentationSize: Bool {
         videoPresentationSize.width > 0 && videoPresentationSize.height > 0
     }
@@ -492,23 +494,31 @@ struct VideoPlayerView: View {
         Self.fillScale(bounds: surfaceSize, presentation: videoPresentationSize)
     }
 
-    static func fillScale(bounds: CGSize, presentation: CGSize) -> CGFloat {
-        guard presentation.width > 0, presentation.height > 0, bounds.width > 0, bounds.height > 0 else { return 1 }
-        let fitScale = min(bounds.width / presentation.width, bounds.height / presentation.height)
-        let fit = CGSize(width: presentation.width * fitScale, height: presentation.height * fitScale)
-        return min(max(bounds.width / fit.width, bounds.height / fit.height), maxVideoZoom)
-    }
-
     private func applyPinchZoom(_ raw: CGFloat) {
         let clamped = min(max(raw, 1), Self.maxVideoZoom)
         let fill = fillZoom
-        var target = clamped
-        if hasPresentationSize, abs(clamped - fill) < Self.fillSnapTolerance { target = fill }
-        if hasPresentationSize, target == fill, videoZoom != fill {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        guard hasPresentationSize, abs(clamped - fill) < Self.fillSnapTolerance else {
+            userChangedZoom(to: clamped)
+            return
         }
-        videoZoom = target
+        if videoZoom != fill { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        videoZoom = fill
+        fillsVideo = true
     }
+
+    /// Sets zoom by hand; moving away from fill ends fill mode.
+    private func userChangedZoom(to zoom: CGFloat) {
+        videoZoom = zoom
+        if abs(zoom - fillZoom) > Self.fillSnapTolerance { fillsVideo = false }
+    }
+
+    private func setFillsVideo(_ fills: Bool) {
+        fillsVideo = fills
+        videoZoom = fills ? fillZoom : 1
+    }
+
+    /// Keeps a filled picture covering the surface when the surface or video size changes.
+    private func refitFilledVideo() { if fillsVideo { videoZoom = fillZoom } }
 
     private func presentPendingSubtitleAppearance() {
         guard subtitleAppearanceRequested, !showSubtitleSelector else { return }
@@ -713,6 +723,9 @@ struct VideoPlayerView: View {
         }
         .disabled(state.isTransitioning || !state.isPossible || state.subtitlesUnavailable)
         .accessibilityIdentifier("videoPictureInPicture")
+        .accessibilityHint(state.subtitlesUnavailable
+            ? Text("Subtitles can't be shown in Picture in Picture for this video.", comment: "VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture")
+            : Text(verbatim: ""))
     }
 
     private var transportBar: some View {
@@ -870,11 +883,8 @@ struct VideoPlayerView: View {
         NavigationView {
             Form {
                 Section {
-                    Toggle("Fill Video", isOn: Binding(
-                        get: { hasPresentationSize && abs(videoZoom - fillZoom) < 0.005 },
-                        set: { videoZoom = $0 ? fillZoom : 1 }
-                    ))
-                    Slider(value: $videoZoom, in: 1...Self.maxVideoZoom) {
+                    Toggle("Fill Video", isOn: Binding(get: { fillsVideo }, set: { setFillsVideo($0) }))
+                    Slider(value: Binding(get: { videoZoom }, set: { userChangedZoom(to: $0) }), in: 1...Self.maxVideoZoom) {
                         Text("Video Zoom")
                     }
                     .accessibilityValue(Text(Double(videoZoom).formatted(.percent)))

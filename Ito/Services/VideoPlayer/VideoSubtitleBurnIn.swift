@@ -166,6 +166,7 @@ nonisolated enum VideoFrameCompositor {
               let target = destination else {
             return nil
         }
+        CVBufferPropagateAttachments(source, target)
         let noFlags = CVPixelBufferLockFlags(rawValue: 0)
         CVPixelBufferLockBaseAddress(source, .readOnly)
         CVPixelBufferLockBaseAddress(target, noFlags)

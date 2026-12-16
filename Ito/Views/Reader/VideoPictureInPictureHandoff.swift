@@ -35,16 +35,18 @@ final class VideoPictureInPictureHandoff: VideoPlayerPictureInPictureHosting {
             return
         }
         var settled = false
-        let settle: (Bool) -> Void = { restored in
+        let settle: (Bool) -> Void = { [weak surface] restored in
             guard !settled else { return }
             settled = true
-            surface.onLayerEnteredWindow = nil
+            surface?.onLayerEnteredWindow = nil
             completion(restored)
         }
         surface.onLayerEnteredWindow = { settle(true) }
         let host = UIHostingController(rootView: VideoPlayerView(viewModel: viewModel))
         host.modalPresentationStyle = .fullScreen
-        presenter.present(host, animated: false) { settle(false) }
+        presenter.present(host, animated: false) {
+            DispatchQueue.main.async { settle(false) }
+        }
     }
 
     func end() {
@@ -81,9 +83,10 @@ final class VideoPictureInPictureHandoff: VideoPlayerPictureInPictureHosting {
 
     private static func topPresenter() -> UIViewController? {
         guard var controller = keyWindow()?.rootViewController else { return nil }
-        while let presented = controller.presentedViewController {
+        while let presented = controller.presentedViewController, !presented.isBeingDismissed {
             controller = presented
         }
+        guard controller.presentedViewController == nil, !controller.isBeingDismissed else { return nil }
         return controller
     }
 }

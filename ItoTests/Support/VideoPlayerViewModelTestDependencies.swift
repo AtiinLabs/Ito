@@ -351,7 +351,6 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
     private(set) var startPictureInPictureCount = 0
     private(set) var stopPictureInPictureCount = 0
     private(set) var subtitleBurnInCalls: [(cues: [VTTCue], style: VideoSubtitleStyle)] = []
-    private(set) var presentationAttached: Bool?
 
     func startPictureInPicture() {
         startPictureInPictureCount += 1
@@ -365,14 +364,16 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
         subtitleBurnInCalls.append((cues: cues, style: style))
     }
 
-    func setPresentationAttached(_ attached: Bool) {
-        presentationAttached = attached
-    }
-
     /// Publishes a PiP state change as the coordinator would.
     func simulatePictureInPicture(_ state: VideoPictureInPictureState) {
         pictureInPictureState = state
         pictureInPictureUpdateHandler?(state)
+    }
+
+    /// Simulates a PiP start that never becomes active: transitioning, then stopped without ever being active.
+    func simulatePictureInPictureFailedStart() {
+        simulatePictureInPicture(VideoPictureInPictureState(isSupported: true, isPossible: true, isActive: false, isTransitioning: true))
+        simulatePictureInPicture(VideoPictureInPictureState(isSupported: true, isPossible: true, isActive: false, isTransitioning: false))
     }
 
     /// Simulates PiP asking to restore the user interface. Reports failure when no restore handler is set.

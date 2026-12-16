@@ -5879,6 +5879,9 @@
     "Subtitles" : {
       "comment" : "Subtitle button when no subtitle is selected"
     },
+    "Subtitles can't be shown in Picture in Picture for this video." : {
+      "comment" : "VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture"
+    },
     "Suggested: %@" : {
       "comment" : "Category mapping suggestion. The placeholder is an Ito category with the same name."
     },

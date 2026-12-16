@@ -3373,6 +3373,9 @@ History: the source a series was read on was removed */
 /* Subtitle button when no subtitle is selected */
 "Subtitles" = "Subtitles";
 
+/* VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture */
+"Subtitles can't be shown in Picture in Picture for this video." = "Subtitles can't be shown in Picture in Picture for this video.";
+
 /* Category mapping suggestion. The placeholder is an Ito category with the same name. */
 "Suggested: %@" = "Suggested: %@";
 

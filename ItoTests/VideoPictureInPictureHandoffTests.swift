@@ -42,6 +42,31 @@ final class VideoPictureInPictureHandoffTests: XCTestCase {
         XCTAssertEqual(host.endCount, 0)
     }
 
+    func testFailedPictureInPictureStartWhileAttachedDoesNotPauseOrShutDown() {
+        let host = RecordingPictureInPictureHost()
+        let subject = makeHandoffSubject(host: host)
+        subject.viewModel.appear()
+
+        subject.playback.simulatePictureInPictureFailedStart()
+
+        XCTAssertEqual(subject.playback.pauseCount, 0)
+        XCTAssertEqual(subject.playback.shutdownCount, 0)
+        XCTAssertEqual(host.endCount, 0)
+    }
+
+    func testPictureInPictureStopWhileAttachedPausesExactlyOnce() {
+        let host = RecordingPictureInPictureHost()
+        let subject = makeHandoffSubject(host: host)
+        subject.viewModel.appear()
+        subject.playback.simulatePictureInPicture(activePictureInPicture)
+
+        subject.playback.simulatePictureInPicture(stoppedPictureInPicture)
+        subject.playback.simulatePictureInPicture(stoppedPictureInPicture)
+
+        XCTAssertEqual(subject.playback.pauseCount, 1)
+        XCTAssertEqual(host.endCount, 0)
+    }
+
     func testRestoreWhileDetachedCompletesOnlyWhenHostReportsPresentation() {
         let host = RecordingPictureInPictureHost()
         let subject = makeHandoffSubject(host: host)

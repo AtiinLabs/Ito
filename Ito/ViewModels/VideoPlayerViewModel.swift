@@ -53,7 +53,7 @@ final class VideoPlayerViewModel: ObservableObject {
     private let resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)?
     private var aniSkipMALID: Int?
 
-    var isActive = true
+    private(set) var isActive = true
     private var streamAuthority: NetworkRequestAuthority?
     private var hasPresentedPresence = false
     private var openingID = UUID()
@@ -88,7 +88,7 @@ final class VideoPlayerViewModel: ObservableObject {
     private var subtitlePreferencesSubscription: AnyCancellable?
     var subtitlePreferencesSaveTask: Task<Void, Never>?
     var presentationAttached = false
-    var pictureInPictureEngaged = false
+    var pictureInPictureWasActive = false
     var pictureInPictureRestored = false
     var subtitleBurnInStyle: VideoSubtitleStyle?
 

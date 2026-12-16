@@ -4,9 +4,40 @@ import CoreMedia
 import CoreVideo
 import QuartzCore
 
+/// Identifies the output generation a frame was produced for. Advancing the generation invalidates older tokens.
+nonisolated final class VideoFrameGeneration: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current = 0
+
+    /// Starts a new generation and returns its token.
+    @discardableResult
+    func advance() -> VideoFrameToken {
+        lock.lock()
+        current += 1
+        let value = current
+        lock.unlock()
+        return VideoFrameToken(generation: self, value: value)
+    }
+
+    func isCurrent(_ value: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return value == current
+    }
+}
+
+/// A frame's generation. Its check turns false once a seek, detach, or output replacement starts a newer generation.
+nonisolated struct VideoFrameToken: Sendable {
+    let generation: VideoFrameGeneration
+    let value: Int
+
+    var isCurrent: Bool { generation.isCurrent(value) }
+}
+
 /// Enqueue and flush actions for the display layer. Both are called on the render queue.
+/// Enqueue receives the frame's token so a main-queue hop can drop frames that became stale while queued.
 nonisolated struct VideoFrameSink: @unchecked Sendable {
-    let enqueue: @Sendable (CMSampleBuffer) -> Void
+    let enqueue: @Sendable (CMSampleBuffer, VideoFrameToken) -> Void
     let flush: @Sendable () -> Void
 }
 
@@ -18,7 +49,7 @@ nonisolated struct VideoSampleBufferBox: @unchecked Sendable {
 /// Pulls decoded frames from an `AVPlayerItemVideoOutput` on a dedicated queue, optionally burns cues into them,
 /// and enqueues them on a display sink. Only the frames shown while PiP is active are copied.
 nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDelegate, @unchecked Sendable {
-    private static let maxSubtitledBuffers = 6
+    private static let maxSubtitledBuffers = 12
     private static let idleTicksBeforeSuspend = 15
     private static let consecutiveFailuresBeforeFallback = 3
 
@@ -30,6 +61,8 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
 
     private var output: AVPlayerItemVideoOutput?
     private var sink: VideoFrameSink?
+    private var frameToken: VideoFrameToken?
+    private let generation = VideoFrameGeneration()
     private var timebase: CMTimebase?
     private var timer: DispatchSourceTimer?
     private var timerSuspended = true
@@ -39,6 +72,8 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
     private var formatDescription: CMVideoFormatDescription?
     private var pool: VideoFramePool?
     private var poolSize: (width: Int, height: Int) = (0, 0)
+
+    private let deliveredLock = NSLock()
     private var framesDelivered = 0
 
     private var burnInEnabled = false
@@ -62,20 +97,26 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             output.setDelegate(self, queue: queue)
             self.output = output
             self.sink = sink
+            self.frameToken = generation.advance()
             self.onDecodeFailure = onDecodeFailure
             self.consecutiveFailures = 0
             self.idleTicks = 0
             self.cachedCue = nil
             self.formatDescription = nil
+            resetFramesDelivered()
             startTimerIfNeeded()
         }
     }
 
+    /// Invalidates frames already queued, flushes the layer from the render queue, and stops delivery.
     func detach() {
         queue.async { [self] in
+            generation.advance()
+            sink?.flush()
             output?.setDelegate(nil, queue: nil)
             output = nil
             sink = nil
+            frameToken = nil
             timebase = nil
             onDecodeFailure = nil
             cachedCue = nil
@@ -90,8 +131,12 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         queue.async { [self] in self.timebase = timebase }
     }
 
+    /// Drops frames queued for the current position and clears the layer. Call before a seek.
     func flush() {
-        queue.async { [self] in sink?.flush() }
+        queue.async { [self] in
+            frameToken = generation.advance()
+            sink?.flush()
+        }
     }
 
     /// Resumes pumping after play, seek, or item change.
@@ -126,9 +171,11 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         }
     }
 
-    /// Number of frames enqueued since attach. Read by the main-actor watchdog.
+    /// Number of frames enqueued since attach. Read by the main-actor watchdog without waiting on the render queue.
     func framesDeliveredSnapshot() -> Int {
-        queue.sync { framesDelivered }
+        deliveredLock.lock()
+        defer { deliveredLock.unlock() }
+        return framesDelivered
     }
 
     // MARK: - Pull delegate
@@ -173,7 +220,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
     }
 
     private func tick() {
-        guard let output, let sink else { return }
+        guard let output, let sink, let frameToken else { return }
         let itemTime = output.itemTime(forHostTime: CACurrentMediaTime() + lookahead)
         guard output.hasNewPixelBuffer(forItemTime: itemTime) else {
             idleTicks += 1
@@ -190,12 +237,12 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             return
         }
         let presentation = displayTime.isValid ? displayTime : itemTime
-        deliver(pixelBuffer, at: presentation, sink: sink)
+        deliver(pixelBuffer, at: presentation, token: frameToken, sink: sink)
     }
 
     // MARK: - Delivery
 
-    private func deliver(_ pixelBuffer: CVPixelBuffer, at presentation: CMTime, sink: VideoFrameSink) {
+    private func deliver(_ pixelBuffer: CVPixelBuffer, at presentation: CMTime, token: VideoFrameToken, sink: VideoFrameSink) {
         var frame = pixelBuffer
         if burnInEnabled, let style, let text = cues.activeText(at: presentation.seconds) {
             frame = subtitled(pixelBuffer, text: text, style: style) ?? pixelBuffer
@@ -205,8 +252,20 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             return
         }
         consecutiveFailures = 0
+        addDeliveredFrame()
+        sink.enqueue(sample, token)
+    }
+
+    private func addDeliveredFrame() {
+        deliveredLock.lock()
         framesDelivered += 1
-        sink.enqueue(sample)
+        deliveredLock.unlock()
+    }
+
+    private func resetFramesDelivered() {
+        deliveredLock.lock()
+        framesDelivered = 0
+        deliveredLock.unlock()
     }
 
     private func subtitled(_ source: CVPixelBuffer, text: String, style: VideoSubtitleBurnInStyle) -> CVPixelBuffer? {

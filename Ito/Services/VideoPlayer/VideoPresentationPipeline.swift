@@ -25,21 +25,31 @@ final class VideoPresentationPipeline {
     }
 
     let sampleBufferLayer = AVSampleBufferDisplayLayer()
-    let playerLayer: AVPlayerLayer
+    let playerLayer = AVPlayerLayer()
     let pictureInPicture: VideoPictureInPictureController
 
     /// Called on the main actor after the pipeline switches to the player-layer fallback.
     var onFallback: (@MainActor () -> Void)?
 
     private(set) var mode: Mode = .sampleBuffer
+    private let player: AVPlayer
     private let renderer = VideoFrameRenderer()
     private var output: AVPlayerItemVideoOutput?
     private weak var attachedItem: AVPlayerItem?
     private var watchdogBaselinePosition: Double?
+    private var layerDecodeFailures = 0
+    private var notificationObservers: [NSObjectProtocol] = []
 
     init(player: AVPlayer) {
-        playerLayer = AVPlayerLayer(player: player)
+        self.player = player
         pictureInPicture = VideoPictureInPictureController(layer: sampleBufferLayer)
+        observeLayerNotifications()
+    }
+
+    isolated deinit {
+        for observer in notificationObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
 
     var presentation: AVPlayerVideoPlaybackSurface.Presentation {
@@ -63,7 +73,10 @@ final class VideoPresentationPipeline {
             sourceTimebase: sourceTimebase,
             timebaseOut: &controlTimebase
         ) == noErr, let controlTimebase else { return false }
+        CMTimebaseSetRate(controlTimebase, rate: 1)
+        CMTimebaseSetTime(controlTimebase, time: CMTimebaseGetTime(sourceTimebase))
 
+        renderer.flush()
         detachOutput()
         let outputSettings: [String: any Sendable] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -82,6 +95,7 @@ final class VideoPresentationPipeline {
             }
         )
         renderer.setTimebase(controlTimebase)
+        layerDecodeFailures = 0
         watchdogBaselinePosition = nil
         return true
     }
@@ -90,7 +104,16 @@ final class VideoPresentationPipeline {
     func detach() {
         renderer.detach()
         detachOutput()
-        sampleBufferLayer.flush()
+    }
+
+    /// Drops frames queued for the position being left. Call before seeking the item.
+    func flushForSeek() {
+        renderer.flush()
+    }
+
+    /// Resumes frame delivery after a seek completes.
+    func wakeAfterSeek() {
+        renderer.wake()
     }
 
     func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle, screenScale: CGFloat, screenWidthPoints: CGFloat) {
@@ -131,11 +154,13 @@ final class VideoPresentationPipeline {
     }
 
     private static let watchdogWindowSeconds: Double = 2
+    private static let decodeFailuresBeforeFallback = 3
 
     private func switchToPlayerLayer() {
         guard mode == .sampleBuffer else { return }
         mode = .playerLayer
         detach()
+        playerLayer.player = player
         pictureInPicture.useFallbackPlayerLayer(playerLayer)
         onFallback?()
     }
@@ -148,20 +173,72 @@ final class VideoPresentationPipeline {
         attachedItem = nil
     }
 
+    /// Observes layer decode failures. Each notification is checked against this pipeline's layer before it counts.
+    private func observeLayerNotifications() {
+        let center = NotificationCenter.default
+        let decodeFailure = NSNotification.Name.AVSampleBufferDisplayLayerFailedToDecode
+        var names: [NSNotification.Name] = [
+            decodeFailure,
+            .AVSampleBufferDisplayLayerRequiresFlushToResumeDecodingDidChange
+        ]
+        if #available(iOS 17.0, *) {
+            names.append(AVSampleBufferVideoRenderer.requiresFlushToResumeDecodingDidChangeNotification)
+        }
+        notificationObservers = names.map { name in
+            let isDecodeFailure = name == decodeFailure
+            return center.addObserver(forName: name, object: nil, queue: .main) { note in
+                let source = (note.object as AnyObject?).map(ObjectIdentifier.init)
+                Task { @MainActor [weak self] in
+                    self?.handleLayerNotification(from: source, isDecodeFailure: isDecodeFailure)
+                }
+            }
+        }
+    }
+
+    private func handleLayerNotification(from source: ObjectIdentifier?, isDecodeFailure: Bool) {
+        guard isOwnLayer(source), mode == .sampleBuffer, output != nil else { return }
+        guard isDecodeFailure || isLayerStalled else { return }
+        renderer.flush()
+        layerDecodeFailures += 1
+        if layerDecodeFailures >= Self.decodeFailuresBeforeFallback {
+            switchToPlayerLayer()
+        }
+    }
+
+    /// A notification without a sender is treated as ours; a sender must be this layer or its renderer.
+    private func isOwnLayer(_ source: ObjectIdentifier?) -> Bool {
+        guard let source else { return true }
+        if source == ObjectIdentifier(sampleBufferLayer) { return true }
+        if #available(iOS 17.0, *) {
+            return source == ObjectIdentifier(sampleBufferLayer.sampleBufferRenderer)
+        }
+        return false
+    }
+
+    private var isLayerStalled: Bool {
+        if #available(iOS 17.0, *) {
+            return sampleBufferLayer.sampleBufferRenderer.status == .failed
+        }
+        return sampleBufferLayer.requiresFlushToResumeDecoding
+    }
+
     private func makeSink() -> VideoFrameSink {
         let layer = sampleBufferLayer
         if #available(iOS 17.0, *) {
             let box = VideoSampleRendererBox(renderer: layer.sampleBufferRenderer)
             return VideoFrameSink(
-                enqueue: { sample in box.renderer.enqueue(sample) },
+                enqueue: { sample, _ in box.renderer.enqueue(sample) },
                 flush: { box.renderer.flush(removingDisplayedImage: false, completionHandler: nil) }
             )
         }
         let layerBox = VideoSampleLayerBox(layer: layer)
         return VideoFrameSink(
-            enqueue: { sample in
+            enqueue: { sample, token in
                 let sampleBox = VideoSampleBufferBox(buffer: sample)
-                DispatchQueue.main.async { layerBox.layer.enqueue(sampleBox.buffer) }
+                DispatchQueue.main.async {
+                    guard token.isCurrent else { return }
+                    layerBox.layer.enqueue(sampleBox.buffer)
+                }
             },
             flush: { DispatchQueue.main.async { layerBox.layer.flush() } }
         )

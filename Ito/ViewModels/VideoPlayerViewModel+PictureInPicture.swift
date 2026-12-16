@@ -34,9 +34,14 @@ extension VideoPlayerViewModel {
 
     func pictureInPictureDidUpdate(_ state: VideoPictureInPictureState) {
         pictureInPictureState = state
+        if state.isActive {
+            pictureInPictureWasActive = true
+        }
         let engaged = state.isActive || state.isTransitioning
-        let stopped = pictureInPictureEngaged && !engaged
-        pictureInPictureEngaged = engaged
+        guard !engaged else { return }
+        // A failed start also leaves the transitioning state, but PiP never became active, so it is not a stop.
+        let stopped = pictureInPictureWasActive
+        pictureInPictureWasActive = false
         guard stopped else { return }
         let restored = pictureInPictureRestored
         pictureInPictureRestored = false

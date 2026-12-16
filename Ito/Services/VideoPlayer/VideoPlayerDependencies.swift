@@ -124,8 +124,6 @@ protocol VideoPlaybackCoordinating: AnyObject {
     func stopPictureInPicture()
     /// Burns `cues` into PiP frames in `style`. Only affects frames rendered through the sample-buffer path.
     func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle)
-    /// Tells PiP whether the presented layer is in a window, which gates automatic start from inline.
-    func setPresentationAttached(_ attached: Bool)
 }
 
 /// Plays through `AVPlayer`.
@@ -375,9 +373,11 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         seekID: UInt64
     ) {
         pendingSeekTarget = target.seconds
+        pipeline?.flushForSeek()
         item.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
             Task { @MainActor [weak self] in
                 guard let self, self.isCurrent(item, generation: generation), self.seekGeneration == seekID else { return }
+                self.pipeline?.wakeAfterSeek()
                 self.isSeeking = false
                 self.pendingSeekTarget = nil
                 if finished {
@@ -735,10 +735,6 @@ extension AVPlayerVideoPlaybackCoordinator: VideoPictureInPictureEventSink {
         applySubtitleBurnIn()
     }
 
-    func setPresentationAttached(_ attached: Bool) {
-        pipeline?.pictureInPicture.setAutomaticStartFromInline(attached)
-    }
-
     func pictureInPictureTransportState() -> VideoTransportState {
         transportState
     }
@@ -820,13 +816,15 @@ extension AVPlayerVideoPlaybackCoordinator: VideoPictureInPictureEventSink {
 
     private func handlePipelineFallback() {
         guard let pipeline, let playbackSurface = surface as? AVPlayerVideoPlaybackSurface else { return }
+        if pictureInPictureState.isActive || pictureInPictureState.isTransitioning {
+            stopPictureInPicture()
+        }
         playbackSurface.presentation = pipeline.presentation
         updatePictureInPictureState { $0.subtitlesUnavailable = !subtitleCues.isEmpty }
     }
 
     private func applySubtitleBurnIn() {
-        guard let pipeline, let subtitleStyle else { return }
-        let screen = UIScreen.main
+        guard let pipeline, let subtitleStyle, let screen = Self.activeWindowScreen() else { return }
         pipeline.setSubtitleBurnIn(
             cues: subtitleCues,
             style: subtitleStyle,
@@ -834,6 +832,11 @@ extension AVPlayerVideoPlaybackCoordinator: VideoPictureInPictureEventSink {
             screenWidthPoints: screen.bounds.width
         )
         updatePictureInPictureState { $0.subtitlesUnavailable = pipeline.mode == .playerLayer && !subtitleCues.isEmpty }
+    }
+
+    private static func activeWindowScreen() -> UIScreen? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.screen
     }
 
     private func observeBackground() {
@@ -856,6 +859,7 @@ extension AVPlayerVideoPlaybackCoordinator: VideoPictureInPictureEventSink {
     /// Backgrounding pauses playback unless PiP is carrying the video.
     private func handleDidEnterBackground() {
         guard !pictureInPictureState.isActive, !pictureInPictureState.isTransitioning else { return }
+        guard player?.isExternalPlaybackActive != true else { return }
         pause()
     }
 }
@@ -1044,5 +1048,4 @@ private final class UnavailableVideoPlaybackCoordinator: VideoPlaybackCoordinati
     func startPictureInPicture() {}
     func stopPictureInPicture() {}
     func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle) {}
-    func setPresentationAttached(_ attached: Bool) {}
 }
