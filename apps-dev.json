@@ -23,6 +23,16 @@
       },
       "versions": [
         {
+          "version": "1.9.2",
+          "buildVersion": "298",
+          "date": "2026-12-16T05:27:02Z",
+          "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-298/Ito-1.9.2-dev.298-unsigned.ipa",
+          "size": 17829542,
+          "sha256": "e2bb63aadad7884b61d4a4cc701a1a0d144944cb8eefcdb769014bc328e4218d",
+          "localizedDescription": "Ito 1.9.2-dev.298 (build 298). Automated unsigned dev build from main at c27cc63. This build may be unstable.",
+          "minOSVersion": "15.4"
+        },
+        {
           "version": "1.9.1",
           "buildVersion": "297",
           "date": "2026-12-13T08:33:27Z",
@@ -151,25 +161,15 @@
           "sha256": "87a91b972f8edac3f24c1e1cd7a6326ea72852a280e20d48adfbbb59ace049a2",
           "localizedDescription": "Ito 1.6.0-dev.281 (build 281). Automated unsigned dev build from main at c9285ed. This build may be unstable.",
           "minOSVersion": "15.4"
-        },
-        {
-          "version": "1.6.0",
-          "buildVersion": "280",
-          "date": "2026-11-29T10:24:59Z",
-          "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-280/Ito-1.6.0-dev.280-unsigned.ipa",
-          "size": 15253193,
-          "sha256": "93fe07b37e1d40f6c382f3f4cd5a35eceb6e6e5284ee2a9274d646071605f141",
-          "localizedDescription": "Ito 1.6.0-dev.280 (build 280). Automated unsigned dev build from main at 3d0d127. This build may be unstable.",
-          "minOSVersion": "15.4"
         }
       ],
-      "version": "1.9.1",
-      "buildVersion": "297",
-      "date": "2026-12-13T08:33:27Z",
-      "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-297/Ito-1.9.1-dev.297-unsigned.ipa",
-      "size": 17810813,
+      "version": "1.9.2",
+      "buildVersion": "298",
+      "date": "2026-12-16T05:27:02Z",
+      "downloadURL": "https://github.com/AtiinLabs/Ito/releases/download/dev-298/Ito-1.9.2-dev.298-unsigned.ipa",
+      "size": 17829542,
       "minOSVersion": "15.4",
-      "versionDescription": "Ito 1.9.1-dev.297 (build 297). Automated unsigned dev build from main at 9f96fff. This build may be unstable."
+      "versionDescription": "Ito 1.9.2-dev.298 (build 298). Automated unsigned dev build from main at c27cc63. This build may be unstable."
     }
   ],
   "news": []
