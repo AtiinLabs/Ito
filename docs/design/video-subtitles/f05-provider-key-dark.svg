@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="940" viewBox="0 0 880 940" role="img" aria-labelledby="t d" font-family="-apple-system, system-ui, sans-serif">
+  <title id="t">Provider API key screen: connected and key rejected (iPhone)</title>
+  <desc id="d">Left: Jimaku API Key with a secure field showing a masked key, a Connected status, a Get an API Key on Jimaku link, the Keychain footnote, and a destructive Remove Key. Right: the same screen after the provider rejected the key, with a Key Rejected status, Open a new key link, and a Save Key primary action.</desc>
+  <style>:root{--fg:color-mix(in srgb, white 93%, black);--muted:color-mix(in srgb, white 62%, black);--border:color-mix(in srgb, white 24%, black);--surface:black;--accent:mediumaquamarine;--success:limegreen;--warning:orange;--error:tomato}text{font-family:-apple-system,system-ui,sans-serif}.fg{fill:var(--fg)}.mu{fill:var(--muted)}.ac{fill:var(--accent)}.su{fill:var(--success)}.wa{fill:var(--warning)}.er{fill:var(--error)}.sf{fill:var(--surface)}.bdf{fill:var(--border)}.nf{fill:none}.s-fg{stroke:var(--fg)}.s-mu{stroke:var(--muted)}.s-bd{stroke:var(--border)}.s-ac{stroke:var(--accent)}.s-su{stroke:var(--success)}.s-wa{stroke:var(--warning)}.s-er{stroke:var(--error)}.s-sf{stroke:var(--surface)}.card{fill:var(--fg);fill-opacity:.11}.scrim{fill:var(--surface);fill-opacity:.6}.lift{fill:var(--fg);fill-opacity:.07}.tint-ac{fill:var(--accent);fill-opacity:.2}.tint-wa{fill:var(--warning);fill-opacity:.2}.tint-er{fill:var(--error);fill-opacity:.2}.tint-su{fill:var(--success);fill-opacity:.2}.track{fill:var(--fg);fill-opacity:.14}.knob{fill:var(--fg)}</style>
+  <defs>
+    <clipPath id="screen">
+      <rect width="390" height="844" rx="48" />
+    </clipPath>
+  </defs>
+
+  <g transform="translate(20 20)">
+    <rect x="0" y="0" width="390" height="844" rx="48" class="sf" />
+    <g clip-path="url(#screen)">
+      <rect x="0" y="0" width="390" height="844" class="sf" />
+      <text x="34" y="34" font-size="16" font-weight="600" class="fg">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" class="nf s-fg" stroke-width="1.5" />
+      <rect x="331" y="26" width="18" height="6" rx="2" class="fg" />
+
+      <text x="16" y="82" font-size="17" class="ac">‹ Player</text>
+      <text x="32" y="130" font-size="34" font-weight="700" class="fg">Jimaku</text>
+      <text x="32" y="160" font-size="15" class="mu">API Key</text>
+
+      <text x="32" y="196" font-size="13" class="mu">KEY</text>
+      <rect x="16" y="204" width="358" height="52" rx="16" class="card" />
+      <text x="32" y="235" font-size="17" class="fg">••••••••••••••••••••</text>
+      <text x="346" y="235" font-size="15" text-anchor="end" class="ac">Paste</text>
+      <text x="32" y="276" font-size="15" class="su">Connected</text>
+
+      <text x="32" y="312" font-size="13" class="mu">ACCOUNT</text>
+      <rect x="16" y="320" width="358" height="48" rx="16" class="card" />
+      <text x="32" y="349" font-size="17" class="ac">Get an API Key on Jimaku</text>
+      <path d="M346 341 l6 6 l-6 6" class="nf s-mu" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+      <text x="32" y="394" font-size="12" class="mu">Ito finds subtitles with your own accounts.</text>
+      <text x="32" y="410" font-size="12" class="mu">Keys stay in the Keychain on this device.</text>
+
+      <rect x="16" y="436" width="358" height="48" rx="16" class="card" />
+      <text x="195" y="465" font-size="17" text-anchor="middle" class="er">Remove Key</text>
+      <text x="32" y="504" font-size="12" class="mu">Removing the key turns off Jimaku search. Saved matches stay.</text>
+    </g>
+    <rect x="0" y="0" width="390" height="844" rx="48" class="nf s-bd" stroke-width="2" />
+  </g>
+
+  <g transform="translate(470 20)">
+    <rect x="0" y="0" width="390" height="844" rx="48" class="sf" />
+    <g clip-path="url(#screen)">
+      <rect x="0" y="0" width="390" height="844" class="sf" />
+      <text x="34" y="34" font-size="16" font-weight="600" class="fg">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" class="nf s-fg" stroke-width="1.5" />
+      <rect x="331" y="26" width="18" height="6" rx="2" class="fg" />
+
+      <text x="16" y="82" font-size="17" class="ac">‹ Player</text>
+      <text x="32" y="130" font-size="34" font-weight="700" class="fg">SubDL</text>
+      <text x="32" y="160" font-size="15" class="mu">API Key</text>
+
+      <text x="32" y="196" font-size="13" class="mu">KEY</text>
+      <rect x="16" y="204" width="358" height="52" rx="16" class="card" />
+      <text x="32" y="235" font-size="17" class="fg">••••••••••••••••••••</text>
+      <text x="346" y="235" font-size="15" text-anchor="end" class="ac">Paste</text>
+      <rect x="16" y="266" width="358" height="48" rx="12" class="tint-er" />
+      <text x="32" y="295" font-size="15" class="er">Key Rejected</text>
+      
+
+      <text x="32" y="338" font-size="13" class="mu">ACCOUNT</text>
+      <rect x="16" y="346" width="358" height="48" rx="16" class="card" />
+      <text x="32" y="375" font-size="17" class="ac">Get an API Key on SubDL</text>
+      <path d="M346 367 l6 6 l-6 6" class="nf s-mu" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="32" y="418" font-size="12" class="mu">SubDL did not accept this key. Check it, or create</text>
+      <text x="32" y="434" font-size="12" class="mu">a new one on the SubDL site.</text>
+
+      <rect x="16" y="724" width="358" height="44" rx="14" class="ac" />
+      <text x="195" y="751" font-size="17" font-weight="600" text-anchor="middle" class="sf">Save Key</text>
+      <text x="195" y="800" font-size="17" text-anchor="middle" class="er">Remove Key</text>
+    </g>
+    <rect x="0" y="0" width="390" height="844" rx="48" class="nf s-bd" stroke-width="2" />
+  </g>
+
+  <text x="215" y="884" font-size="14" font-weight="600" text-anchor="middle" class="fg">Connected key: masked, with Remove Key</text>
+  <text x="215" y="904" font-size="14" text-anchor="middle" class="mu">Keys live in the Keychain and never appear in full</text>
+  <text x="665" y="884" font-size="14" font-weight="600" text-anchor="middle" class="fg">Rejected key: save a new key or remove this one</text>
+  <text x="665" y="904" font-size="14" text-anchor="middle" class="mu">A rejected key never clears the saved matches</text>
+</svg>

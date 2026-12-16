@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="940" viewBox="0 0 880 940" role="img" aria-labelledby="t d" font-family="-apple-system, system-ui, sans-serif">
+  <title id="t">Subtitle search results grouped by provider (iPhone)</title>
+  <desc id="d">Left: the Subtitles sheet for Overgeared, Episode 1, matched from the AniList link, with Change Match, language chips (Japanese selected), Jimaku and SubDL result groups with episode and release match badges and download states, and the Jimaku privacy footer. Right: the ambiguous-match variant, where nothing downloads until the user chooses a series, with a rate-limit notice.</desc>
+  <style>:root{--fg:color-mix(in srgb, black 89%, white);--muted:color-mix(in srgb, black 60%, white);--border:color-mix(in srgb, black 18%, white);--surface:white;--accent:color-mix(in srgb, color-mix(in srgb, seagreen 62%, teal) 96%, black);--success:green;--warning:color-mix(in srgb, darkorange 65%, black);--error:firebrick}text{font-family:-apple-system,system-ui,sans-serif}.fg{fill:var(--fg)}.mu{fill:var(--muted)}.ac{fill:var(--accent)}.su{fill:var(--success)}.wa{fill:var(--warning)}.er{fill:var(--error)}.sf{fill:var(--surface)}.bdf{fill:var(--border)}.nf{fill:none}.s-fg{stroke:var(--fg)}.s-mu{stroke:var(--muted)}.s-bd{stroke:var(--border)}.s-ac{stroke:var(--accent)}.s-su{stroke:var(--success)}.s-wa{stroke:var(--warning)}.s-er{stroke:var(--error)}.s-sf{stroke:var(--surface)}.card{fill:var(--fg);fill-opacity:.055}.scrim{fill:var(--fg);fill-opacity:.28}.lift{fill:var(--fg);fill-opacity:.0}.tint-ac{fill:var(--accent);fill-opacity:.13}.tint-wa{fill:var(--warning);fill-opacity:.13}.tint-er{fill:var(--error);fill-opacity:.13}.tint-su{fill:var(--success);fill-opacity:.13}.track{fill:var(--fg);fill-opacity:.14}.knob{fill:var(--surface)}</style>
+  <defs>
+    <clipPath id="screen">
+      <rect width="390" height="844" rx="48" />
+    </clipPath>
+  </defs>
+
+  <g transform="translate(20 20)">
+    <rect x="0" y="0" width="390" height="844" rx="48" class="sf" />
+    <g clip-path="url(#screen)">
+      <rect x="0" y="0" width="390" height="844" fill="#151515" />
+      <text x="34" y="34" font-size="16" font-weight="600" fill="#f2f2f2">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#f2f2f2" stroke-width="1.5" />
+      <rect x="331" y="26" width="18" height="6" rx="2" fill="#f2f2f2" />
+      <rect x="0" y="0" width="390" height="844" class="scrim" />
+
+      <rect x="0" y="104" width="390" height="740" rx="28" class="sf" />
+      <rect x="170" y="114" width="50" height="5" rx="2.5" class="track" />
+      <text x="32" y="150" font-size="17" font-weight="600" class="fg">Subtitles</text>
+      <text x="358" y="150" font-size="17" text-anchor="end" class="ac">Done</text>
+
+      <rect x="16" y="166" width="358" height="84" rx="16" class="card" />
+      <text x="32" y="194" font-size="17" font-weight="600" class="fg">Overgeared · Episode 1</text>
+      <text x="32" y="214" font-size="13" class="mu">Matched from your AniList link</text>
+      <text x="32" y="240" font-size="15" class="ac">Change Match</text>
+
+      <rect x="16" y="264" width="84" height="32" rx="16" class="card" />
+      <text x="58" y="285" font-size="15" text-anchor="middle" class="fg">English</text>
+      <rect x="108" y="264" width="98" height="32" rx="16" class="tint-ac" />
+      <text x="157" y="285" font-size="15" font-weight="600" text-anchor="middle" class="ac">Japanese</text>
+      <rect x="214" y="264" width="56" height="32" rx="16" class="card" />
+      <text x="242" y="285" font-size="15" text-anchor="middle" class="fg">All</text>
+
+      <text x="32" y="326" font-size="13" class="mu">JIMAKU</text>
+      <rect x="16" y="334" width="358" height="124" rx="16" class="card" />
+      <text x="32" y="358" font-size="15" class="fg">[Overgeared] Episode 01.ass</text>
+      <text x="32" y="380" font-size="13" class="mu">Japanese · ASS</text>
+      <rect x="150" y="366" width="108" height="20" rx="10" class="tint-su" />
+      <text x="204" y="380" font-size="12" text-anchor="middle" class="su">Episode match</text>
+      <path d="M344 360 l5 5 l10 -10" class="nf s-su" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="32" y="396" width="326" height="1" class="bdf" />
+      <text x="32" y="420" font-size="15" class="fg">Overgeared - 01 (BD).srt</text>
+      <text x="32" y="442" font-size="13" class="mu">Japanese · SRT</text>
+      <rect x="112" y="428" width="112" height="20" rx="10" class="tint-wa" />
+      <text x="168" y="442" font-size="12" text-anchor="middle" class="wa">Release match</text>
+      <path d="M352 420 v12 M347 427 l5 5 l5 -5" class="nf s-ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+      <text x="32" y="484" font-size="13" class="mu">SUBDL</text>
+      <rect x="16" y="492" width="358" height="124" rx="16" class="card" />
+      <text x="32" y="516" font-size="15" class="fg">Overgeared.S01E01.English.srt</text>
+      <text x="32" y="538" font-size="13" class="mu">English · SRT</text>
+      <rect x="112" y="524" width="108" height="20" rx="10" class="tint-su" />
+      <text x="166" y="538" font-size="12" text-anchor="middle" class="su">Episode match</text>
+      <circle cx="352" cy="530" r="9" class="nf s-ac" stroke-width="2.5" stroke-dasharray="22 40" />
+      <rect x="32" y="554" width="326" height="1" class="bdf" />
+      <text x="32" y="578" font-size="15" class="fg">Overgeared 1x01 [HI].srt</text>
+      <text x="32" y="600" font-size="13" class="mu">English · SRT · Hearing impaired</text>
+      <rect x="306" y="582" width="48" height="26" rx="13" class="tint-ac" />
+      <text x="330" y="600" font-size="14" font-weight="600" text-anchor="middle" class="ac">Get</text>
+
+      <text x="32" y="640" font-size="12" class="mu">Jimaku receives the series’ AniList ID,</text>
+      <text x="32" y="656" font-size="12" class="mu">the episode number and your key.</text>
+      <text x="32" y="672" font-size="12" class="mu">Your source and watch history stay on this device.</text>
+
+      <text x="195" y="700" font-size="15" text-anchor="middle" class="ac">Show All Files</text>
+      <rect x="16" y="724" width="358" height="44" rx="14" class="card" />
+      <text x="195" y="751" font-size="17" font-weight="600" text-anchor="middle" class="ac">Downloaded: 1 subtitle file</text>
+    </g>
+    <rect x="0" y="0" width="390" height="844" rx="48" class="nf s-bd" stroke-width="2" />
+  </g>
+
+  <g transform="translate(470 20)">
+    <rect x="0" y="0" width="390" height="844" rx="48" class="sf" />
+    <g clip-path="url(#screen)">
+      <rect x="0" y="0" width="390" height="844" fill="#151515" />
+      <text x="34" y="34" font-size="16" font-weight="600" fill="#f2f2f2">9:41</text>
+      <rect x="328" y="23" width="26" height="12" rx="4" fill="none" stroke="#f2f2f2" stroke-width="1.5" />
+      <rect x="331" y="26" width="18" height="6" rx="2" fill="#f2f2f2" />
+      <rect x="0" y="0" width="390" height="844" class="scrim" />
+
+      <rect x="0" y="104" width="390" height="740" rx="28" class="sf" />
+      <rect x="170" y="114" width="50" height="5" rx="2.5" class="track" />
+      <text x="32" y="150" font-size="17" font-weight="600" class="fg">Subtitles</text>
+      <text x="358" y="150" font-size="17" text-anchor="end" class="ac">Done</text>
+
+      <rect x="16" y="166" width="358" height="84" rx="16" class="card" />
+      <text x="32" y="194" font-size="17" font-weight="600" class="fg">Overgeared · Episode 1</text>
+      <text x="32" y="214" font-size="13" class="mu">Matched by title</text>
+      <text x="32" y="240" font-size="15" class="ac">Change Match</text>
+
+      <rect x="16" y="264" width="358" height="142" rx="16" class="tint-wa" />
+      <text x="32" y="292" font-size="17" font-weight="600" class="fg">Choose the series first</text>
+      <text x="32" y="314" font-size="13" class="mu">Ito found more than one series for this title.</text>
+      <text x="32" y="332" font-size="13" class="mu">Nothing downloads until you choose one.</text>
+      <rect x="32" y="346" width="326" height="44" rx="12" class="ac" />
+      <text x="195" y="373" font-size="17" font-weight="600" text-anchor="middle" class="sf">Choose Series…</text>
+
+      <text x="32" y="438" font-size="13" class="mu">JIMAKU</text>
+      <rect x="16" y="446" width="358" height="124" rx="16" class="card" />
+      <text x="32" y="470" font-size="15" class="mu">[Overgeared] Episode 01.ass</text>
+      <text x="32" y="492" font-size="13" class="mu">Waiting for a series</text>
+      <rect x="32" y="508" width="326" height="1" class="bdf" />
+      <text x="32" y="532" font-size="15" class="wa">Jimaku: rate limited, try again in 12 s</text>
+      <text x="32" y="554" font-size="13" class="mu">Other results appear when the limit clears.</text>
+
+      <rect x="16" y="724" width="358" height="44" rx="14" class="card" />
+      <text x="195" y="751" font-size="17" text-anchor="middle" class="mu">Show All Files</text>
+    </g>
+    <rect x="0" y="0" width="390" height="844" rx="48" class="nf s-bd" stroke-width="2" />
+  </g>
+
+  <text x="215" y="884" font-size="14" font-weight="600" text-anchor="middle" class="fg">Results grouped by service, with match badges</text>
+  <text x="215" y="904" font-size="14" text-anchor="middle" class="mu">Downloads show progress and finish in place</text>
+  <text x="665" y="884" font-size="14" font-weight="600" text-anchor="middle" class="fg">Ambiguous match: nothing is picked for you</text>
+  <text x="665" y="904" font-size="14" text-anchor="middle" class="mu">Rate limits explain the wait in seconds</text>
+</svg>
