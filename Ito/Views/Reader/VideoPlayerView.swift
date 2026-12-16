@@ -389,34 +389,20 @@ struct VideoPlayerView: View {
     private var effectiveSubtitleStyle: VideoSubtitleStyle { resolvedSubtitleStyle ?? subtitleStyle }
 
     private var subtitleOverlay: some View {
-        let style = effectiveSubtitleStyle
-        return VStack {
-            Spacer()
-            if let subtitleText = viewModel.currentSubtitleText {
-                let edgeShadow = style.edgeShadow
-                Text(subtitleText)
-                    .font(Font(style.font))
-                    .foregroundColor(style.foregroundColor)
-                    .multilineTextAlignment(.center)
-                    .shadow(
-                        color: edgeShadow?.color ?? .clear,
-                        radius: edgeShadow?.radius ?? 0,
-                        x: edgeShadow?.x ?? 0,
-                        y: edgeShadow?.y ?? 0
-                    )
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(style.backgroundColor)
-                    .cornerRadius(style.windowCornerRadius)
-                    .padding(4)
-                    .background(style.windowColor)
-                    .cornerRadius(style.windowCornerRadius)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, max(controlsVisible ? 128 : 0, style.bottomPlacement))
-            }
-        }
+        VideoSubtitleOverlay(
+            cues: viewModel.currentSubtitleCues,
+            style: effectiveSubtitleStyle,
+            controlsVisible: controlsVisible,
+            bottomClearance: skipButtonVisible ? skipButtonBottomPadding + 44 + 8 : 0
+        )
         .allowsHitTesting(false)
     }
+
+    private var skipButtonVisible: Bool {
+        !screenLocked && viewModel.activeSkipSegment != nil && scrubPosition == nil
+    }
+
+    private var skipButtonBottomPadding: CGFloat { controlsVisible ? 86 : 24 }
 
     private var autoHideKey: UInt? {
         guard controlsVisible, !screenLocked, gesture == nil, viewModel.transport.status == .playing,
@@ -849,7 +835,7 @@ struct VideoPlayerView: View {
                 .accessibilityIdentifier("videoSkipSegment")
             }
             .padding(.trailing, 16)
-            .padding(.bottom, controlsVisible ? 86 : 24)
+            .padding(.bottom, skipButtonBottomPadding)
         }
     }
 

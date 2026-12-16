@@ -100,6 +100,9 @@ Needs a Check row: how many changes for this series are waiting. The placeholder
 
 "A source in the backup matches more than one installed source." = "A source in the backup matches more than one installed source.";
 
+/* Sample italic line shown in the subtitle appearance preview */
+"A thought or narration in italics." = "A thought or narration in italics.";
+
 "A web view is not available during settings diagnostics." = "A web view is not available during settings diagnostics.";
 
 "A web view is not available while syncing read progress." = "A web view is not available while syncing read progress.";
@@ -252,8 +255,7 @@ History: kind of media */
 
 "App preferences" = "App preferences";
 
-/* Reader settings tab: colors and brightness
-Subtitle appearance settings section. */
+/* Reader settings tab: colors and brightness */
 "Appearance" = "Appearance";
 
 "Appearance changes apply to separate subtitle tracks. Subtitles burned into the video cannot be changed." = "Appearance changes apply to separate subtitle tracks. Subtitles burned into the video cannot be changed.";
@@ -347,11 +349,11 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Back" = "Back";
 
-/* Subtitle appearance: color directly behind the subtitle text. */
-"Background Color" = "Background Color";
+/* Section header for the subtitle background box */
+"Background" = "Background";
 
-/* Subtitle appearance: opacity of the background directly behind the text. */
-"Background Opacity" = "Background Opacity";
+/* Label for the subtitle background color swatches */
+"Background Color" = "Background Color";
 
 "Background Updates" = "Background Updates";
 
@@ -392,6 +394,9 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Best Match" = "Best Match";
 
+/* Subtitle font weight option for bold text */
+"Bold" = "Bold";
+
 /* Waiting change kind: chapter bookmark */
 "Bookmark" = "Bookmark";
 
@@ -413,8 +418,11 @@ Title of the sheet that sets up automatic downloads for a series */
 /* Series details: chapter bookmarks cannot be changed in this build. */
 "Bookmarks unavailable" = "Bookmarks unavailable";
 
-/* Subtitle appearance setting for the vertical distance from the bottom edge. */
-"Bottom Placement" = "Bottom Placement";
+/* Subtitle placement option at the bottom of the screen */
+"Bottom" = "Bottom";
+
+/* Subtitle appearance preset with text on a dark rounded box */
+"Boxed" = "Boxed";
 
 "Brightness" = "Brightness";
 
@@ -504,6 +512,9 @@ Subtitle naming the currently read chapter */
 
 /* Novel chapter heading: number, then chapter title */
 "Chapter %@ - %@" = "Chapter %1$@ - %2$@";
+
+/* Sample on-screen sign shown at the top of the subtitle appearance preview */
+"Chapter One" = "Chapter One";
 
 /* VoiceOver label for the button that opens actions for one chapter on a series' chapter list. */
 "Chapter actions" = "Chapter actions";
@@ -606,6 +617,9 @@ Reader chapter list: heading above the list of chapters */
 /* Instruction at the top of Category Mapping */
 "Choose where each server category goes in Ito." = "Choose where each server category goes in Ito.";
 
+/* Subtitle appearance preset with yellow text and an outline */
+"Classic Yellow" = "Classic Yellow";
+
 /* Button that clears the chapter selection
 Button: clear all history entries */
 "Clear" = "Clear";
@@ -634,6 +648,9 @@ Rule sheet: close without changing anything */
 "Close Reader" = "Close Reader";
 
 "Close Settings" = "Close Settings";
+
+/* Accessibility label for a preset subtitle color swatch */
+"Color swatch" = "Color swatch";
 
 "Community" = "Community";
 
@@ -715,6 +732,9 @@ Source home shelf combining saved reading and watching progress. */
 
 /* Caption above the server address Ito's state will be copied from */
 "Copy from" = "Copy from";
+
+/* Label for the subtitle background corner radius slider */
+"Corner Radius" = "Corner Radius";
 
 "Could not install \"%@\": %@" = "Could not install \"%1$@\": %2$@";
 
@@ -827,6 +847,9 @@ Source home shelf combining saved reading and watching progress. */
 
 "Current Usage" = "Current Usage";
 
+/* Label for the custom subtitle color picker */
+"Custom Color" = "Custom Color";
+
 /* Upload row: the saved copy of this upload failed verification and must be deleted before downloading again. */
 "Damaged download" = "Damaged download";
 
@@ -847,6 +870,9 @@ Source home shelf combining saved reading and watching progress. */
 "Debug logs could not be copied. Please try again." = "Debug logs could not be copied. Please try again.";
 
 "Debug logs could not be loaded. Please try again." = "Debug logs could not be loaded. Please try again.";
+
+/* Subtitle appearance preset that restores the default look */
+"Default" = "Default";
 
 /* Delete selected downloaded chapters
 Downloads manager: delete selected series */
@@ -888,9 +914,6 @@ Confirm permanent deletion of selected downloads */
 "Deletion couldn't be completed for: %@. Check the list; some downloads may already have been removed." = "Deletion couldn't be completed for: %@. Check the list; some downloads may already have been removed.";
 
 "Dependency repaired" = "Dependency repaired";
-
-/* Subtitle text edge style: a shadow that makes the letters appear inset, not an emotional state. */
-"Depressed" = "Depressed";
 
 "Details unavailable" = "Details unavailable";
 
@@ -941,6 +964,9 @@ Confirm permanent deletion of selected downloads */
 Banner button that closes the partly finished server action notice
 Review sheet: decide not to download these chapters */
 "Dismiss" = "Dismiss";
+
+/* Label for the subtitle distance from the screen edge slider */
+"Distance from Edge" = "Distance from Edge";
 
 "Doesn't match the allowed steps." = "Doesn't match the allowed steps.";
 
@@ -1058,9 +1084,6 @@ Storage settings offline downloads section */
 
 /* Downloads storage usage and volume free space */
 "Downloads use %@ · %@ available" = "Downloads use %1$@ · %2$@ available";
-
-/* Subtitle text edge style: a shadow behind the letters. */
-"Drop Shadow" = "Drop Shadow";
 
 "Drop a .ito plugin file here, or browse repositories to find and install plugins." = "Drop a .ito plugin file here, or browse repositories to find and install plugins.";
 
@@ -1252,14 +1275,9 @@ Subtitle naming the currently watched episode */
 /* Let the source choose which visible upload to download. Uploads form one reading position only when the source supplies a shared logical-unit ID; otherwise each listed upload is separate. */
 "Follow the source's preferred edition" = "Follow the source's preferred edition";
 
-/* Subtitle appearance setting for the typeface family. */
-"Font Family" = "Font Family";
-
-/* Subtitle appearance setting for the font size. */
-"Font Size" = "Font Size";
-
-/* Explains that customized subtitle font sizes scale with the system accessibility text size. */
-"Font size follows the device's Dynamic Type setting." = "Font size follows the device's Dynamic Type setting.";
+/* Navigation title for the subtitle font list
+Row label that opens the subtitle font list */
+"Font" = "Font";
 
 "Format" = "Format";
 
@@ -1364,6 +1382,9 @@ Button. The person states they looked at the server themselves after a request w
 "In Progress" = "In Progress";
 
 "Include" = "Include";
+
+/* Section header for font families bundled with the app */
+"Included with Ito" = "Included with Ito";
 
 "Incognito Mode" = "Incognito Mode";
 
@@ -1524,6 +1545,9 @@ Button. The person states they looked at the server themselves after a request w
 /* Rule sheet: explains the mode that keeps the next unread chapters downloaded */
 "Keeps the chapters after the last one you read downloaded as you read." = "Keeps the chapters after the last one you read downloaded as you read.";
 
+/* Footer explaining that the subtitle styling toggle keeps the subtitle file's own colors and positions */
+"Keeps the colors and positions set by the subtitle file. Your font, size, and outline still apply." = "Keeps the colors and positions set by the subtitle file. Your font, size, and outline still apply.";
+
 "Key: %@" = "Key: %@";
 
 "Keychain %@ failed (status %@)." = "Keychain %1$@ failed (status %2$@).";
@@ -1539,6 +1563,9 @@ Button. The person states they looked at the server themselves after a request w
 "Labels unavailable" = "Labels unavailable";
 
 "Labels unavailable." = "Labels unavailable.";
+
+/* Subtitle appearance preset with larger text */
+"Large" = "Large";
 
 "Larger Text" = "Larger Text";
 
@@ -1760,6 +1787,9 @@ Title of the sheet previewing a Mark Previous as Read action */
 
 "Media details are unavailable." = "Media details are unavailable.";
 
+/* Subtitle font weight option for medium text */
+"Medium" = "Medium";
+
 "Merge" = "Merge";
 
 "Merge Check Failed" = "Merge Check Failed";
@@ -1784,7 +1814,7 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Reading font: generic monospaced face */
 "Monospace" = "Monospace";
 
-/* Subtitle font family: characters have equal widths. */
+/* Subtitle font option that uses a monospaced system design */
 "Monospaced" = "Monospaced";
 
 /* Download preset editor: the More type. */
@@ -2045,6 +2075,7 @@ Scanlator choice: the chapters whose source names no scanlator. */
 
 "No tags matching \"%@\"" = "No tags matching \"%@\"";
 
+/* Subtitle text edge option with no outline or shadow */
 "None" = "None";
 
 "None selected" = "None selected";
@@ -2196,6 +2227,9 @@ Manga format: light novel */
 /* Automatic downloads: the rule takes chapters of the chosen groups. The placeholder is the list of group names. */
 "Only these groups: %@" = "Only these groups: %@";
 
+/* Label for the subtitle background opacity slider */
+"Opacity" = "Opacity";
+
 "Open" = "Open";
 
 "Open Authorization Page" = "Open Authorization Page";
@@ -2283,6 +2317,16 @@ Manga format: light novel */
 /* Download preview section: uploads of chapters in the range that were not chosen for download, such as another group's upload of the same chapter or an extra upload from a selected group. */
 "Other uploads in this range" = "Other uploads in this range";
 
+/* Subtitle appearance preset with white text and a heavy outline
+Subtitle text edge option with an outline */
+"Outline" = "Outline";
+
+/* Section header for subtitle outline and shadow settings */
+"Outline & Shadow" = "Outline & Shadow";
+
+/* Label for the subtitle outline color swatches */
+"Outline Color" = "Outline Color";
+
 "Outside the allowed range." = "Outside the allowed range.";
 
 "Packages" = "Packages";
@@ -2369,6 +2413,9 @@ Sync status row: changes that stopped and need review */
 /* Toolbar button that moves the playing video into a Picture in Picture window */
 "Picture in Picture" = "Picture in Picture";
 
+/* Label for the subtitle placement picker */
+"Placement" = "Placement";
+
 "Planning" = "Planning";
 
 /* Starts or resumes video playback */
@@ -2419,6 +2466,9 @@ Sync status row: changes that stopped and need review */
 
 "Popular This Season" = "Popular This Season";
 
+/* Section header for subtitle position settings */
+"Position" = "Position";
+
 /* Automatic downloads: the rule prefers the chapters of one group. The placeholder is the group's name. */
 "Prefer %@" = "Prefer %@";
 
@@ -2451,8 +2501,10 @@ Sync status row: changes that stopped and need review */
 
 "Preserved local" = "Preserved local";
 
-/* Section header above the counts of what will be sent
-Subtitle appearance settings section containing a live sample. */
+/* Section header for subtitle appearance presets */
+"Presets" = "Presets";
+
+/* Section header above the counts of what will be sent */
 "Preview" = "Preview";
 
 /* Featured carousel control: shows the previous item. */
@@ -2489,9 +2541,6 @@ Subtitle appearance settings section containing a live sample. */
 
 /* Chapter download status: waiting for its turn */
 "Queued" = "Queued";
-
-/* Subtitle text edge style: a shadow that makes the letters appear raised. */
-"Raised" = "Raised";
 
 /* Badge on a ranked poster showing the item's position in the shelf. */
 "Rank %lld" = "Rank %lld";
@@ -2605,6 +2654,9 @@ Sync topic: whether the server's read state is applied to Ito. */
 
 /* VoiceOver label of the progress indicator shown while every repository's source list is being refreshed. */
 "Refreshing sources" = "Refreshing sources";
+
+/* Subtitle font weight option for regular text */
+"Regular" = "Regular";
 
 "Reject" = "Reject";
 
@@ -2738,8 +2790,8 @@ Manual replacement confirmation title */
 /* Confirmation of scoped settings reset */
 "Reset Network and Prefetch Settings?" = "Reset Network and Prefetch Settings?";
 
-/* Reset all custom subtitle appearance settings and restore the device settings. */
-"Reset to System Defaults" = "Reset to System Defaults";
+/* Button that restores the default subtitle appearance */
+"Reset to Default" = "Reset to Default";
 
 "Resolve Conflicting Data" = "Resolve Conflicting Data";
 
@@ -2857,7 +2909,8 @@ Downloads queue: retry a failed or paused job */
 
 "Rotate your device to change the video orientation. The current window may not allow rotation." = "Rotate your device to change the video orientation. The current window may not allow rotation.";
 
-/* Reading font: the system rounded face */
+/* Reading font: the system rounded face
+Subtitle font option that uses a rounded system design */
 "Rounded" = "Rounded";
 
 "Run" = "Run";
@@ -2867,9 +2920,6 @@ Downloads queue: retry a failed or paused job */
 
 /* Warning shown when only the path of a server address changed */
 "Same host, different path. Review this as a new server." = "Same host, different path. Review this as a new server.";
-
-/* Example subtitle text in the live appearance preview. */
-"Sample subtitle" = "Sample subtitle";
 
 /* Download preset editor: save the preset. */
 "Save" = "Save";
@@ -3088,7 +3138,8 @@ Downloads queue: retry a failed or paused job */
 
 "Series from these sources stay in your library. Install their sources from Browse to read them again." = "Series from these sources stay in your library. Install their sources from Browse to read them again.";
 
-/* Reading font: generic serif face */
+/* Reading font: generic serif face
+Subtitle font option that uses a serif system design */
 "Serif" = "Serif";
 
 /* Label for the server address being connected */
@@ -3153,6 +3204,9 @@ Title for the current server connection status */
 
 "Settings unavailable" = "Settings unavailable";
 
+/* Subtitle text edge option with a drop shadow */
+"Shadow" = "Shadow";
+
 "Shared or saved from this iPhone." = "Shared or saved from this iPhone.";
 
 "Share…" = "Share…";
@@ -3210,6 +3264,9 @@ Title for the current server connection status */
 
 /* VoiceOver label of the web page that completes a website's human-verification check. */
 "Site verification" = "Site verification";
+
+/* Label for the subtitle font size slider */
+"Size" = "Size";
 
 /* Download preview: the size of the chapters cannot be known before they are downloaded. */
 "Size is known after download." = "Size is known after download.";
@@ -3339,6 +3396,9 @@ History: the source a series was read on was removed */
 /* Section header for waiting and paused sync counts */
 "Status" = "Status";
 
+/* Toggle that keeps subtitles above the playback controls */
+"Stay Above Controls" = "Stay Above Controls";
+
 "Still in library" = "Still in library";
 
 /* Series details: a download was tapped while an earlier download request was still being queued, so nothing was queued for the new one. */
@@ -3364,17 +3424,23 @@ History: the source a series was read on was removed */
 /* Leave positions unavailable when the preferred group is missing. */
 "Strict selection" = "Strict selection";
 
-/* Title of the sheet for customizing soft subtitle appearance. */
+/* Label for the subtitle text edge style picker */
+"Style" = "Style";
+
+/* Navigation title for the subtitle appearance editor */
 "Subtitle Appearance" = "Subtitle Appearance";
 
-/* VoiceOver label for the sample subtitle shown in subtitle appearance settings. */
-"Subtitle preview" = "Subtitle preview";
+/* Section header for the subtitle styling toggle */
+"Subtitle Styling" = "Subtitle Styling";
 
 /* Subtitle button when no subtitle is selected */
 "Subtitles" = "Subtitles";
 
 /* VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture */
 "Subtitles can't be shown in Picture in Picture for this video." = "Subtitles can't be shown in Picture in Picture for this video.";
+
+/* Sample spoken line shown in the subtitle appearance preview */
+"Subtitles will look like this." = "Subtitles will look like this.";
 
 /* Category mapping suggestion. The placeholder is an Ito category with the same name. */
 "Suggested: %@" = "Suggested: %@";
@@ -3425,7 +3491,8 @@ History: the source a series was read on was removed */
 "Sync your progress automatically with %@." = "Sync your progress automatically with %@.";
 
 /* Reader background theme: follows the system appearance
-Reading font: the system font */
+Reading font: the system font
+Subtitle font option that uses the system font */
 "System" = "System";
 
 "System follows your device's Light or Dark Mode setting." = "System follows your device's Light or Dark Mode setting.";
@@ -3451,17 +3518,12 @@ Reading font: the system font */
 
 "Tests use unsaved secret values when provided, otherwise saved values." = "Tests use unsaved secret values when provided, otherwise saved values.";
 
-/* Reader settings tab: font size and family */
+/* Reader settings tab: font size and family
+Section header for subtitle text settings */
 "Text" = "Text";
 
-/* Subtitle appearance: color of the subtitle letters. */
+/* Label for the subtitle text color swatches */
 "Text Color" = "Text Color";
-
-/* Subtitle appearance setting for the outline or shadow around subtitle text. */
-"Text Edge" = "Text Edge";
-
-/* Subtitle appearance: opacity of the subtitle letters. */
-"Text Opacity" = "Text Opacity";
 
 "That doesn't look like this provider's return address." = "That doesn't look like this provider's return address.";
 
@@ -4008,6 +4070,9 @@ Automatic downloads: why unread chapters cannot be listed */
 /* Automatic downloads review: why new chapters need a decision */
 "Too many chapters showed up at once to decide automatically." = "Too many chapters showed up at once to decide automatically.";
 
+/* Subtitle placement option at the top of the screen */
+"Top" = "Top";
+
 "Top Rated" = "Top Rated";
 
 "Totals" = "Totals";
@@ -4123,9 +4188,6 @@ Series details: detail asking the user to retry a read-state change that was not
 
 "Unexpected response" = "Unexpected response";
 
-/* Subtitle text edge style: an even shadow around the letters. */
-"Uniform" = "Uniform";
-
 "Unknown" = "Unknown";
 
 "Unknown Chapter" = "Unknown Chapter";
@@ -4225,11 +4287,14 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 /* Button on the scanlator sheet: apply the choice and continue with the download. */
 "Use Selection" = "Use Selection";
 
+/* Toggle that applies the subtitle file's own styling */
+"Use Subtitle Styling" = "Use Subtitle Styling";
+
 /* Button that maps a server category to the suggested Ito category */
 "Use Suggestion" = "Use Suggestion";
 
-/* Keep subtitle appearance linked to the device's Subtitles & Captioning preferences. */
-"Use System Defaults" = "Use System Defaults";
+/* Toggle that uses the system subtitle font and colors */
+"Use System Style" = "Use System Style";
 
 "Use a Personal Access Token" = "Use a Personal Access Token";
 
@@ -4237,6 +4302,9 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 "Use approved groups in order" = "Use approved groups in order";
 
 "Use this when a source stays blocked by Cloudflare or a website login stops working." = "Use this when a source stays blocked by Cloudflare or a website login stops working.";
+
+/* Footer explaining the use system style toggle */
+"Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning." = "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning.";
 
 "Validating plugin settings…" = "Validating plugin settings…";
 
@@ -4375,6 +4443,9 @@ Download state: an automatic download is queued, but the space for automatic dow
 /* Reading mode */
 "Webtoon" = "Webtoon";
 
+/* Label for the subtitle font weight picker */
+"Weight" = "Weight";
+
 "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated." = "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated.";
 
 "When on, Ito checks your library for new chapters while the app is closed. iOS decides the exact timing." = "When on, Ito checks your library for new chapters while the app is closed. iOS decides the exact timing.";
@@ -4392,11 +4463,8 @@ Download state: an automatic download is queued, but the space for automatic dow
 /* Reader background theme */
 "White" = "White";
 
-/* Subtitle appearance: color of the larger box surrounding the text background. */
-"Window Color" = "Window Color";
-
-/* Subtitle appearance: opacity of the larger box surrounding the text background. */
-"Window Opacity" = "Window Opacity";
+/* Label for the subtitle outline width slider */
+"Width" = "Width";
 
 /* Anime season */
 "Winter" = "Winter";

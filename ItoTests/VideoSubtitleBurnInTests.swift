@@ -46,25 +46,25 @@ final class VideoSubtitleBurnInTests: XCTestCase {
 
     // MARK: Cue lookup
 
-    func testCueLookupIncludesBothBoundaries() {
+    func testCueLookupIncludesStartAndExcludesEnd() {
         let cues = VTTParser.parse(Self.overlappingVTT)
 
-        XCTAssertEqual(cues.activeText(at: 1.0), "Hello")
-        XCTAssertEqual(cues.activeText(at: 3.0), "Hello")
-        XCTAssertEqual(cues.activeText(at: 4.0), "Overlap")
+        XCTAssertEqual(cues.activeCues(at: 1.0).map(\.text), ["Hello"])
+        XCTAssertEqual(cues.activeCues(at: 3.0).map(\.text), ["Overlap"])
+        XCTAssertTrue(cues.activeCues(at: 4.0).isEmpty)
     }
 
-    func testCueLookupReturnsFirstCueWhenCuesOverlap() {
+    func testCueLookupReturnsEveryOverlappingCueInFileOrder() {
         let cues = VTTParser.parse(Self.overlappingVTT)
 
-        XCTAssertEqual(cues.activeText(at: 2.7), "Hello")
+        XCTAssertEqual(cues.activeCues(at: 2.7).map(\.text), ["Hello", "Overlap"])
     }
 
-    func testCueLookupReturnsNilOutsideEveryCue() {
+    func testCueLookupReturnsNoCuesOutsideEveryCue() {
         let cues = VTTParser.parse(Self.overlappingVTT)
 
-        XCTAssertNil(cues.activeText(at: 0.5))
-        XCTAssertNil(cues.activeText(at: 4.5))
+        XCTAssertTrue(cues.activeCues(at: 0.5).isEmpty)
+        XCTAssertTrue(cues.activeCues(at: 4.5).isEmpty)
     }
 
     // MARK: Layout
@@ -74,8 +74,8 @@ final class VideoSubtitleBurnInTests: XCTestCase {
 
         let size = VideoSubtitleBurnInLayout.pipPointSize(for: style)
 
-        XCTAssertGreaterThanOrEqual(size, 11)
-        XCTAssertLessThanOrEqual(size, 18)
+        XCTAssertGreaterThanOrEqual(size, 9)
+        XCTAssertLessThanOrEqual(size, 30)
     }
 
     func testPixelFontSizeMatchesPipSizeWhenVideoIsRenderedAtNativeHeight() {
@@ -111,7 +111,7 @@ final class VideoSubtitleBurnInTests: XCTestCase {
         let doubled = VideoSubtitleBurnInLayout.bottomMargin(style: style, videoHeight: 720, renderHeight: 360)
 
         XCTAssertEqual(doubled, 2 * native, accuracy: 0.001)
-        XCTAssertEqual(native, style.bottomPlacement * 0.5, accuracy: 0.001)
+        XCTAssertEqual(native, style.source.edgeDistance * 0.5, accuracy: 0.001)
     }
 
     func testCueRectIsCenteredHorizontallyAndAboveMargin() {

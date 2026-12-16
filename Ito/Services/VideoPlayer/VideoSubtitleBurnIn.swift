@@ -8,28 +8,9 @@ import SwiftUI
 /// Colors are resolved on the main actor at construction so rendering never touches SwiftUI.
 nonisolated struct VideoSubtitleBurnInStyle: Equatable, @unchecked Sendable {
     let source: VideoSubtitleStyle
-    let font: UIFont
-    let foreground: CGColor
-    let background: CGColor
-    let window: CGColor
-    let cornerRadius: CGFloat
-    let shadowColor: CGColor?
-    let shadowRadius: CGFloat
-    let shadowOffset: CGSize
-    let bottomPlacement: CGFloat
 
     init(_ style: VideoSubtitleStyle) {
         source = style
-        font = style.font
-        foreground = UIColor(style.foregroundColor).cgColor
-        background = UIColor(style.backgroundColor).cgColor
-        window = UIColor(style.windowColor).cgColor
-        cornerRadius = style.windowCornerRadius
-        let shadow = style.edgeShadow
-        shadowColor = shadow.map { UIColor($0.color).cgColor }
-        shadowRadius = shadow?.radius ?? 0
-        shadowOffset = CGSize(width: shadow?.x ?? 0, height: -(shadow?.y ?? 0))
-        bottomPlacement = style.bottomPlacement
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -40,7 +21,7 @@ nonisolated struct VideoSubtitleBurnInStyle: Equatable, @unchecked Sendable {
 nonisolated enum VideoSubtitleBurnInLayout {
     /// Point size used in PiP, clamped so text stays legible at small window sizes.
     static func pipPointSize(for style: VideoSubtitleBurnInStyle) -> CGFloat {
-        min(max(style.font.pointSize * 0.6, 11), 18)
+        min(max(style.source.pointSize * 0.6, 9), 30)
     }
 
     /// Font size in video pixels: the PiP point size scaled to the video's own resolution.
@@ -55,7 +36,7 @@ nonisolated enum VideoSubtitleBurnInLayout {
     }
 
     static func bottomMargin(style: VideoSubtitleBurnInStyle, videoHeight: CGFloat, renderHeight: CGFloat) -> CGFloat {
-        style.bottomPlacement * 0.5 * videoHeight / max(renderHeight, 1)
+        style.source.edgeDistance * 0.5 * videoHeight / max(renderHeight, 1)
     }
 
     /// Centered horizontally, bottom-anchored. Bitmap origin is bottom-left, as with CGContext.
@@ -67,27 +48,36 @@ nonisolated enum VideoSubtitleBurnInLayout {
             height: imageSize.height
         )
     }
+
+    /// Centered horizontally, top-anchored. Uses the same margin as `rect` so top and bottom cues share one inset.
+    static func topRect(imageSize: CGSize, frameSize: CGSize, margin: CGFloat) -> CGRect {
+        CGRect(
+            x: (frameSize.width - imageSize.width) / 2,
+            y: frameSize.height - margin - imageSize.height,
+            width: imageSize.width,
+            height: imageSize.height
+        )
+    }
 }
 
 nonisolated enum VideoSubtitleCueRasterizer {
     /// Renders one cue as a rounded caption box with its text. `pixelFontSize` is the target font size in video pixels.
     static func image(
-        text: String,
+        runs: [VTTRun],
         style: VideoSubtitleBurnInStyle,
         pixelFontSize: CGFloat,
         maxWidth: CGFloat
     ) -> CGImage? {
-        let k = pixelFontSize / max(style.font.pointSize, 1)
+        let source = style.source
+        let k = pixelFontSize / max(source.pointSize, 1)
         let padX = 16 * k
         let padY = 8 * k
-        let font = UIFont(descriptor: style.font.fontDescriptor, size: pixelFontSize)
+        let attributed = NSMutableAttributedString(
+            attributedString: VideoSubtitleAttributedText.make(runs: runs, style: source, pointSize: pixelFontSize)
+        )
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
-        let attributed = NSAttributedString(string: text, attributes: [
-            .font: font,
-            .foregroundColor: UIColor(cgColor: style.foreground),
-            .paragraphStyle: paragraph
-        ])
+        attributed.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: attributed.length))
         let framesetter = CTFramesetterCreateWithAttributedString(attributed as CFAttributedString)
         let textWidthLimit = max(maxWidth - 2 * padX, 1)
         let fitted = CTFramesetterSuggestFrameSizeWithConstraints(
@@ -111,26 +101,26 @@ nonisolated enum VideoSubtitleCueRasterizer {
         ) else { return nil }
 
         let outer = CGRect(x: 0, y: 0, width: width, height: height)
-        context.setFillColor(style.window)
-        context.addPath(CGPath(roundedRect: outer, cornerWidth: style.cornerRadius * k, cornerHeight: style.cornerRadius * k, transform: nil))
+        let cornerRadius = source.cornerRadius * k
+        context.setFillColor(source.uiWindowColor.cgColor)
+        context.addPath(CGPath(roundedRect: outer, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil))
         context.fillPath()
 
         let inset = 4 * k
         let inner = outer.insetBy(dx: inset, dy: inset)
-        context.setFillColor(style.background)
-        context.addPath(CGPath(roundedRect: inner, cornerWidth: max(style.cornerRadius - inset, 0) * k, cornerHeight: max(style.cornerRadius - inset, 0) * k, transform: nil))
+        let innerRadius = max(source.cornerRadius - 4, 0) * k
+        context.setFillColor(source.uiBackgroundColor.cgColor)
+        context.addPath(CGPath(roundedRect: inner, cornerWidth: innerRadius, cornerHeight: innerRadius, transform: nil))
         context.fillPath()
 
-        if let shadowColor = style.shadowColor {
-            context.setShadow(
-                offset: CGSize(width: style.shadowOffset.width * k, height: style.shadowOffset.height * k),
-                blur: style.shadowRadius * k,
-                color: shadowColor
-            )
-        }
         let textRect = CGRect(x: padX, y: padY, width: width - 2 * padX, height: height - 2 * padY)
-        let frame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), CGPath(rect: textRect, transform: nil), nil)
-        CTFrameDraw(frame, context)
+        let path = CGPath(rect: textRect, transform: nil)
+        // The stroke-only pass goes first, so the outline grows outward under the glyph fill.
+        if let outline = VideoSubtitleAttributedText.outlinePass(of: attributed, style: source) {
+            let outlineSetter = CTFramesetterCreateWithAttributedString(outline as CFAttributedString)
+            CTFrameDraw(CTFramesetterCreateFrame(outlineSetter, CFRange(location: 0, length: 0), path, nil), context)
+        }
+        CTFrameDraw(CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil), context)
         return context.makeImage()
     }
 }

@@ -20,8 +20,9 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published private(set) var selectedVideo: Anime.Video?
     @Published private(set) var selectedAudioTrack: Anime.AudioTrack?
     @Published private(set) var selectedSubtitle: Anime.Subtitle?
-    @Published private(set) var parsedSubtitles: [VTTCue] = []
-    @Published private(set) var currentSubtitleText: String?
+    @Published var parsedSubtitles: [VTTCue] = []
+    @Published var currentSubtitleCues: [VTTCue] = []
+    var subtitleIndex: VTTCueIndex?
     @Published private(set) var playbackSurface: (any VideoPlaybackSurface)?
     @Published private(set) var transport: VideoTransportState = .idle
     @Published private(set) var skipSegments: [AniSkipSegment] = []
@@ -54,24 +55,24 @@ final class VideoPlayerViewModel: ObservableObject {
     private var aniSkipMALID: Int?
 
     private(set) var isActive = true
-    private var streamAuthority: NetworkRequestAuthority?
+    private(set) var streamAuthority: NetworkRequestAuthority?
     private var hasPresentedPresence = false
     private var openingID = UUID()
-    private var sessionID = UUID()
+    private(set) var sessionID = UUID()
     private var preparationGeneration: UInt64 = 0
     private var activePlaybackGeneration: UInt64 = 0
 
     private var streamLoadTask: Task<Void, Never>?
     private var preparationTask: Task<Void, Never>?
-    private var subtitleTask: Task<Void, Never>?
+    var subtitleTask: Task<Void, Never>?
     private var remoteProgressTask: Task<Void, Never>?
     private var skipLookupTask: Task<Void, Never>?
     private var skipLookupGeneration: UInt64?
 
     private var streamLoadOperationID: UUID?
     private var preparationOperationID: UUID?
-    private var subtitleOperationID: UUID?
-    private var activeSubtitleToken: VideoSubtitleToken?
+    var subtitleOperationID: UUID?
+    var activeSubtitleToken: VideoSubtitleToken?
     private var finalizedLogOperations = Set<UUID>()
     private var deferredActivation: (
         preparation: any VideoPlaybackPreparation,
@@ -187,7 +188,8 @@ final class VideoPlayerViewModel: ObservableObject {
         selectedAudioTrack = nil
         selectedSubtitle = nil
         parsedSubtitles = []
-        currentSubtitleText = nil
+        currentSubtitleCues = []
+        subtitleIndex = nil
         publishSubtitleBurnIn()
         playbackSurface = nil
         transport = .idle
@@ -377,7 +379,8 @@ final class VideoPlayerViewModel: ObservableObject {
         guard let subtitle else {
             cancelSubtitleLoad(outcome: .cancelled)
             parsedSubtitles = []
-            currentSubtitleText = nil
+            currentSubtitleCues = []
+            subtitleIndex = nil
             publishSubtitleBurnIn()
             return
         }
@@ -443,10 +446,11 @@ final class VideoPlayerViewModel: ObservableObject {
 
         streamLoadTask = nil
         streamLoadOperationID = nil
-        videos = fetchedVideos
+        let playableVideos = fetchedVideos.map(Self.removingPlaceholderSubtitles)
+        videos = playableVideos
         logFinishedOnce(kind: .streamLoad, operationID: operationID, outcome: .succeeded)
 
-        guard let first = fetchedVideos.first else {
+        guard let first = playableVideos.first else {
             loadPhase = .content
             return
         }
@@ -743,112 +747,6 @@ final class VideoPlayerViewModel: ObservableObject {
             && !Task.isCancelled
     }
 
-    // MARK: - Subtitle loading and playback-time effects
-
-    private func beginSubtitleLoad(_ subtitle: Anime.Subtitle) {
-        guard isActive else { return }
-        let token = VideoSubtitleToken(subtitle)
-        if subtitleOperationID != nil, activeSubtitleToken == token { return }
-
-        cancelSubtitleLoad(outcome: .cancelled)
-        let operationID = UUID()
-        let session = sessionID
-        let authority = streamAuthority
-        let loader = dependencies.subtitleLoader
-        activeSubtitleToken = token
-        subtitleOperationID = operationID
-        logStarted(kind: .subtitleLoad, operationID: operationID)
-
-        let task = Task { @MainActor [weak self, loader] in
-            defer { self?.finishTestingOperation(operationID) }
-            do {
-                let text = try await loader.text(from: subtitle.url, authority: authority)
-                self?.completeSubtitleLoad(
-                    VTTParser.parse(text),
-                    token: token,
-                    operationID: operationID,
-                    session: session
-                )
-            } catch {
-                self?.failSubtitleLoad(
-                    error,
-                    token: token,
-                    operationID: operationID,
-                    session: session
-                )
-            }
-        }
-        subtitleTask = task
-        retainTestingOperation(task, operationID: operationID)
-    }
-
-    private func completeSubtitleLoad(
-        _ cues: [VTTCue],
-        token: VideoSubtitleToken,
-        operationID: UUID,
-        session: UUID
-    ) {
-        guard isCurrentSubtitleLoad(
-            token: token,
-            operationID: operationID,
-            session: session
-        ) else {
-            logFinishedOnce(
-                kind: .subtitleLoad,
-                operationID: operationID,
-                outcome: .ignoredStale
-            )
-            return
-        }
-        subtitleTask = nil
-        subtitleOperationID = nil
-        activeSubtitleToken = nil
-        parsedSubtitles = cues
-        publishSubtitleBurnIn()
-        updateSubtitle(at: transport.position)
-        logFinishedOnce(kind: .subtitleLoad, operationID: operationID, outcome: .succeeded)
-    }
-
-    private func failSubtitleLoad(
-        _ error: any Error,
-        token: VideoSubtitleToken,
-        operationID: UUID,
-        session: UUID
-    ) {
-        guard isCurrentSubtitleLoad(
-            token: token,
-            operationID: operationID,
-            session: session
-        ) else {
-            logFinishedOnce(
-                kind: .subtitleLoad,
-                operationID: operationID,
-                outcome: .ignoredStale
-            )
-            return
-        }
-        subtitleTask = nil
-        subtitleOperationID = nil
-        activeSubtitleToken = nil
-        let outcome: PresentationEventOutcome = error is CancellationError
-            ? .cancelled
-            : .failed(.network)
-        logFinishedOnce(kind: .subtitleLoad, operationID: operationID, outcome: outcome)
-    }
-
-    private func isCurrentSubtitleLoad(
-        token: VideoSubtitleToken,
-        operationID: UUID,
-        session: UUID
-    ) -> Bool {
-        isActive
-            && sessionID == session
-            && subtitleOperationID == operationID
-            && activeSubtitleToken == token
-            && selectedSubtitle.map(VideoSubtitleToken.init) == token
-            && !Task.isCancelled
-    }
-
     func playbackTimeDidChange(currentTime: Double, duration: Double) {
         playbackTimeDidChange(
             currentTime: currentTime,
@@ -884,16 +782,6 @@ final class VideoPlayerViewModel: ObservableObject {
         }
 
         updateSubtitle(at: currentTime)
-    }
-
-    private func updateSubtitle(at currentTime: Double) {
-        let activeCue = parsedSubtitles.first {
-            currentTime >= $0.start && currentTime <= $0.end
-        }
-        let nextText = activeCue?.text
-        if currentSubtitleText != nextText {
-            currentSubtitleText = nextText
-        }
     }
 
     // MARK: - Watched progress
@@ -1007,23 +895,13 @@ final class VideoPlayerViewModel: ObservableObject {
         preparationOperationID = nil
     }
 
-    private func cancelSubtitleLoad(outcome: PresentationEventOutcome) {
-        if let operationID = subtitleOperationID {
-            logFinishedOnce(kind: .subtitleLoad, operationID: operationID, outcome: outcome)
-        }
-        subtitleTask?.cancel()
-        subtitleTask = nil
-        subtitleOperationID = nil
-        activeSubtitleToken = nil
-    }
-
-    private func logStarted(kind: PresentationEventKind, operationID: UUID) {
+    func logStarted(kind: PresentationEventKind, operationID: UUID) {
         dependencies.presentationLogger.log(
             .started(feature: .videoPlayer, kind: kind, operationID: operationID)
         )
     }
 
-    private func logFinishedOnce(
+    func logFinishedOnce(
         kind: PresentationEventKind,
         operationID: UUID,
         outcome: PresentationEventOutcome
@@ -1084,18 +962,4 @@ final class VideoPlayerViewModel: ObservableObject {
 
     func finishTestingOperation(_: UUID) {}
 #endif
-}
-
-private struct VideoSubtitleToken: Equatable {
-    let url: String
-    let language: String
-    let format: String
-    let isHardsub: Bool
-
-    init(_ subtitle: Anime.Subtitle) {
-        url = subtitle.url
-        language = subtitle.language
-        format = subtitle.format
-        isHardsub = subtitle.isHardsub
-    }
 }

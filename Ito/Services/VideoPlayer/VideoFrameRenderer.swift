@@ -82,7 +82,13 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
     private var screenScale: CGFloat = 1
     private var screenWidthPoints: CGFloat = 390
     private var renderSize: CGSize?
-    private var cachedCue: (key: String, image: CGImage)?
+    private struct CachedCue {
+        let runs: [VTTRun]
+        let fontPixels: CGFloat
+        let image: CGImage
+    }
+
+    private var cachedCues: [VideoSubtitlePlacement: CachedCue] = [:]
 
     // MARK: - Main-actor API
 
@@ -101,7 +107,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             self.onDecodeFailure = onDecodeFailure
             self.consecutiveFailures = 0
             self.idleTicks = 0
-            self.cachedCue = nil
+            self.cachedCues.removeAll()
             self.formatDescription = nil
             resetFramesDelivered()
             startTimerIfNeeded()
@@ -119,7 +125,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             frameToken = nil
             timebase = nil
             onDecodeFailure = nil
-            cachedCue = nil
+            cachedCues.removeAll()
             formatDescription = nil
             pool = nil
             resumeTimerIfNeededThenCancel()
@@ -153,21 +159,21 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             self.style = style
             self.screenScale = screenScale
             self.screenWidthPoints = screenWidthPoints
-            self.cachedCue = nil
+            self.cachedCues.removeAll()
         }
     }
 
     func setBurnInEnabled(_ enabled: Bool) {
         queue.async { [self] in
             burnInEnabled = enabled
-            if !enabled { cachedCue = nil }
+            if !enabled { cachedCues.removeAll() }
         }
     }
 
     func setPictureInPictureRenderSize(_ size: CGSize) {
         queue.async { [self] in
             renderSize = size.width > 0 && size.height > 0 ? size : nil
-            cachedCue = nil
+            cachedCues.removeAll()
         }
     }
 
@@ -254,8 +260,13 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
 
     private func deliver(_ pixelBuffer: CVPixelBuffer, at presentation: CMTime, token: VideoFrameToken, sink: VideoFrameSink) {
         var frame = pixelBuffer
-        if burnInEnabled, let style, let text = cues.activeText(at: presentation.seconds) {
-            frame = subtitled(pixelBuffer, text: text, style: style) ?? pixelBuffer
+        if burnInEnabled, let style {
+            let activeCues = cues.activeCues(at: presentation.seconds)
+            let bottomRuns = edgeRuns(activeCues, edge: .bottom, style: style.source)
+            let topRuns = edgeRuns(activeCues, edge: .top, style: style.source)
+            if !bottomRuns.isEmpty || !topRuns.isEmpty {
+                frame = subtitled(pixelBuffer, bottom: bottomRuns, top: topRuns, style: style) ?? pixelBuffer
+            }
         }
         guard let sample = makeSampleBuffer(frame, at: presentation) else {
             recordFailure(sink: sink)
@@ -278,7 +289,12 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         deliveredLock.unlock()
     }
 
-    private func subtitled(_ source: CVPixelBuffer, text: String, style: VideoSubtitleBurnInStyle) -> CVPixelBuffer? {
+    private func subtitled(
+        _ source: CVPixelBuffer,
+        bottom: [VTTRun],
+        top: [VTTRun],
+        style: VideoSubtitleBurnInStyle
+    ) -> CVPixelBuffer? {
         let width = CVPixelBufferGetWidth(source)
         let height = CVPixelBufferGetHeight(source)
         let renderHeight = renderSize?.height ?? 0.5 * screenWidthPoints * screenScale * 9 / 16
@@ -288,32 +304,65 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             videoHeight: CGFloat(height),
             renderHeight: renderHeight
         )
-        let key = "\(text)|\(fontPixels)"
-        let cue: CGImage
-        if let cached = cachedCue, cached.key == key {
-            cue = cached.image
-        } else {
-            guard let image = VideoSubtitleCueRasterizer.image(
-                text: text,
-                style: style,
-                pixelFontSize: fontPixels,
-                maxWidth: CGFloat(width) * 0.9
-            ) else { return nil }
-            cachedCue = (key, image)
-            cue = image
-        }
         if pool == nil || poolSize != (width, height) {
             pool = VideoFrameCompositor.makePool(width: width, height: height, maxBuffers: Self.maxSubtitledBuffers)
             poolSize = (width, height)
         }
         guard let pool else { return nil }
         let margin = VideoSubtitleBurnInLayout.bottomMargin(style: style, videoHeight: CGFloat(height), renderHeight: renderHeight)
-        let rect = VideoSubtitleBurnInLayout.rect(
-            imageSize: CGSize(width: cue.width, height: cue.height),
-            frameSize: CGSize(width: width, height: height),
-            bottomMargin: margin
-        )
-        return VideoFrameCompositor.composite(source: source, pool: pool, cue: cue, rect: rect)
+        let frameSize = CGSize(width: width, height: height)
+        var output = source
+        for (placement, runs) in [(VideoSubtitlePlacement.bottom, bottom), (.top, top)] where !runs.isEmpty {
+            guard let cue = cueImage(
+                runs,
+                placement: placement,
+                style: style,
+                fontPixels: fontPixels,
+                maxWidth: CGFloat(width) * 0.9
+            ) else { continue }
+            let imageSize = CGSize(width: cue.width, height: cue.height)
+            let rect = placement == .top
+                ? VideoSubtitleBurnInLayout.topRect(imageSize: imageSize, frameSize: frameSize, margin: margin)
+                : VideoSubtitleBurnInLayout.rect(imageSize: imageSize, frameSize: frameSize, bottomMargin: margin)
+            // Each pass reads the previous pass's output; the earlier pooled buffer returns to the pool once replaced.
+            guard let composited = VideoFrameCompositor.composite(source: output, pool: pool, cue: cue, rect: rect) else {
+                return nil
+            }
+            output = composited
+        }
+        return output
+    }
+
+    /// Runs of every active cue drawn on one screen edge, with a line break between cues.
+    private func edgeRuns(_ active: [VTTCue], edge: VideoSubtitlePlacement, style: VideoSubtitleStyle) -> [VTTRun] {
+        var runs: [VTTRun] = []
+        for cue in active where VideoSubtitleCueSlot(cue: cue, style: style).edge == edge {
+            if !runs.isEmpty {
+                runs.append(VTTRun(text: "\n", isItalic: false, isBold: false, isUnderlined: false, color: nil, backgroundColor: nil))
+            }
+            runs += cue.runs
+        }
+        return runs
+    }
+
+    private func cueImage(
+        _ runs: [VTTRun],
+        placement: VideoSubtitlePlacement,
+        style: VideoSubtitleBurnInStyle,
+        fontPixels: CGFloat,
+        maxWidth: CGFloat
+    ) -> CGImage? {
+        if let cached = cachedCues[placement], cached.runs == runs, cached.fontPixels == fontPixels {
+            return cached.image
+        }
+        guard let image = VideoSubtitleCueRasterizer.image(
+            runs: runs,
+            style: style,
+            pixelFontSize: fontPixels,
+            maxWidth: maxWidth
+        ) else { return nil }
+        cachedCues[placement] = CachedCue(runs: runs, fontPixels: fontPixels, image: image)
+        return image
     }
 
     private func makeSampleBuffer(_ pixelBuffer: CVPixelBuffer, at presentation: CMTime) -> CMSampleBuffer? {

@@ -215,22 +215,36 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["videoNextEpisode"].waitForExistence(timeout: 5))
         app.buttons["videoPlaybackSettings"].tap()
         app.buttons["Subtitle Appearance"].tap()
-        let defaults = app.switches["Use System Defaults"]
-        XCTAssertTrue(defaults.waitForExistence(timeout: 5))
-        let nativeSwitch = defaults.switches.firstMatch
-        let control = nativeSwitch.exists ? nativeSwitch : defaults
-        XCTAssertEqual(control.value as? String, "1")
+        let systemStyle = app.switches["Use System Style"]
+        XCTAssertTrue(
+            scrollUntilHittable(systemStyle, in: app, upward: true),
+            "The Use System Style switch should be reachable by scrolling the Subtitle Appearance editor"
+        )
+        let nativeSwitch = systemStyle.switches.firstMatch
+        let control = nativeSwitch.exists ? nativeSwitch : systemStyle
+        XCTAssertEqual(control.value as? String, "1", "Use System Style should start enabled by default")
         control.tap()
         let switchedOff = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", "0"),
             object: control
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [switchedOff], timeout: 5), .completed)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [switchedOff], timeout: 5),
+            .completed,
+            "Tapping Use System Style should switch it off"
+        )
         let fontSize = app.sliders["videoSubtitleFontSize"]
-        XCTAssertTrue(fontSize.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            scrollUntilHittable(fontSize, in: app, upward: false),
+            "The Size slider should be reachable again after scrolling back up in the editor"
+        )
         let previousSize = fontSize.value as? String
         fontSize.adjust(toNormalizedSliderPosition: 0.7)
-        XCTAssertNotEqual(fontSize.value as? String, previousSize)
+        XCTAssertNotEqual(
+            fontSize.value as? String,
+            previousSize,
+            "Adjusting the Size slider should change its value"
+        )
     }
 
     func testPausedTimelineScrubCommitsAcknowledgedPosition() {
@@ -422,5 +436,23 @@ final class VideoPlayerControlsUITests: XCTestCase {
             object: element
         )
         return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// Swipes the app until `element` exists and is hittable, at most `maxSwipes` times.
+    private func scrollUntilHittable(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        upward: Bool,
+        maxSwipes: Int = 6
+    ) -> Bool {
+        for _ in 0..<maxSwipes {
+            if element.exists && element.isHittable { return true }
+            if upward {
+                app.swipeUp()
+            } else {
+                app.swipeDown()
+            }
+        }
+        return element.exists && element.isHittable
     }
 }

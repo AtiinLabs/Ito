@@ -1,4 +1,3 @@
-import MediaAccessibility
 import SwiftUI
 import UIKit
 import XCTest
@@ -6,6 +5,13 @@ import XCTest
 
 @MainActor
 final class VideoSubtitleStyleTests: XCTestCase {
+    private func customStyle(_ configure: (inout VideoSubtitleAppearance) -> Void) -> VideoSubtitleStyle {
+        var appearance = VideoSubtitleAppearance()
+        appearance.usesSystemDefaults = false
+        configure(&appearance)
+        return VideoSubtitleStyle.current().applying(appearance)
+    }
+
     func testCustomAppearanceSurvivesPersistenceAndAppliesVisibleSettings() {
         var appearance = VideoSubtitleAppearance()
         appearance.usesSystemDefaults = false
@@ -14,155 +20,168 @@ final class VideoSubtitleStyleTests: XCTestCase {
         appearance.textOpacity = 0.6
         appearance.backgroundOpacity = 0.3
         appearance.textEdgeStyle = .uniform
-        appearance.bottomPlacement = 84
+        appearance.edgeDistance = 84
         let restored = VideoSubtitleAppearance(rawValue: appearance.rawValue)
         XCTAssertEqual(restored, appearance)
+
         let style = VideoSubtitleStyle.current().applying(restored)
-        XCTAssertEqual(style.font.pointSize, UIFontMetrics(forTextStyle: .title2).scaledValue(for: 36))
+        XCTAssertEqual(style.pointSize, UIFontMetrics(forTextStyle: .title2).scaledValue(for: 36))
         XCTAssertEqual(style.textEdgeStyle, .uniform)
-        XCTAssertEqual(style.bottomPlacement, 84)
-        XCTAssertEqual(style.foregroundColor, restored.textColor.color.opacity(0.6))
-        XCTAssertEqual(style.backgroundColor, restored.backgroundColor.color.opacity(0.3))
+        XCTAssertEqual(style.edgeDistance, 84)
+        XCTAssertEqual(style.typeface, .family(.serif, restored.fontWeight))
+        XCTAssertEqual(style.uiTextColor, restored.textColor.uiColor(opacity: 0.6))
+        XCTAssertEqual(style.uiWindowColor, restored.backgroundColor.uiColor(opacity: 0.3))
     }
 
-    func testCorruptAppearanceAndResetPreserveSystemCaptionPreferences() {
+    func testSystemDefaultAppearanceKeepsSystemCaptionPreferences() {
         let system = VideoSubtitleStyle.current()
-        XCTAssertEqual(system.applying(VideoSubtitleAppearance(rawValue: "invalid")), system)
         XCTAssertEqual(system.applying(.systemDefault), system)
     }
 
-    func testRestoredAppearanceBoundsKeepFontsAndColorsWithinEditorRanges() {
+    func testCorruptAppearanceFallsBackToSystemDefault() {
+        XCTAssertEqual(VideoSubtitleAppearance(rawValue: "invalid"), .systemDefault)
+    }
+
+    func testSavedAppearanceClampsNumbersToEditorRanges() {
         var stored = VideoSubtitleAppearance()
-        stored.usesSystemDefaults = false
         stored.fontSize = 1e200
-        stored.bottomPlacement = -100
+        stored.edgeDistance = -100
         stored.textColor = VideoSubtitleColor(red: 3, green: -2, blue: 0.5)
         stored.textOpacity = 100
         let restored = VideoSubtitleAppearance(rawValue: stored.rawValue)
         XCTAssertEqual(restored.fontSize, 48)
-        XCTAssertEqual(restored.bottomPlacement, 16)
+        XCTAssertEqual(restored.edgeDistance, 8)
         XCTAssertEqual(restored.textOpacity, 1)
         XCTAssertEqual(restored.textColor, VideoSubtitleColor(red: 1, green: 0, blue: 0.5))
     }
 
-    func testDefaultFallbackProducesReadableStyle() {
-        let style = VideoSubtitleStyle.resolve(
-            baseFontSize: 22,
-            fontDescriptor: nil,
-            relativeCharacterSize: 0,
-            foregroundCGColor: nil,
-            foregroundOpacity: -1,
-            backgroundCGColor: nil,
-            backgroundOpacity: -1,
-            windowCGColor: nil,
-            windowOpacity: 0,
-            windowCornerRadius: 0,
-            textEdgeStyle: .none
-        )
-
-        XCTAssertEqual(style.font.pointSize, 22)
-        XCTAssertEqual(style.windowCornerRadius, 8)
-        XCTAssertEqual(style.windowColor, .clear)
-        XCTAssertNil(style.edgeShadow)
+    func testSavedAppearanceWithLegacyBottomPlacementMigratesToEdgeDistance() {
+        let legacy = #"{"bottomPlacement":84,"fontSize":30,"usesSystemDefaults":false}"#
+        let restored = VideoSubtitleAppearance(rawValue: legacy)
+        XCTAssertEqual(restored.edgeDistance, 84)
+        XCTAssertEqual(restored.fontSize, 30)
+        XCTAssertFalse(restored.usesSystemDefaults)
+        XCTAssertEqual(restored.fontWeight, VideoSubtitleAppearance().fontWeight)
     }
 
-    func testRelativeCharacterSizeClampsAndScalesFontSize() {
-        let small = VideoSubtitleStyle.resolve(
-            baseFontSize: 20,
-            fontDescriptor: nil,
-            relativeCharacterSize: 0.1,
-            foregroundCGColor: nil,
-            foregroundOpacity: 1,
-            backgroundCGColor: nil,
-            backgroundOpacity: 0.75,
-            windowCGColor: nil,
-            windowOpacity: 0,
-            windowCornerRadius: 8,
-            textEdgeStyle: .none
-        )
-        let large = VideoSubtitleStyle.resolve(
-            baseFontSize: 20,
-            fontDescriptor: nil,
-            relativeCharacterSize: 4.0,
-            foregroundCGColor: nil,
-            foregroundOpacity: 1,
-            backgroundCGColor: nil,
-            backgroundOpacity: 0.75,
-            windowCGColor: nil,
-            windowOpacity: 0,
-            windowCornerRadius: 8,
-            textEdgeStyle: .none
-        )
-
-        XCTAssertEqual(small.font.pointSize, 10)
-        XCTAssertEqual(large.font.pointSize, 50)
+    func testSavedAppearanceIgnoresUnknownFutureKeys() {
+        let future = #"{"fontSize":30,"someFutureSetting":{"nested":true}}"#
+        let restored = VideoSubtitleAppearance(rawValue: future)
+        XCTAssertEqual(restored.fontSize, 30)
+        XCTAssertEqual(restored.edgeDistance, VideoSubtitleAppearance().edgeDistance)
     }
 
-    func testCustomFontDescriptorIsHonored() {
-        let descriptor = UIFontDescriptor(name: "Courier", size: 12)
-        let style = VideoSubtitleStyle.resolve(
-            baseFontSize: 20,
-            fontDescriptor: descriptor,
-            relativeCharacterSize: 1.5,
-            foregroundCGColor: UIColor.yellow.cgColor,
-            foregroundOpacity: 0.9,
-            backgroundCGColor: UIColor.blue.cgColor,
-            backgroundOpacity: 0.5,
-            windowCGColor: UIColor.green.cgColor,
-            windowOpacity: 0.4,
-            windowCornerRadius: 12,
-            textEdgeStyle: .dropShadow
-        )
+    func testPresetsKeepLayoutOfCurrentAppearance() {
+        var current = VideoSubtitleAppearance()
+        current.placement = .top
+        current.edgeDistance = 120
+        current.staysAboveControls = false
+        current.usesSubtitleStyling = false
 
-        XCTAssertEqual(style.font.pointSize, 30)
-        XCTAssertTrue(style.font.fontName.localizedCaseInsensitiveContains("Courier"))
-        XCTAssertEqual(style.windowCornerRadius, 12)
-        XCTAssertNotEqual(style.windowColor, .clear)
-        XCTAssertNotNil(style.edgeShadow)
-    }
-
-    func testEdgeShadowMatchesEdgeStyle() {
-        for edgeStyle in [
-            MACaptionAppearanceTextEdgeStyle.dropShadow,
-            .raised,
-            .depressed,
-            .uniform
-        ] {
-            let style = VideoSubtitleStyle.resolve(
-                baseFontSize: 22,
-                fontDescriptor: nil,
-                relativeCharacterSize: 1,
-                foregroundCGColor: nil,
-                foregroundOpacity: 1,
-                backgroundCGColor: nil,
-                backgroundOpacity: 0.75,
-                windowCGColor: nil,
-                windowOpacity: 0,
-                windowCornerRadius: 8,
-                textEdgeStyle: edgeStyle
-            )
-            XCTAssertNotNil(style.edgeShadow, "Expected edge shadow for \(edgeStyle)")
+        for preset in VideoSubtitlePreset.allCases {
+            let applied = preset.appearance(keepingLayoutOf: current)
+            XCTAssertEqual(applied.placement, .top, "\(preset)")
+            XCTAssertEqual(applied.edgeDistance, 120, "\(preset)")
+            XCTAssertFalse(applied.staysAboveControls, "\(preset)")
+            XCTAssertFalse(applied.usesSubtitleStyling, "\(preset)")
         }
-
-        let noneStyle = VideoSubtitleStyle.resolve(
-            baseFontSize: 22,
-            fontDescriptor: nil,
-            relativeCharacterSize: 1,
-            foregroundCGColor: nil,
-            foregroundOpacity: 1,
-            backgroundCGColor: nil,
-            backgroundOpacity: 0.75,
-            windowCGColor: nil,
-            windowOpacity: 0,
-            windowCornerRadius: 8,
-            textEdgeStyle: .undefined
-        )
-        XCTAssertNil(noneStyle.edgeShadow)
     }
 
-    func testCurrentReadsSystemCaptionSettingsWithoutCrashing() {
-        let style = VideoSubtitleStyle.current(baseFontSize: 22)
-        XCTAssertGreaterThan(style.font.pointSize, 0)
-        XCTAssertGreaterThan(style.windowCornerRadius, 0)
+    func testClassicYellowPresetUsesYellowOutlinedText() {
+        let applied = VideoSubtitlePreset.classicYellow.appearance(keepingLayoutOf: VideoSubtitleAppearance())
+        XCTAssertEqual(applied.textColor, VideoSubtitleColor(red: 1, green: 1, blue: 0))
+        XCTAssertEqual(applied.textEdgeStyle, .outline)
+    }
+
+    func testBundledFontFamiliesResolveRegularAndBoldFaces() {
+        for family in VideoSubtitleFontFamily.allCases {
+            guard let stem = family.bundledFontStem else { continue }
+            let postScriptStem = family == .merriweather ? "Merriweather36pt" : stem
+            XCTAssertEqual(family.uiFont(pointSize: 20, weight: .regular).fontName, "\(postScriptStem)-Regular")
+            XCTAssertEqual(family.uiFont(pointSize: 20, weight: .bold).fontName, "\(postScriptStem)-Bold")
+        }
+    }
+
+    func testItalicRunGetsItalicTraitAndBoldRunGetsBoldTrait() {
+        let style = customStyle { $0.fontFamily = .system }
+        let italic = style.font(pointSize: 20, italic: true, bold: false)
+        let bold = style.font(pointSize: 20, italic: false, bold: true)
+        XCTAssertTrue(italic.fontDescriptor.symbolicTraits.contains(.traitItalic))
+        XCTAssertTrue(bold.fontDescriptor.symbolicTraits.contains(.traitBold))
+    }
+
+    func testAttributedTextUsesItalicFontForItalicRun() {
+        let style = customStyle { $0.fontFamily = .system }
+        let runs = [VTTRun(text: "slant", isItalic: true, isBold: false, isUnderlined: false)]
+        let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+        let font = text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont
+        XCTAssertTrue(font?.fontDescriptor.symbolicTraits.contains(.traitItalic) ?? false)
+    }
+
+    func testFillTextHasNoStrokeAttributes() {
+        let style = customStyle { $0.textEdgeStyle = .outline }
+        let runs = [VTTRun(text: "outlined", isItalic: false, isBold: false, isUnderlined: false)]
+        let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+        XCTAssertNil(text.attribute(.strokeWidth, at: 0, effectiveRange: nil))
+        XCTAssertNil(text.attribute(.strokeColor, at: 0, effectiveRange: nil))
+    }
+
+    func testOutlinePassIsNilForNonOutlineStyles() {
+        let runs = [VTTRun(text: "plain", isItalic: false, isBold: false, isUnderlined: false)]
+        for edge in VideoSubtitleTextEdge.allCases where edge != .outline {
+            let style = customStyle { $0.textEdgeStyle = edge }
+            let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+            XCTAssertNil(VideoSubtitleAttributedText.outlinePass(of: text, style: style), "\(edge) should not produce an outline pass")
+        }
+    }
+
+    func testOutlinePassStrokesWithEdgeColorAndPositiveProportionalWidth() {
+        let style = customStyle { $0.textEdgeStyle = .outline }
+        let runs = [VTTRun(text: "outlined", isItalic: false, isBold: false, isUnderlined: false)]
+        let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+        let outline = VideoSubtitleAttributedText.outlinePass(of: text, style: style)
+        let width = outline?.attribute(.strokeWidth, at: 0, effectiveRange: nil) as? NSNumber
+        let expectedWidth = Double(2 * style.outlineWidth / max(style.pointSize, 1) * 100)
+        XCTAssertGreaterThan(width?.doubleValue ?? 0, 0)
+        XCTAssertEqual(width?.doubleValue ?? 0, expectedWidth, accuracy: 0.0001)
+        XCTAssertEqual(outline?.attribute(.strokeColor, at: 0, effectiveRange: nil) as? UIColor, style.uiEdgeColor)
+        XCTAssertEqual(outline?.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, style.uiEdgeColor)
+    }
+
+    func testOutlinePassLeavesFillTextColorInTheOriginalString() {
+        let style = customStyle { $0.textEdgeStyle = .outline }
+        let runs = [VTTRun(text: "outlined", isItalic: false, isBold: false, isUnderlined: false)]
+        let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+        let fill = text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+        _ = VideoSubtitleAttributedText.outlinePass(of: text, style: style)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, fill)
+        XCTAssertNotEqual(fill, style.uiEdgeColor)
+    }
+
+    func testReadableAuthorColorIsUsedWhenStylingIsOn() {
+        let style = customStyle { $0.usesSubtitleStyling = true }
+        let yellow = VTTColor(red: 1, green: 1, blue: 0, alpha: 1)
+        let runs = [VTTRun(text: "hi", isItalic: false, isBold: false, isUnderlined: false, color: yellow)]
+        let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+        let color = text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+        XCTAssertEqual(color, UIColor(red: 1, green: 1, blue: 0, alpha: 1))
+    }
+
+    func testUnreadableAuthorColorFallsBackToUserColor() {
+        let style = customStyle { $0.usesSubtitleStyling = true }
+        let black = VTTColor(red: 0, green: 0, blue: 0, alpha: 1)
+        let runs = [VTTRun(text: "hi", isItalic: false, isBold: false, isUnderlined: false, color: black)]
+        let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+        let color = text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+        XCTAssertEqual(color, style.uiTextColor)
+    }
+
+    func testAuthorColorIsIgnoredWhenStylingIsOff() {
+        let style = customStyle { $0.usesSubtitleStyling = false }
+        let yellow = VTTColor(red: 1, green: 1, blue: 0, alpha: 1)
+        let runs = [VTTRun(text: "hi", isItalic: false, isBold: false, isUnderlined: false, color: yellow)]
+        let text = VideoSubtitleAttributedText.make(runs: runs, style: style, pointSize: 20)
+        let color = text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+        XCTAssertEqual(color, style.uiTextColor)
     }
 }
