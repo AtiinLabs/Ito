@@ -20,6 +20,8 @@ struct MediaDetailView<M: MediaDisplayable>: View {
     @Environment(\.sourceCoverRequests) private var coverRequests
 
     @State private var showNavTitle = false
+    @State private var sampledArtwork: (url: URL, colors: ThemeColors?)?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The saved-copy presentation the download sheet actually displayed, so its dismissal reports that one.
     @State private var displayedAlternativeID: UUID?
     @State var replacementPreview: DownloadReplacementPreview?
@@ -181,7 +183,16 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             )
     }
 
+    @ViewBuilder
     private var navigationContent: some View {
+        if #available(iOS 16.0, *) {
+            navigationPresentation
+        } else {
+            navigationPresentation
+        }
+    }
+
+    private var navigationPresentation: some View {
         screenContent
             .animation(.easeIn(duration: 0.6), value: viewModel.theme)
             .onPreferenceChange(NavTitleVisibilityKey.self) { hidden in
@@ -191,7 +202,6 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(showNavTitle ? viewModel.media.title : "")
-            .toolbar { serverToolbar }
             .confirmationDialog(
                 String(localized: "On the Server", comment: "Title of the list of actions the server offers for chapters; they run on the server, not on this iPhone"),
                 isPresented: Binding(
@@ -215,19 +225,10 @@ struct MediaDetailView<M: MediaDisplayable>: View {
     }
 
     private var screenContent: some View {
-        ZStack {
-            mediaBackground
-            mediaScroll
-        }
-    }
-
-    @ViewBuilder
-    private var mediaBackground: some View {
-        if let theme = viewModel.theme {
-            Color(hex: theme.dominantHex).ignoresSafeArea()
-            Rectangle().fill(.regularMaterial).ignoresSafeArea()
-        } else {
-            Color(uiColor: .systemBackground).ignoresSafeArea()
+        mediaScroll.background {
+            SeriesArtworkAtmosphere(theme: artworkTheme)
+                .ignoresSafeArea(.container, edges: .vertical)
+                .allowsHitTesting(false)
         }
     }
 
@@ -279,6 +280,13 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         }
     }
 
+    private var artworkTheme: ThemeColors? {
+        if let sampledArtwork, sampledArtwork.url == viewModel.media.cover.flatMap({ URL(string: $0) }) {
+            return sampledArtwork.colors
+        }
+        return viewModel.theme
+    }
+
     private var heroHeader: some View {
         SharedHeroHeader(
             title: viewModel.media.title,
@@ -288,8 +296,18 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             statusLabel: viewModel.media.displayStatus,
             sourceLabel: viewModel.sourceName,
             sourcePluginID: viewModel.pluginID,
-            onImageLoaded: viewModel.heroImageLoaded
-        )
+            onImageLoaded: viewModel.heroImageLoaded,
+            onArtworkColors: { url, colors in
+                guard url == viewModel.media.cover.flatMap({ URL(string: $0) }) else { return }
+                sampledArtwork = (url, colors)
+            }
+        ) {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) { heroActions }
+            } else {
+                HStack(spacing: 8) { heroActions }
+            }
+        }
         .background(
             GeometryReader { geometry in
                 Color.clear.preference(
@@ -300,22 +318,46 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         )
     }
 
-    private var detailControls: some View {
-        let secondaryColor = viewModel.theme.map { Color(hex: $0.secondaryHex) }
-        let saveAction: () -> Void = {
-            Task { await viewModel.toggleSave() }
+    @ViewBuilder
+    private var heroActions: some View {
+        if showsResumeAction {
+            Button {
+                viewModel.resumeReading()
+            } label: {
+                Label(resumeTitle, systemImage: resumeIcon)
+                    .font(.subheadline.weight(.semibold))
+            }
+            .itoProminentButtonStyle()
         }
-        let trackAction: (() -> Void)? = viewModel.isTrackingAvailable
-            ? { viewModel.openTrackerSheet() }
-            : nil
-        return SharedDetailContent(
-            isSaved: viewModel.isSaved,
+
+        Button {
+            Task { await viewModel.toggleSave() }
+        } label: {
+            Label {
+                Text(viewModel.isSaved ? "Saved" : "Save")
+            } icon: {
+                Image(systemName: viewModel.isSaved ? "bookmark.fill" : "bookmark")
+            }
+            .font(.subheadline.weight(.medium))
+        }
+        .buttonStyle(.bordered)
+        .tint(.primary)
+    }
+
+    private var showsResumeAction: Bool {
+        guard viewModel.resumeChapter != nil else { return false }
+        switch viewModel.detailLoadState {
+        case .idle, .loading: return false
+        case .content, .failure, .savedOnly: return true
+        }
+    }
+
+    private var detailControls: some View {
+        SharedDetailContent(
             isTracked: viewModel.isTracked,
             tags: viewModel.media.tags,
             cleanDescription: viewModel.media.description?.strippingHTML(),
-            themeSecondary: secondaryColor,
-            onSaveToggle: saveAction,
-            onTrackToggle: trackAction
+            onTrackToggle: viewModel.isTrackingAvailable ? { viewModel.openTrackerSheet() } : nil
         )
     }
 
@@ -596,7 +638,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         }
     }
 
-    /// The unit Resume opens, with its number and title, so the reader sees what a tap continues before it happens.
+    /// Identifies the unit opened by the hero's primary action.
     private func upNextCard(_ chapter: M.Chapter) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Up next", comment: "Heading of the series page card for the unit that Resume opens.")
@@ -612,21 +654,10 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                         .lineLimit(2)
                 }
             }
-            Button {
-                viewModel.resumeReading()
-            } label: {
-                Label(resumeTitle, systemImage: resumeIcon)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-            }
-            .tint(viewModel.theme.map { Color(hex: $0.secondaryHex) } ?? .accentColor)
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(viewModel.theme == nil ? Color.itoOnAccent : .white)
-            .controlSize(.large)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.itoCardBackground))
         .padding(.horizontal, 16)
     }
 

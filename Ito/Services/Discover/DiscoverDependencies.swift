@@ -160,33 +160,3 @@ final class InMemoryDiscoverCache: DiscoverCaching {
         return entry.value
     }
 }
-
-extension DiscoverManager: DiscoverHomeFilterServing {
-    func loadHomeSection(
-        _ request: DiscoverHomeSectionRequest
-    ) async throws -> [DiscoverMedia] {
-        try await loadUncachedHomeSection(request)
-    }
-
-    func search(_ request: DiscoverSearchRequest) async throws -> DiscoverPageResult {
-        let result = try await search(
-            query: request.query,
-            type: request.mediaType,
-            filters: request.filters,
-            page: request.page,
-            perPage: request.perPage
-        )
-        return DiscoverPageResult(
-            media: result.media,
-            hasNextPage: result.hasNextPage
-        )
-    }
-
-    func loadGenres() async throws -> [String] {
-        try await loadUncachedGenres()
-    }
-
-    func loadTags() async throws -> [DiscoverTag] {
-        try await loadUncachedTags()
-    }
-}

@@ -152,20 +152,20 @@ public class DiscordRPCManager: NSObject, ObservableObject, URLSessionWebSocketD
     }
 
     public nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        Task { @MainActor in
-            self.webSocketTask = nil
-            if self.isIntentionalDisconnect {
-                self.state = .disconnected
+        Task { @MainActor [weak self] in
+            guard let manager = self else { return }
+            manager.webSocketTask = nil
+            if manager.isIntentionalDisconnect {
+                manager.state = .disconnected
             } else {
                 let msg = error?.localizedDescription ?? String(localized: "Connection unexpectedly closed")
-                self.state = .error(msg)
+                manager.state = .error(msg)
 
                 // Silent reconnect strategy with backoff
-                if self.isEnabled && !self.isIntentionalDisconnect {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
-                        if self?.isEnabled == true {
-                            self?.connect()
-                        }
+                if manager.isEnabled && !manager.isIntentionalDisconnect {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak manager] in
+                        guard let manager, manager.isEnabled else { return }
+                        manager.connect()
                     }
                 }
             }

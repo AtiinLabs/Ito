@@ -120,6 +120,85 @@ public final class ColorExtractor: Sendable {
             )
         }.value
     }
+
+    /// Finds color families with enough coverage to represent the visible artwork,
+    /// ignoring neutral pixels and isolated accents.
+    public func extractArtworkColors(from image: UIImage) async -> ThemeColors? {
+        guard let cgImage = image.cgImage else { return nil }
+
+        return await Task.detached(priority: .userInitiated) {
+            Self.artworkColors(in: cgImage)
+        }.value
+    }
+
+    nonisolated private static func artworkColors(in image: CGImage) -> ThemeColors? {
+        let side = 64
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+              ),
+              let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        context.interpolationQuality = .low
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+
+        let bucketCount = 24
+        var bins = [HueBin](repeating: HueBin(), count: bucketCount)
+        var opaqueCount = 0
+        for offset in stride(from: 0, to: context.bytesPerRow * side, by: 4) where pixels[offset + 3] >= 224 {
+            opaqueCount += 1
+            let r = Int(pixels[offset])
+            let g = Int(pixels[offset + 1])
+            let b = Int(pixels[offset + 2])
+            let maximum = max(r, g, b)
+            let chroma = maximum - min(r, g, b)
+            guard chroma >= 32 else { continue }
+
+            // HSV hue in units of 60 degrees; wrap the red bucket around zero.
+            let segment: Double
+            switch maximum {
+            case r: segment = Double(g - b) / Double(chroma)
+            case g: segment = 2 + Double(b - r) / Double(chroma)
+            default: segment = 4 + Double(r - g) / Double(chroma)
+            }
+            let index = (Int((segment * 4).rounded()) + bucketCount) % bucketCount
+            bins[index].count += 1
+            bins[index].weight += chroma
+            bins[index].r += r
+            bins[index].g += g
+            bins[index].b += b
+        }
+
+        let minimumCoverage = max(1, (opaqueCount + 49) / 50)
+        func strongestHue(excluding nearby: Int? = nil) -> Int? {
+            var best: Int?
+            for index in bins.indices where bins[index].count >= minimumCoverage {
+                if let nearby {
+                    let distance = abs(nearby - index)
+                    guard min(distance, bucketCount - distance) >= 3 else { continue }
+                }
+                if let best, bins[index].weight <= bins[best].weight { continue }
+                best = index
+            }
+            return best
+        }
+
+        guard let dominant = strongestHue() else { return nil }
+        let secondary = strongestHue(excluding: dominant) ?? dominant
+        return ThemeColors(dominantHex: bins[dominant].hex, secondaryHex: bins[secondary].hex)
+    }
+
+    nonisolated private struct HueBin {
+        var count = 0
+        var weight = 0
+        var r = 0
+        var g = 0
+        var b = 0
+
+        var hex: String {
+            String(format: "#%02X%02X%02X", r / count, g / count, b / count)
+        }
+    }
 }
 
 public extension Color {
