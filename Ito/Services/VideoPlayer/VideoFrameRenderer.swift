@@ -1,0 +1,280 @@
+import AVFoundation
+import CoreGraphics
+import CoreMedia
+import CoreVideo
+import QuartzCore
+
+/// Enqueue and flush actions for the display layer. Both are called on the render queue.
+nonisolated struct VideoFrameSink: @unchecked Sendable {
+    let enqueue: @Sendable (CMSampleBuffer) -> Void
+    let flush: @Sendable () -> Void
+}
+
+/// Carries a non-Sendable sample buffer across the main-queue hop for layers that require main-thread enqueue.
+nonisolated struct VideoSampleBufferBox: @unchecked Sendable {
+    let buffer: CMSampleBuffer
+}
+
+/// Pulls decoded frames from an `AVPlayerItemVideoOutput` on a dedicated queue, optionally burns cues into them,
+/// and enqueues them on a display sink. Only the frames shown while PiP is active are copied.
+nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDelegate, @unchecked Sendable {
+    private static let maxSubtitledBuffers = 6
+    private static let idleTicksBeforeSuspend = 15
+    private static let consecutiveFailuresBeforeFallback = 3
+
+    private let queue = DispatchQueue(label: "moe.itoapp.ito.video-render", qos: .userInteractive)
+    private let lookahead: Double = {
+        if #available(iOS 17.0, *) { return 0.034 }
+        return 0.1
+    }()
+
+    private var output: AVPlayerItemVideoOutput?
+    private var sink: VideoFrameSink?
+    private var timebase: CMTimebase?
+    private var timer: DispatchSourceTimer?
+    private var timerSuspended = true
+    private var idleTicks = 0
+    private var consecutiveFailures = 0
+    private var onDecodeFailure: (@Sendable () -> Void)?
+    private var formatDescription: CMVideoFormatDescription?
+    private var pool: VideoFramePool?
+    private var poolSize: (width: Int, height: Int) = (0, 0)
+    private var framesDelivered = 0
+
+    private var burnInEnabled = false
+    private var cues: [VTTCue] = []
+    private var style: VideoSubtitleBurnInStyle?
+    private var screenScale: CGFloat = 1
+    private var screenWidthPoints: CGFloat = 390
+    private var renderSize: CGSize?
+    private var cachedCue: (key: String, image: CGImage)?
+
+    // MARK: - Main-actor API
+
+    /// Attaches a new item output. Replaces any previous output without displaying stale frames.
+    func attach(
+        output: AVPlayerItemVideoOutput,
+        sink: VideoFrameSink,
+        onDecodeFailure: @escaping @Sendable () -> Void
+    ) {
+        queue.async { [self] in
+            self.output?.setDelegate(nil, queue: nil)
+            output.setDelegate(self, queue: queue)
+            self.output = output
+            self.sink = sink
+            self.onDecodeFailure = onDecodeFailure
+            self.consecutiveFailures = 0
+            self.idleTicks = 0
+            self.cachedCue = nil
+            self.formatDescription = nil
+            startTimerIfNeeded()
+        }
+    }
+
+    func detach() {
+        queue.async { [self] in
+            output?.setDelegate(nil, queue: nil)
+            output = nil
+            sink = nil
+            timebase = nil
+            onDecodeFailure = nil
+            cachedCue = nil
+            formatDescription = nil
+            pool = nil
+            resumeTimerIfNeededThenCancel()
+        }
+    }
+
+    /// Sets the timebase whose rate decides whether idle pumping may suspend.
+    func setTimebase(_ timebase: CMTimebase?) {
+        queue.async { [self] in self.timebase = timebase }
+    }
+
+    func flush() {
+        queue.async { [self] in sink?.flush() }
+    }
+
+    /// Resumes pumping after play, seek, or item change.
+    func wake() {
+        queue.async { [self] in
+            idleTicks = 0
+            startTimerIfNeeded()
+        }
+    }
+
+    func setBurnIn(cues: [VTTCue], style: VideoSubtitleBurnInStyle, screenScale: CGFloat, screenWidthPoints: CGFloat) {
+        queue.async { [self] in
+            self.cues = cues
+            self.style = style
+            self.screenScale = screenScale
+            self.screenWidthPoints = screenWidthPoints
+            self.cachedCue = nil
+        }
+    }
+
+    func setBurnInEnabled(_ enabled: Bool) {
+        queue.async { [self] in
+            burnInEnabled = enabled
+            if !enabled { cachedCue = nil }
+        }
+    }
+
+    func setPictureInPictureRenderSize(_ size: CGSize) {
+        queue.async { [self] in
+            renderSize = size.width > 0 && size.height > 0 ? size : nil
+            cachedCue = nil
+        }
+    }
+
+    /// Number of frames enqueued since attach. Read by the main-actor watchdog.
+    func framesDeliveredSnapshot() -> Int {
+        queue.sync { framesDelivered }
+    }
+
+    // MARK: - Pull delegate
+
+    func outputMediaDataWillChange(_ sender: AVPlayerItemOutput) {
+        queue.async { [self] in
+            idleTicks = 0
+            startTimerIfNeeded()
+        }
+    }
+
+    // MARK: - Pacing
+
+    private func startTimerIfNeeded() {
+        guard output != nil else { return }
+        if timer == nil {
+            let source = DispatchSource.makeTimerSource(queue: queue)
+            source.schedule(deadline: .now(), repeating: 1.0 / 60.0, leeway: .milliseconds(2))
+            source.setEventHandler { [weak self] in self?.tick() }
+            timer = source
+            timerSuspended = true
+        }
+        if timerSuspended {
+            timerSuspended = false
+            timer?.resume()
+        }
+    }
+
+    private func suspendTimer() {
+        guard let timer, !timerSuspended else { return }
+        timerSuspended = true
+        timer.suspend()
+        output?.requestNotificationOfMediaDataChange(withAdvanceInterval: 0.03)
+    }
+
+    private func resumeTimerIfNeededThenCancel() {
+        guard let timer else { return }
+        if timerSuspended { timer.resume() }
+        timer.cancel()
+        self.timer = nil
+        timerSuspended = true
+    }
+
+    private func tick() {
+        guard let output, let sink else { return }
+        let itemTime = output.itemTime(forHostTime: CACurrentMediaTime() + lookahead)
+        guard output.hasNewPixelBuffer(forItemTime: itemTime) else {
+            idleTicks += 1
+            let rate = timebase.map { CMTimebaseGetRate($0) } ?? 0
+            if idleTicks >= Self.idleTicksBeforeSuspend, rate == 0 {
+                suspendTimer()
+            }
+            return
+        }
+        idleTicks = 0
+        var displayTime = CMTime.invalid
+        guard let pixelBuffer = output.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: &displayTime) else {
+            recordFailure(sink: sink)
+            return
+        }
+        let presentation = displayTime.isValid ? displayTime : itemTime
+        deliver(pixelBuffer, at: presentation, sink: sink)
+    }
+
+    // MARK: - Delivery
+
+    private func deliver(_ pixelBuffer: CVPixelBuffer, at presentation: CMTime, sink: VideoFrameSink) {
+        var frame = pixelBuffer
+        if burnInEnabled, let style, let text = cues.activeText(at: presentation.seconds) {
+            frame = subtitled(pixelBuffer, text: text, style: style) ?? pixelBuffer
+        }
+        guard let sample = makeSampleBuffer(frame, at: presentation) else {
+            recordFailure(sink: sink)
+            return
+        }
+        consecutiveFailures = 0
+        framesDelivered += 1
+        sink.enqueue(sample)
+    }
+
+    private func subtitled(_ source: CVPixelBuffer, text: String, style: VideoSubtitleBurnInStyle) -> CVPixelBuffer? {
+        let width = CVPixelBufferGetWidth(source)
+        let height = CVPixelBufferGetHeight(source)
+        let renderHeight = renderSize?.height ?? 0.5 * screenWidthPoints * screenScale * 9 / 16
+        let fontPixels = VideoSubtitleBurnInLayout.pixelFontSize(
+            style: style,
+            screenScale: screenScale,
+            videoHeight: CGFloat(height),
+            renderHeight: renderHeight
+        )
+        let key = "\(text)|\(fontPixels)"
+        let cue: CGImage
+        if let cached = cachedCue, cached.key == key {
+            cue = cached.image
+        } else {
+            guard let image = VideoSubtitleCueRasterizer.image(
+                text: text,
+                style: style,
+                pixelFontSize: fontPixels,
+                maxWidth: CGFloat(width) * 0.9
+            ) else { return nil }
+            cachedCue = (key, image)
+            cue = image
+        }
+        if pool == nil || poolSize != (width, height) {
+            pool = VideoFrameCompositor.makePool(width: width, height: height, maxBuffers: Self.maxSubtitledBuffers)
+            poolSize = (width, height)
+        }
+        guard let pool else { return nil }
+        let margin = VideoSubtitleBurnInLayout.bottomMargin(style: style, videoHeight: CGFloat(height), renderHeight: renderHeight)
+        let rect = VideoSubtitleBurnInLayout.rect(
+            imageSize: CGSize(width: cue.width, height: cue.height),
+            frameSize: CGSize(width: width, height: height),
+            bottomMargin: margin
+        )
+        return VideoFrameCompositor.composite(source: source, pool: pool, cue: cue, rect: rect)
+    }
+
+    private func makeSampleBuffer(_ pixelBuffer: CVPixelBuffer, at presentation: CMTime) -> CMSampleBuffer? {
+        let needsDescription = formatDescription.map { !CMVideoFormatDescriptionMatchesImageBuffer($0, imageBuffer: pixelBuffer) } ?? true
+        if needsDescription {
+            var description: CMVideoFormatDescription?
+            guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: pixelBuffer, formatDescriptionOut: &description) == noErr else {
+                return nil
+            }
+            formatDescription = description
+        }
+        guard let formatDescription else { return nil }
+        var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: presentation, decodeTimeStamp: .invalid)
+        var sample: CMSampleBuffer?
+        guard CMSampleBufferCreateReadyWithImageBuffer(
+            allocator: nil,
+            imageBuffer: pixelBuffer,
+            formatDescription: formatDescription,
+            sampleTiming: &timing,
+            sampleBufferOut: &sample
+        ) == noErr else { return nil }
+        return sample
+    }
+
+    private func recordFailure(sink: VideoFrameSink) {
+        consecutiveFailures += 1
+        sink.flush()
+        if consecutiveFailures >= Self.consecutiveFailuresBeforeFallback {
+            consecutiveFailures = 0
+            onDecodeFailure?()
+        }
+    }
+}

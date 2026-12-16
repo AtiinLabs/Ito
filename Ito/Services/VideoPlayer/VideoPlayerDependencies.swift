@@ -1,73 +1,8 @@
 import AVFoundation
 import Combine
 import Foundation
+import UIKit
 import ito_runner
-
-@MainActor
-protocol VideoStreamLoading: AnyObject {
-    func videos(for anime: Anime, episode: Anime.Episode, operation: PluginNetworkOperation) async throws -> [Anime.Video]
-}
-
-@MainActor
-final class ItoRunnerVideoStreamLoader: VideoStreamLoading {
-    let runner: ItoRunner
-    private let pluginID: String
-    private let contexts: PluginNetworkContexts
-
-    init(runner: ItoRunner, pluginID: String, contexts: PluginNetworkContexts) {
-        self.runner = runner
-        self.pluginID = pluginID
-        self.contexts = contexts
-    }
-
-    func videos(for anime: Anime, episode: Anime.Episode, operation: PluginNetworkOperation) async throws -> [Anime.Video] {
-        let context = contexts.context(pluginID: pluginID, operation)
-        return try await pluginCall {
-            try await runner.getEpisodeVideos(anime: anime, episode: episode, context: context)
-        }
-    }
-}
-
-@MainActor
-protocol VideoSubtitleTextLoading: AnyObject {
-    func text(from urlString: String, authority: NetworkRequestAuthority?) async throws -> String
-}
-
-extension VideoSubtitleTextLoading {
-    func text(from urlString: String) async throws -> String {
-        try await text(from: urlString, authority: nil)
-    }
-}
-
-enum VideoSubtitleLoaderError: Error {
-    case invalidURL
-    case nonUTF8Data
-}
-
-@MainActor
-final class URLSessionVideoSubtitleLoader: VideoSubtitleTextLoading {
-    private let session: URLSession
-    /// Where the subtitle download gets its authority. A subtitle is part of what the viewer asked to watch, so it
-    /// is foreground reading; without a provider (tests) the request is not gated.
-    private let authorities: AppNetworkAuthorityProvider?
-
-    init(session: URLSession = URLSession(configuration: .default), authorities: AppNetworkAuthorityProvider? = nil) {
-        self.session = session
-        self.authorities = authorities
-    }
-
-    func text(from urlString: String, authority: NetworkRequestAuthority?) async throws -> String {
-        guard let url = URL(string: urlString) else {
-            throw VideoSubtitleLoaderError.invalidURL
-        }
-        let transport = PolicyHTTPTransport(session: session, authority: authority ?? authorities?.authority(purpose: .foregroundReading))
-        let (data, _) = try await transport.data(for: URLRequest(url: url))
-        guard let text = String(data: data, encoding: .utf8) else {
-            throw VideoSubtitleLoaderError.nonUTF8Data
-        }
-        return text
-    }
-}
 
 @MainActor
 protocol VideoPlaybackSurface: AnyObject {}
@@ -179,79 +114,18 @@ protocol VideoPlaybackCoordinating: AnyObject {
     func cancelThumbnail()
     func setThumbnailActive(_ active: Bool)
     func shutdown()
-}
 
-@MainActor
-final class AVPlayerVideoPlaybackSurface: VideoPlaybackSurface {
-    let player: AVPlayer
-
-    /// Per-player gain; this never changes the device's system volume.
-    var volume: Float {
-        get { player.volume }
-        set { player.volume = min(max(newValue, 0), 1) }
-    }
-
-    init(player: AVPlayer) {
-        self.player = player
-    }
-}
-
-@MainActor
-final class AVPlayerVideoPlaybackPreparation: VideoPlaybackPreparation {
-    let item: AVPlayerItem
-    let authority: NetworkRequestAuthority?
-
-    init(item: AVPlayerItem, authority: NetworkRequestAuthority?) {
-        self.item = item
-        self.authority = authority
-    }
-}
-
-extension VideoPlaybackCoordinating {
-    func prepare(video: Anime.Video, authority: NetworkRequestAuthority? = nil) async throws -> (any VideoPlaybackPreparation)? {
-        try await prepare(video: video, authority: authority, audioPreference: nil)
-    }
-}
-
-@MainActor
-protocol VideoAudioSessionManaging: AnyObject {
-    func activateForPlayback(completion: @escaping @MainActor @Sendable () -> Void)
-    func deactivateAfterPlayback()
-}
-
-@MainActor
-final class AVAudioSessionVideoPlaybackManager: VideoAudioSessionManaging {
-#if os(iOS)
-    private static let worker = DispatchQueue(label: "moe.itoapp.ito.video-audio-session")
-    private static var owners = Set<ObjectIdentifier>()
-#endif
-
-    func activateForPlayback(completion: @escaping @MainActor @Sendable () -> Void) {
-#if os(iOS)
-        Self.owners.insert(ObjectIdentifier(self))
-        // Category changes and activation can both block. Serialize the process-wide session
-        // off the main thread, including on systems without asynchronous activation APIs.
-        Self.worker.async {
-            let session = AVAudioSession.sharedInstance()
-            if session.category != .playback || session.mode != .moviePlayback || !session.categoryOptions.isEmpty {
-                try? session.setCategory(.playback, mode: .moviePlayback, options: [])
-            }
-            try? session.setActive(true)
-            Task { @MainActor in completion() }
-        }
-#else
-        completion()
-#endif
-    }
-
-    func deactivateAfterPlayback() {
-#if os(iOS)
-        guard Self.owners.remove(ObjectIdentifier(self)) != nil, Self.owners.isEmpty else { return }
-        Self.worker.async {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        }
-#endif
-    }
+    /// Current PiP availability and state, published through `pictureInPictureUpdateHandler`.
+    var pictureInPictureState: VideoPictureInPictureState { get }
+    var pictureInPictureUpdateHandler: (@MainActor (VideoPictureInPictureState) -> Void)? { get set }
+    /// Called when PiP asks to restore the user interface. The completion reports whether the restore succeeded.
+    var pictureInPictureRestoreHandler: (@MainActor (@escaping @MainActor (Bool) -> Void) -> Void)? { get set }
+    func startPictureInPicture()
+    func stopPictureInPicture()
+    /// Burns `cues` into PiP frames in `style`. Only affects frames rendered through the sample-buffer path.
+    func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle)
+    /// Tells PiP whether the presented layer is in a window, which gates automatic start from inline.
+    func setPresentationAttached(_ attached: Bool)
 }
 
 /// Plays through `AVPlayer`.
@@ -295,6 +169,13 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     private var isThumbnailActive = true
     private let makeThumbnailGenerator: @MainActor (AVAsset) -> any VideoFrameGenerating
     private var activeAuthority: NetworkRequestAuthority?
+    private var pipeline: VideoPresentationPipeline?
+    private(set) var pictureInPictureState = VideoPictureInPictureState()
+    var pictureInPictureUpdateHandler: (@MainActor (VideoPictureInPictureState) -> Void)?
+    var pictureInPictureRestoreHandler: (@MainActor (@escaping @MainActor (Bool) -> Void) -> Void)?
+    private var subtitleCues: [VTTCue] = []
+    private var subtitleStyle: VideoSubtitleStyle?
+    private var backgroundObserver: NSObjectProtocol?
 #if DEBUG
     var onPolicyEvaluation: (() -> Void)?
 #endif
@@ -381,7 +262,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         } else {
             let player = AVPlayer(playerItem: preparation.item)
             self.player = player
-            surface = AVPlayerVideoPlaybackSurface(player: player)
+            makePresentation(for: player)
             observeTimeControl(of: player)
         }
         hasActivatedItem = true
@@ -408,6 +289,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
             Task { @MainActor [weak self] in
                 guard let self, self.isCurrent(item, generation: generation) else { return }
                 self.refreshTransportStatus()
+                if item.status == .readyToPlay { self.pipeline?.attach(to: item) }
                 self.startInitialSeekIfReady(item, generation: generation, seekID: self.seekGeneration)
             }
         }
@@ -658,7 +540,15 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
 
     private func publish(_ state: VideoTransportState) {
         guard state != transportState else { return }
+        let previous = transportState
         transportState = state
+        if state.status != previous.status
+            || state.wantsPlayback != previous.wantsPlayback
+            || state.duration != previous.duration
+            || state.seekableRange != previous.seekableRange
+            || state.itemGeneration != previous.itemGeneration {
+            pipeline?.pictureInPicture.invalidatePlaybackState()
+        }
         transportUpdateHandler?(state)
     }
 
@@ -712,6 +602,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         cancelThumbnail()
         thumbnailGenerator = nil
         activeAuthority = nil
+        pipeline?.detach()
         readyObservation = nil
         initialSeekTarget = nil
         pendingSeekTarget = nil
@@ -754,6 +645,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     private func stopForRefusal(_ outcome: HostNetworkPolicyOutcome) {
         policyObservation = nil
         networkObservationID = nil
+        pipeline?.pictureInPicture.stop()
         invalidateItemObservations()
         player?.pause()
         player?.replaceCurrentItem(with: nil)
@@ -768,6 +660,7 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     func shutdown() {
         policyObservation = nil
         networkObservationID = nil
+        pipeline?.pictureInPicture.stop()
         invalidateItemObservations()
         player?.pause()
         player?.replaceCurrentItem(with: nil)
@@ -778,6 +671,10 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
         player = nil
         surface = nil
         timeControlObservation = nil
+        pipeline?.pictureInPicture.invalidate()
+        pipeline = nil
+        removeBackgroundObserver()
+        updatePictureInPictureState { $0 = VideoPictureInPictureState(isSupported: $0.isSupported) }
         releaseAudioSession()
     }
 
@@ -803,6 +700,12 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
                     position: position,
                     duration: self.currentDuration
                 )
+                self.pipeline?.attach(to: item)
+                self.pipeline?.checkFrameWatchdog(
+                    position: position,
+                    isPlaying: player.timeControlStatus == .playing,
+                    isExternalPlayback: player.isExternalPlaybackActive
+                )
                 if player.timeControlStatus == .playing {
                     timeUpdate(position, duration)
                 }
@@ -817,128 +720,143 @@ final class AVPlayerVideoPlaybackCoordinator: VideoPlaybackCoordinating {
     }
 }
 
-@MainActor
-protocol VideoPlayerProgressTracking: PluginCompletionScopeCapturing, AnyObject {
-    func markEpisodeWatched(
-        context: PluginCompletionContext,
-        episodeID: String,
-        episodeNumber: Float?
-    ) async throws
-    /// Seconds into `episodeID` where watching stopped, if it is the last episode watched.
-    func savedPlaybackTime(media: MediaIdentity, episodeID: String) -> Double?
-    func savePlaybackTime(_ seconds: Double, media: MediaIdentity, episodeID: String) async throws
-}
+extension AVPlayerVideoPlaybackCoordinator: VideoPictureInPictureEventSink {
+    func startPictureInPicture() {
+        pipeline?.pictureInPicture.start()
+    }
 
-extension ReadProgressManager: VideoPlayerProgressTracking {
-    func markEpisodeWatched(
-        context: PluginCompletionContext,
-        episodeID: String,
-        episodeNumber: Float?
-    ) async throws {
-        try await markAsWatched(
-            context: context,
-            episodeId: episodeID,
-            episodeNum: episodeNumber
+    func stopPictureInPicture() {
+        pipeline?.pictureInPicture.stop()
+    }
+
+    func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle) {
+        subtitleCues = cues
+        subtitleStyle = style
+        applySubtitleBurnIn()
+    }
+
+    func setPresentationAttached(_ attached: Bool) {
+        pipeline?.pictureInPicture.setAutomaticStartFromInline(attached)
+    }
+
+    func pictureInPictureTransportState() -> VideoTransportState {
+        transportState
+    }
+
+    func pictureInPictureSetPlaying(_ playing: Bool) {
+        if playing { play() } else { pause() }
+    }
+
+    func pictureInPictureSkip(by interval: Double, completion: @escaping () -> Void) {
+        _ = seek(by: interval)
+        completion()
+    }
+
+    func pictureInPictureRenderSizeChanged(_ size: CGSize) {
+        pipeline?.setPictureInPictureRenderSize(size)
+    }
+
+    func pictureInPictureWillStart() {
+        pipeline?.setBurnInEnabled(true)
+        updatePictureInPictureState { $0.isTransitioning = true }
+    }
+
+    func pictureInPictureDidStart() {
+        updatePictureInPictureState {
+            $0.isTransitioning = false
+            $0.isActive = true
+        }
+    }
+
+    func pictureInPictureFailedToStart() {
+        pipeline?.setBurnInEnabled(false)
+        updatePictureInPictureState {
+            $0.isTransitioning = false
+            $0.isActive = false
+        }
+    }
+
+    func pictureInPictureDidStop() {
+        pipeline?.setBurnInEnabled(false)
+        updatePictureInPictureState {
+            $0.isTransitioning = false
+            $0.isActive = false
+        }
+    }
+
+    func pictureInPictureRestore(completion: @escaping (Bool) -> Void) {
+        guard let handler = pictureInPictureRestoreHandler else {
+            completion(false)
+            return
+        }
+        handler { completion($0) }
+    }
+
+    func pictureInPictureAvailabilityChanged(isPossible: Bool, isActive: Bool) {
+        updatePictureInPictureState {
+            $0.isPossible = isPossible
+            $0.isActive = isActive
+        }
+    }
+
+    private func updatePictureInPictureState(_ update: (inout VideoPictureInPictureState) -> Void) {
+        var next = pictureInPictureState
+        update(&next)
+        guard next != pictureInPictureState else { return }
+        pictureInPictureState = next
+        pictureInPictureUpdateHandler?(next)
+    }
+
+    private func makePresentation(for player: AVPlayer) {
+        let pipeline = VideoPresentationPipeline(player: player)
+        pipeline.pictureInPicture.eventSink = self
+        pipeline.onFallback = { [weak self] in self?.handlePipelineFallback() }
+        self.pipeline = pipeline
+        surface = AVPlayerVideoPlaybackSurface(player: player, presentation: pipeline.presentation)
+        updatePictureInPictureState { $0.isSupported = VideoPictureInPictureController.isSupported }
+        applySubtitleBurnIn()
+        observeBackground()
+    }
+
+    private func handlePipelineFallback() {
+        guard let pipeline, let playbackSurface = surface as? AVPlayerVideoPlaybackSurface else { return }
+        playbackSurface.presentation = pipeline.presentation
+        updatePictureInPictureState { $0.subtitlesUnavailable = !subtitleCues.isEmpty }
+    }
+
+    private func applySubtitleBurnIn() {
+        guard let pipeline, let subtitleStyle else { return }
+        let screen = UIScreen.main
+        pipeline.setSubtitleBurnIn(
+            cues: subtitleCues,
+            style: subtitleStyle,
+            screenScale: screen.scale,
+            screenWidthPoints: screen.bounds.width
         )
+        updatePictureInPictureState { $0.subtitlesUnavailable = pipeline.mode == .playerLayer && !subtitleCues.isEmpty }
     }
 
-    func savedPlaybackTime(media: MediaIdentity, episodeID: String) -> Double? {
-        savedPosition(media: media, chapterKey: episodeID)
+    private func observeBackground() {
+        guard backgroundObserver == nil else { return }
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.handleDidEnterBackground() }
+        }
     }
 
-    func savePlaybackTime(_ seconds: Double, media: MediaIdentity, episodeID: String) async throws {
-        try await savePosition(media: media, chapterKey: episodeID, position: seconds)
-    }
-}
-
-@MainActor
-protocol VideoPlayerHistoryRecording: AnyObject {
-    func recordEpisode(of anime: Anime, episode: HistoryChapter, pluginID: String)
-}
-
-extension HistoryManager: VideoPlayerHistoryRecording {
-    func recordEpisode(of anime: Anime, episode: HistoryChapter, pluginID: String) {
-        recordAnime(anime, episode: episode, pluginId: pluginID)
-    }
-}
-
-@MainActor
-protocol VideoPlayerTrackerUpdating: AnyObject {
-    func videoPlayerAnilistID(for media: MediaIdentity) -> String?
-    func videoPlayerMyAnimeListID(for media: MediaIdentity) -> Int?
-    func updateVideoProgress(
-        media: MediaIdentity,
-        progress: Int,
-        shouldContinue: @escaping @MainActor () -> Bool
-    ) async
-}
-
-extension VideoPlayerTrackerUpdating {
-    func videoPlayerMyAnimeListID(for media: MediaIdentity) -> Int? { nil }
-}
-
-extension TrackerManager: VideoPlayerTrackerUpdating {
-    func videoPlayerAnilistID(for media: MediaIdentity) -> String? {
-        trackerId(for: media, providerId: "anilist")
+    private func removeBackgroundObserver() {
+        guard let backgroundObserver else { return }
+        NotificationCenter.default.removeObserver(backgroundObserver)
+        self.backgroundObserver = nil
     }
 
-    func videoPlayerMyAnimeListID(for media: MediaIdentity) -> Int? {
-        guard let value = trackerId(for: media, providerId: "myanimelist"),
-              let id = MALMediaID(rawValue: value), id.kind == .anime else { return nil }
-        return id.id
-    }
-
-    func updateVideoProgress(
-        media: MediaIdentity,
-        progress: Int,
-        shouldContinue: @escaping @MainActor () -> Bool
-    ) async {
-        await updateProgress(media: media, progress: progress, shouldContinue: shouldContinue)
-    }
-}
-
-nonisolated struct VideoPlayerPresence: Equatable, Sendable {
-    let details: String
-    let state: String
-    let activityType: Int
-    let detailsURL: String?
-    let largeImageText: String
-    let imageURL: String?
-    let resetTimer: Bool
-}
-
-@MainActor
-protocol VideoPlayerPresencePresenting: AnyObject {
-    func presentVideoPlayerPresence(_ presence: VideoPlayerPresence)
-    func clearVideoPlayerPresence()
-}
-
-extension DiscordRPCManager: VideoPlayerPresencePresenting {
-    func presentVideoPlayerPresence(_ presence: VideoPlayerPresence) {
-        setActivity(
-            details: presence.details,
-            state: presence.state,
-            activityType: presence.activityType,
-            detailsUrl: presence.detailsURL,
-            largeImageText: presence.largeImageText,
-            imageUrl: presence.imageURL,
-            resetTimer: presence.resetTimer
-        )
-    }
-
-    func clearVideoPlayerPresence() {
-        clearActivity()
-    }
-}
-
-@MainActor
-protocol VideoPlayerPluginMetadataProviding: AnyObject {
-    func videoPlayerPluginDisplayName(for pluginID: String) -> String?
-}
-
-extension PluginManager: VideoPlayerPluginMetadataProviding {
-    func videoPlayerPluginDisplayName(for pluginID: String) -> String? {
-        installedPlugins[pluginID]?.info.name
+    /// Backgrounding pauses playback unless PiP is carrying the video.
+    private func handleDidEnterBackground() {
+        guard !pictureInPictureState.isActive, !pictureInPictureState.isTransitioning else { return }
+        pause()
     }
 }
 
@@ -958,6 +876,8 @@ struct PreparedVideoPlayerDependencies {
     var saveSubtitleAppearance: @MainActor (String) async throws -> Void = { _ in
         throw CocoaError(.fileWriteUnknown)
     }
+    /// Hosts PiP playback outside the presenting view. Nil where PiP handoff is unavailable (tests, previews).
+    var pictureInPictureHost: (any VideoPlayerPictureInPictureHosting)?
 
     static func production(
         readProgressManager: ReadProgressManager,
@@ -966,7 +886,8 @@ struct PreparedVideoPlayerDependencies {
         settingsStore: AppSettingsStore,
         discordRPCManager: DiscordRPCManager,
         pluginManager: PluginManager,
-        presentationLogger: any PresentationEventLogging
+        presentationLogger: any PresentationEventLogging,
+        pictureInPictureHost: (any VideoPlayerPictureInPictureHosting)? = nil
     ) -> Self {
         let contexts = pluginManager.pluginSettingsStore.networkContexts
         let authorities = AppNetworkAuthorityProvider()
@@ -984,7 +905,8 @@ struct PreparedVideoPlayerDependencies {
                 NetworkRequestAuthority(contexts: contexts, context: contexts.context(pluginID: pluginID, operation))
             },
             subtitleAppearanceUpdates: settingsStore.$videoSubtitleAppearance.eraseToAnyPublisher(),
-            saveSubtitleAppearance: { try await settingsStore.set($0, for: AppPreferenceCatalog.videoSubtitleAppearance) }
+            saveSubtitleAppearance: { try await settingsStore.set($0, for: AppPreferenceCatalog.videoSubtitleAppearance) },
+            pictureInPictureHost: pictureInPictureHost
         )
     }
 
@@ -1116,4 +1038,11 @@ private final class UnavailableVideoPlaybackCoordinator: VideoPlaybackCoordinati
     func cancelThumbnail() {}
     func setThumbnailActive(_ active: Bool) {}
     func shutdown() {}
+    var pictureInPictureState = VideoPictureInPictureState()
+    var pictureInPictureUpdateHandler: (@MainActor (VideoPictureInPictureState) -> Void)?
+    var pictureInPictureRestoreHandler: (@MainActor (@escaping @MainActor (Bool) -> Void) -> Void)?
+    func startPictureInPicture() {}
+    func stopPictureInPicture() {}
+    func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle) {}
+    func setPresentationAttached(_ attached: Bool) {}
 }

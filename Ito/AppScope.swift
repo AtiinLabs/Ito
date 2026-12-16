@@ -221,7 +221,8 @@ struct PreparedApplicationDependencies {
                 settingsStore: settingsStore,
                 discordRPCManager: discordRPCManager,
                 pluginManager: pluginManager,
-                presentationLogger: presentationLogger
+                presentationLogger: presentationLogger,
+                pictureInPictureHost: VideoPictureInPictureHandoff()
             ),
             backupSettings: .production(backupManager: backupManager),
             migrationReport: .production(

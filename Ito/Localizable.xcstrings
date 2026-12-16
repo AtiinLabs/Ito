@@ -4476,11 +4476,17 @@
     "Personal Access Token" : {
 
     },
+    "Picture in Picture" : {
+      "comment" : "Toolbar button that moves the playing video into a Picture in Picture window"
+    },
     "Planning" : {
 
     },
     "Playback stopped because the source or network settings changed. Try again." : {
       "comment" : "Video player error when settings changed while an episode was loading or playing."
+    },
+    "Playing in Picture in Picture" : {
+      "comment" : "Placeholder shown in the player while its video plays in a Picture in Picture window"
     },
     "Please drop a valid .ito plugin file." : {
 
@@ -5791,6 +5797,9 @@
     },
     "Still queuing downloads" : {
       "comment" : "Series details: a download was tapped while an earlier download request was still being queued, so nothing was queued for the new one."
+    },
+    "Stop Picture in Picture" : {
+      "comment" : "Button that closes the Picture in Picture window while the player stays open"
     },
     "Stop Tracking" : {
 

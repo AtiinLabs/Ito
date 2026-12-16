@@ -6,6 +6,13 @@ nonisolated struct VTTCue: Equatable, Sendable {
     let text: String
 }
 
+extension Array where Element == VTTCue {
+    /// Text of the first cue active at `time`, or nil when no cue covers it.
+    nonisolated func activeText(at time: Double) -> String? {
+        first { $0.start <= time && time <= $0.end }?.text
+    }
+}
+
 nonisolated enum VTTParser {
     static func parse(_ vtt: String) -> [VTTCue] {
         var results: [VTTCue] = []

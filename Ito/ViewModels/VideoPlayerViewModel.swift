@@ -33,6 +33,7 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published private(set) var subtitleAppearanceRaw = ""
     @Published var subtitleAppearanceSaveFailed = false
     @Published var englishAudioUnavailable = false
+    @Published var pictureInPictureState = VideoPictureInPictureState()
 
     var resumeOfferVisit: UUID? { deferredActivation?.session }
     let episodeCatalog: VideoEpisodeCatalog
@@ -44,7 +45,7 @@ final class VideoPlayerViewModel: ObservableObject {
     let anime: Anime
     let playbackCoordinator: any VideoPlaybackCoordinating
 
-    private let dependencies: PreparedVideoPlayerDependencies
+    let dependencies: PreparedVideoPlayerDependencies
     private let mediaIdentity: MediaIdentity
     /// Captured once per player session; every episode in the session shares it.
     private let completionContext: PluginCompletionContext
@@ -52,7 +53,7 @@ final class VideoPlayerViewModel: ObservableObject {
     private let resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)?
     private var aniSkipMALID: Int?
 
-    private var isActive = true
+    var isActive = true
     private var streamAuthority: NetworkRequestAuthority?
     private var hasPresentedPresence = false
     private var openingID = UUID()
@@ -85,7 +86,11 @@ final class VideoPlayerViewModel: ObservableObject {
     private var localPositionTask: Task<Void, Never>?
     private var localPositionTasksByEpisode: [String: (id: UUID, task: Task<Void, Never>)] = [:]
     private var subtitlePreferencesSubscription: AnyCancellable?
-    private var subtitlePreferencesSaveTask: Task<Void, Never>?
+    var subtitlePreferencesSaveTask: Task<Void, Never>?
+    var presentationAttached = false
+    var pictureInPictureEngaged = false
+    var pictureInPictureRestored = false
+    var subtitleBurnInStyle: VideoSubtitleStyle?
 
     /// Saved times shorter than this start from the beginning without asking.
     static let minimumResumeTime: Double = 5
@@ -154,6 +159,8 @@ final class VideoPlayerViewModel: ObservableObject {
             resetVisitProgress()
             bindPlaybackHandlers()
         }
+        presentationAttached = true
+        dependencies.pictureInPictureHost?.supersede(by: self)
         hasPresentedPresence = true
         presentPresence(resetTimer: true)
         if shouldRestartLoad {
@@ -181,6 +188,7 @@ final class VideoPlayerViewModel: ObservableObject {
         selectedSubtitle = nil
         parsedSubtitles = []
         currentSubtitleText = nil
+        publishSubtitleBurnIn()
         playbackSurface = nil
         transport = .idle
         resetVisitProgress()
@@ -193,7 +201,13 @@ final class VideoPlayerViewModel: ObservableObject {
     }
 
     func close() {
-        disappear()
+        presentationDidEnd()
+    }
+
+    /// A detached model has no view to return to, so a playback failure ends it.
+    private func endIfDetached() {
+        guard !presentationAttached else { return }
+        dependencies.pictureInPictureHost?.end()
     }
 
     func disappear() {
@@ -242,6 +256,16 @@ final class VideoPlayerViewModel: ObservableObject {
             guard let self, self.sessionID == visit else { return }
             self.transportDidChange(state)
         }
+        playbackCoordinator.pictureInPictureUpdateHandler = { [weak self] state in
+            self?.pictureInPictureDidUpdate(state)
+        }
+        playbackCoordinator.pictureInPictureRestoreHandler = { [weak self] completion in
+            guard let self else {
+                completion(false)
+                return
+            }
+            self.restoreFromPictureInPicture(completion: completion)
+        }
     }
 
     /// Answers `resumeOffer`: continue from the saved time, or start from the beginning.
@@ -266,60 +290,6 @@ final class VideoPlayerViewModel: ObservableObject {
         )
     }
 
-    // MARK: - Transport
-
-    func togglePlayback() {
-        guard isActive, playbackSurface != nil else { return }
-        if transport.wantsPlayback {
-            playbackCoordinator.pause()
-        } else {
-            playbackCoordinator.play()
-        }
-    }
-
-    func seek(to position: Double) {
-        guard isActive, playbackSurface != nil else { return }
-        playbackCoordinator.seek(to: position)
-    }
-
-    func seek(by offset: Double) -> Double? {
-        guard isActive, playbackSurface != nil else { return nil }
-        return playbackCoordinator.seek(by: offset)
-    }
-
-    @discardableResult
-    func setPlaybackBoost(_ active: Bool) -> Bool {
-        guard isActive, playbackSurface != nil else { return false }
-        return playbackCoordinator.setPlaybackBoost(active)
-    }
-
-    func saveSubtitleAppearance(_ rawValue: String) {
-        let preceding = subtitlePreferencesSaveTask
-        let save = dependencies.saveSubtitleAppearance
-        let operationID = UUID()
-        let task = Task { @MainActor [weak self] in
-            defer { self?.finishTestingOperation(operationID) }
-            await preceding?.value
-            do {
-                try await save(rawValue)
-            } catch {
-                if let self, self.isActive { self.subtitleAppearanceSaveFailed = true }
-            }
-        }
-        subtitlePreferencesSaveTask = task
-        retainTestingOperation(task, operationID: operationID)
-    }
-
-    var activeSkipSegment: AniSkipSegment? {
-        guard let range = transport.seekableRange else { return nil }
-        return skipSegments.first { transport.position >= $0.start && transport.position < $0.end && range.contains($0.end) }
-    }
-
-    func skip(_ segment: AniSkipSegment) {
-        guard activeSkipSegment == segment else { return }
-        seek(to: segment.end)
-    }
-
     private func transportDidChange(_ state: VideoTransportState) {
         guard isActive else { return }
         let previous = transport
@@ -335,6 +305,7 @@ final class VideoPlayerViewModel: ObservableObject {
         }
         if state.status == .failed {
             clearSkipLookup()
+            endIfDetached()
             return
         }
         guard let aniSkip, aniSkipMALID != nil || resolveAniSkipMALID != nil,
@@ -407,6 +378,7 @@ final class VideoPlayerViewModel: ObservableObject {
             cancelSubtitleLoad(outcome: .cancelled)
             parsedSubtitles = []
             currentSubtitleText = nil
+            publishSubtitleBurnIn()
             return
         }
         beginSubtitleLoad(subtitle)
@@ -657,6 +629,7 @@ final class VideoPlayerViewModel: ObservableObject {
         clearSkipLookup()
         playbackSurface = nil
         loadPhase = .failure(Self.message(for: outcome))
+        endIfDetached()
     }
 
     static func message(for error: any Error) -> String {
@@ -831,6 +804,7 @@ final class VideoPlayerViewModel: ObservableObject {
         subtitleOperationID = nil
         activeSubtitleToken = nil
         parsedSubtitles = cues
+        publishSubtitleBurnIn()
         updateSubtitle(at: transport.position)
         logFinishedOnce(kind: .subtitleLoad, operationID: operationID, outcome: .succeeded)
     }
@@ -1092,23 +1066,23 @@ final class VideoPlayerViewModel: ObservableObject {
         }
     }
 
-    private func retainTestingOperation(
+    func retainTestingOperation(
         _ task: Task<Void, Never>,
         operationID: UUID
     ) {
         testingOperationTasks[operationID] = task
     }
 
-    private func finishTestingOperation(_ operationID: UUID) {
+    func finishTestingOperation(_ operationID: UUID) {
         testingOperationTasks[operationID] = nil
     }
 #else
-    private func retainTestingOperation(
+    func retainTestingOperation(
         _: Task<Void, Never>,
         operationID _: UUID
     ) {}
 
-    private func finishTestingOperation(_: UUID) {}
+    func finishTestingOperation(_: UUID) {}
 #endif
 }
 
