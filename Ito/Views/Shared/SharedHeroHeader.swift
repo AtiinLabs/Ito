@@ -143,26 +143,35 @@ struct SharedHeroHeader<Actions: View>: View {
         .padding(.bottom, 16)
         .background(alignment: .top) {
             if showsArtwork {
-                heroArtwork
-                    .frame(height: artworkHeight)
-                    .mask {
-                        LinearGradient(
-                            stops: [
-                                .init(color: .black, location: 0.42),
-                                .init(color: .black.opacity(0.16), location: 0.71),
-                                .init(color: .clear, location: 0.87)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
+                heroBackdrop
             }
         }
-        .clipped()
         .onChange(of: backdropURL) { _ in failedArtworkURLs.removeAll() }
         .onChange(of: coverURL) { _ in failedArtworkURLs.removeAll() }
+    }
+
+    /// Extends the artwork to the top edge of the pane at rest. The layer grows by however far the header sits below
+    /// the screen top and is lifted back by the same amount, so pulling down stretches it instead of revealing a gap.
+    private var heroBackdrop: some View {
+        GeometryReader { geometry in
+            let lift = max(geometry.frame(in: .global).minY, 0)
+            heroArtwork
+                .frame(height: artworkHeight + lift)
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black, location: 0.42),
+                            .init(color: .black.opacity(0.16), location: 0.71),
+                            .init(color: .clear, location: 0.87)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .offset(y: -lift)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
     }
 
     @ViewBuilder
