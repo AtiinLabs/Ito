@@ -1,0 +1,175 @@
+import Foundation
+
+/// Result of one provider's part of a search. One failing provider never fails the whole search.
+nonisolated enum SubtitleProviderOutcome: Sendable {
+    case candidates(SubtitleProviderID, [SubtitleCandidate])
+    case failed(SubtitleProviderID, SubtitleProviderError)
+    case skipped(SubtitleProviderID, SubtitleSkipReason)
+
+    var provider: SubtitleProviderID {
+        switch self {
+        case let .candidates(provider, _), let .failed(provider, _), let .skipped(provider, _): provider
+        }
+    }
+}
+
+nonisolated enum SubtitleSkipReason: Equatable, Sendable {
+    /// The person has not saved a key for this provider, so it was not searched.
+    case needsKey
+    case notConfigured
+    case timedOut
+}
+
+/// Supplies the provider credential for one search or download. Results are only ever passed to the
+/// provider; they are never logged or exposed.
+nonisolated protocol SubtitleCredentialSource: Sendable {
+    func credential(for provider: SubtitleProviderID) async -> SubtitleCredential?
+}
+
+/// Finds and downloads subtitles from every configured provider.
+nonisolated protocol SubtitleFinding: Sendable {
+    func search(_ request: SubtitleSearchRequest) async -> [SubtitleProviderOutcome]
+    func download(_ candidate: SubtitleCandidate) async throws -> SubtitlePayload
+}
+
+nonisolated struct SubtitleFinder: SubtitleFinding {
+    /// Per-provider search budget (spec §4.2), in nanoseconds for `Task.sleep(nanoseconds:)`.
+    static let providerTimeoutNanoseconds: UInt64 = 15_000_000_000
+
+    private let providers: [SubtitleProviderID: any SubtitleProvider]
+    private let credentials: any SubtitleCredentialSource
+    private let timeoutNanoseconds: UInt64
+    private let searchCache: SubtitleSearchResultCache
+
+    init(
+        providers: [any SubtitleProvider],
+        credentials: any SubtitleCredentialSource,
+        timeoutNanoseconds: UInt64 = SubtitleFinder.providerTimeoutNanoseconds,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        var byID: [SubtitleProviderID: any SubtitleProvider] = [:]
+        for provider in providers {
+            byID[provider.id] = provider
+        }
+        self.providers = byID
+        self.credentials = credentials
+        self.timeoutNanoseconds = timeoutNanoseconds
+        self.searchCache = SubtitleSearchResultCache(ttl: SubtitleSearchResultCache.defaultTTL, now: now)
+    }
+
+    func search(_ request: SubtitleSearchRequest) async -> [SubtitleProviderOutcome] {
+        await withTaskGroup(of: SubtitleProviderOutcome.self) { group in
+            for providerID in request.providers {
+                group.addTask {
+                    await self.searchOne(providerID, request: request)
+                }
+            }
+            var outcomes: [SubtitleProviderOutcome] = []
+            for await outcome in group {
+                outcomes.append(outcome)
+            }
+            return request.providers.compactMap { id in outcomes.first { $0.provider == id } }
+        }
+    }
+
+    func download(_ candidate: SubtitleCandidate) async throws -> SubtitlePayload {
+        guard let provider = providers[candidate.provider] else {
+            throw SubtitleProviderError.invalidRequest
+        }
+        guard let credential = await credentials.credential(for: candidate.provider) else {
+            throw SubtitleProviderError.unauthorized
+        }
+        return try await provider.fetch(candidate, credential: credential)
+    }
+
+    private func searchOne(_ providerID: SubtitleProviderID, request: SubtitleSearchRequest) async -> SubtitleProviderOutcome {
+        guard let provider = providers[providerID] else {
+            return .skipped(providerID, .notConfigured)
+        }
+        guard let credential = await credentials.credential(for: providerID) else {
+            return .skipped(providerID, .needsKey)
+        }
+        let cacheKey = SubtitleSearchCacheKey(
+            provider: providerID,
+            series: request.series,
+            season: request.episode.season,
+            episode: request.episode.number,
+            languages: request.languages
+        )
+        if let cached = await searchCache.candidates(for: cacheKey) {
+            return .candidates(providerID, cached)
+        }
+        let query = SubtitleProviderQuery(
+            series: request.series,
+            episode: request.episode,
+            languages: request.languages,
+            seriesKey: nil
+        )
+        let timeoutNanoseconds = timeoutNanoseconds
+        return await withTaskGroup(of: SubtitleProviderOutcome.self) { group in
+            group.addTask {
+                do {
+                    let candidates = try await provider.search(query, credential: credential)
+                    return .candidates(providerID, candidates)
+                } catch let error as SubtitleProviderError {
+                    return .failed(providerID, error)
+                } catch {
+                    return .failed(providerID, .network(.unknown))
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: timeoutNanoseconds)
+                return .skipped(providerID, .timedOut)
+            }
+            let first = await group.next() ?? .skipped(providerID, .timedOut)
+            group.cancelAll()
+            if case let .candidates(_, candidates) = first {
+                await searchCache.store(candidates, for: cacheKey)
+            }
+            return first
+        }
+    }
+}
+
+/// Identity of one cached provider search (spec §3.8). Scoped to a finder instance, which lives for one player session.
+nonisolated struct SubtitleSearchCacheKey: Hashable, Sendable {
+    let provider: SubtitleProviderID
+    let series: SeriesIdentity
+    let season: Int?
+    let episode: Int
+    let languages: [SubtitleLanguage]
+}
+
+/// In-memory search results with a fixed time-to-live. Expired entries are dropped on read and on write.
+actor SubtitleSearchResultCache {
+    static let defaultTTL: TimeInterval = 30 * 60
+
+    private struct Entry {
+        let candidates: [SubtitleCandidate]
+        let storedAt: Date
+    }
+
+    private let ttl: TimeInterval
+    private let now: @Sendable () -> Date
+    private var entries: [SubtitleSearchCacheKey: Entry] = [:]
+
+    init(ttl: TimeInterval, now: @escaping @Sendable () -> Date) {
+        self.ttl = ttl
+        self.now = now
+    }
+
+    func candidates(for key: SubtitleSearchCacheKey) -> [SubtitleCandidate]? {
+        guard let entry = entries[key] else { return nil }
+        guard now().timeIntervalSince(entry.storedAt) < ttl else {
+            entries[key] = nil
+            return nil
+        }
+        return entry.candidates
+    }
+
+    func store(_ candidates: [SubtitleCandidate], for key: SubtitleSearchCacheKey) {
+        let current = now()
+        entries = entries.filter { current.timeIntervalSince($0.value.storedAt) < ttl }
+        entries[key] = Entry(candidates: candidates, storedAt: current)
+    }
+}

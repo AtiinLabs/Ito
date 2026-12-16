@@ -36,6 +36,8 @@ struct UITestLaunchConfiguration {
         "moe.itoapp.ito.ui-tests.plugin-tokens"
     nonisolated static let fixturePluginTrustKeychainService =
         "moe.itoapp.ito.ui-tests.plugin-tls-trust"
+    nonisolated static let fixtureSubtitleCredentialKeychainService =
+        "moe.itoapp.ito.ui-tests.subtitles.credential"
 
     let resetsStorage: Bool
     let repositoryDeepLinkEnabled: Bool

@@ -152,6 +152,7 @@ nonisolated public struct ImportedBackup: Sendable {
     public let downloadPresets: [DownloadPresetDefinitionRecord]
     public let automaticDownloadRules: [PortableSubscriptionRule]
     public let chapterBookmarks: [BackupChapterBookmark]
+    public let subtitleSeriesChoices: [BackupSubtitleSeriesChoice]
     public let pluginSyncConfigurations: [BackupPluginSyncConfiguration]
     public let pluginCategoryMappings: [BackupPluginCategoryMapping]
     public let migrationReport: MigrationReport?
@@ -189,6 +190,7 @@ nonisolated public struct ImportedBackup: Sendable {
         downloadPresets: [DownloadPresetDefinitionRecord] = [],
         automaticDownloadRules: [PortableSubscriptionRule] = [],
         chapterBookmarks: [BackupChapterBookmark] = [],
+        subtitleSeriesChoices: [BackupSubtitleSeriesChoice] = [],
         pluginSyncConfigurations: [BackupPluginSyncConfiguration] = [],
         pluginCategoryMappings: [BackupPluginCategoryMapping] = [],
         migrationReport: MigrationReport? = nil
@@ -223,6 +225,7 @@ nonisolated public struct ImportedBackup: Sendable {
         self.downloadPresets = downloadPresets
         self.automaticDownloadRules = automaticDownloadRules
         self.chapterBookmarks = chapterBookmarks
+        self.subtitleSeriesChoices = subtitleSeriesChoices
         self.pluginSyncConfigurations = pluginSyncConfigurations
         self.pluginCategoryMappings = pluginCategoryMappings
         self.migrationReport = migrationReport
@@ -346,6 +349,8 @@ nonisolated public struct ImportedBackup: Sendable {
             !automaticDownloadRules.isEmpty
         case .chapterBookmarks:
             !chapterBookmarks.isEmpty
+        case .subtitleSeriesChoices:
+            !subtitleSeriesChoices.isEmpty
         case .pluginSyncConfiguration:
             !pluginSyncConfigurations.isEmpty || !pluginCategoryMappings.isEmpty
         case .legacyStateArchive:

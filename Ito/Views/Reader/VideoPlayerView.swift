@@ -4,11 +4,13 @@ import SwiftUI
 import ito_runner
 
 struct VideoPlayerView: View {
-    @StateObject private var viewModel: VideoPlayerViewModel
+    @StateObject var viewModel: VideoPlayerViewModel
 
     @State private var showQualitySelector = false
     @State private var showAudioSelector = false
-    @State private var showSubtitleSelector = false
+    @State var showSubtitleSelector = false
+    @State var pendingSubtitleSheet: VideoSubtitleSheet?
+    @State var subtitleSheet: VideoSubtitleSheet?
     @State private var subtitleStyle = VideoSubtitleStyle.current()
     @State private var subtitleAppearanceValue = VideoSubtitleAppearance.systemDefault
     @State private var resolvedSubtitleStyle: VideoSubtitleStyle?
@@ -113,6 +115,7 @@ struct VideoPlayerView: View {
         .statusBar(hidden: true)
         .sheet(isPresented: $showPlaybackSettings) { playbackSettings }
         .sheet(isPresented: $showSubtitleAppearance) { subtitleAppearanceSheet }
+        .sheet(item: $subtitleSheet) { subtitleSheetContent($0) }
         .onChange(of: showSubtitleAppearance) { presented in
             if !presented { persistSubtitleAppearance() }
         }
@@ -159,12 +162,16 @@ struct VideoPlayerView: View {
                     }
                 }
             }
+            subtitleFindingButtons
             Button("Subtitle Appearance") {
                 subtitleAppearanceRequested = true
             }
             Button("Cancel", role: .cancel) {}
         }
-        .onChange(of: showSubtitleSelector) { _ in presentPendingSubtitleAppearance() }
+        .onChange(of: showSubtitleSelector) { _ in
+            presentPendingSubtitleAppearance()
+            presentPendingSubtitleSheet()
+        }
         .onChange(of: subtitleAppearanceRequested) { _ in presentPendingSubtitleAppearance() }
         .alert(
             "Continue Watching?",
@@ -645,6 +652,18 @@ struct VideoPlayerView: View {
         }
     }
 
+    /// Short label for the selected subtitle track: the source language or the found candidate's language.
+    private var selectedSubtitleLabel: String? {
+        switch viewModel.selectedSubtitleTrack {
+        case let .source(subtitle)?:
+            return subtitle.language
+        case let .found(found)?:
+            return found.candidate.language.map { SubtitleLanguagePicker.displayName(for: $0) }
+        case nil:
+            return nil
+        }
+    }
+
     private func toolbar(video: Anime.Video) -> some View {
         HStack(spacing: 4) {
             navigationControls
@@ -675,13 +694,14 @@ struct VideoPlayerView: View {
                     .contentShape(Rectangle())
                 }
             }
-            if let subtitles = video.subtitles, !subtitles.isEmpty {
+            // Shown without source tracks too, so subtitles can still be searched for.
+            if video.subtitles?.isEmpty == false || viewModel.canSearchSubtitles {
                 Button {
                     revealControls()
                     showSubtitleSelector = true
                 } label: {
                     Label(
-                        viewModel.selectedSubtitle?.language ?? String(localized: "Subtitles", comment: "Subtitle button when no subtitle is selected"),
+                        selectedSubtitleLabel ?? String(localized: "Subtitles", comment: "Subtitle button when no subtitle is selected"),
                         systemImage: "captions.bubble"
                     )
                     .labelStyle(.iconOnly)

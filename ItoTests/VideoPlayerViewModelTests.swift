@@ -83,7 +83,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         XCTAssertEqual(subject.viewModel.videos.map(\.url), ["first", "second"])
         XCTAssertEqual(subject.viewModel.selectedVideo?.url, "first")
         XCTAssertEqual(subject.viewModel.selectedAudioTrack?.url, "audio")
-        XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "soft")
+        XCTAssertEqual(sourceSubtitleURL(subject.viewModel), "soft")
         XCTAssertEqual(subject.playback.activatedPreparationIDs, ["first"])
     }
 
@@ -258,7 +258,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         subject.viewModel.start()
         await subject.viewModel.waitForAllOperationsForTesting()
 
-        XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "first-hard")
+        XCTAssertEqual(sourceSubtitleURL(subject.viewModel), "first-hard")
     }
 
     func testNonCooperativeLateStreamSuccessAfterDisappearCannotPublish() async {
@@ -385,7 +385,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
 
         XCTAssertEqual(subject.viewModel.selectedVideo?.url, "second")
         XCTAssertEqual(subject.viewModel.selectedAudioTrack?.url, "audio-2")
-        XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "sub-2")
+        XCTAssertEqual(sourceSubtitleURL(subject.viewModel), "sub-2")
         XCTAssertEqual(subject.subtitleLoader.requestedURLs.count, loadsBeforeQuality + 1)
         XCTAssertEqual(subject.subtitleLoader.requestedURLs.last, "sub-2")
         XCTAssertEqual(subject.playback.replacementCount, 1)
@@ -452,7 +452,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
 
         subject.viewModel.selectSubtitle(nil)
 
-        XCTAssertNil(subject.viewModel.selectedSubtitle)
+        XCTAssertNil(subject.viewModel.selectedSubtitleTrack)
         XCTAssertTrue(subject.viewModel.parsedSubtitles.isEmpty)
         XCTAssertNil(subtitleText(subject.viewModel))
     }
@@ -506,7 +506,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         subject.viewModel.selectSubtitle(decodeFailure)
         await subject.viewModel.waitForAllOperationsForTesting()
         XCTAssertEqual(subject.viewModel.parsedSubtitles.first?.text, "Original")
-        XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "decode-failure")
+        XCTAssertEqual(sourceSubtitleURL(subject.viewModel), "decode-failure")
     }
 
     func testHeaderOnlyAndOffSubtitleTracksAreExcludedAndNeverAutoSelected() async {
@@ -520,7 +520,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         await subject.viewModel.waitForAllOperationsForTesting()
 
         XCTAssertEqual(subject.viewModel.selectedVideo?.subtitles?.map(\.url), ["real"])
-        XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "real")
+        XCTAssertEqual(sourceSubtitleURL(subject.viewModel), "real")
         XCTAssertFalse(subject.subtitleLoader.requestedURLs.contains("off-track"))
     }
 
@@ -532,7 +532,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         subject.viewModel.start()
         await subject.viewModel.waitForAllOperationsForTesting()
 
-        XCTAssertNil(subject.viewModel.selectedSubtitle)
+        XCTAssertNil(subject.viewModel.selectedSubtitleTrack)
         XCTAssertTrue(subject.viewModel.parsedSubtitles.isEmpty)
         XCTAssertTrue(subject.subtitleLoader.requestedURLs.isEmpty)
     }
@@ -600,7 +600,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         )
         await subject.viewModel.waitForAllOperationsForTesting()
 
-        XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "subtitle-b")
+        XCTAssertEqual(sourceSubtitleURL(subject.viewModel), "subtitle-b")
         XCTAssertEqual(subject.viewModel.parsedSubtitles.first?.text, "B cue")
         subject.viewModel.playbackTimeDidChange(currentTime: 1.5, duration: 10)
         XCTAssertEqual(subtitleText(subject.viewModel), "B cue")
@@ -1027,4 +1027,10 @@ final class VideoPlayerViewModelTests: XCTestCase {
 private func subtitleText(_ viewModel: VideoPlayerViewModel) -> String? {
     let cues = viewModel.currentSubtitleCues
     return cues.isEmpty ? nil : cues.map(\.text).joined(separator: "\n")
+}
+
+@MainActor
+private func sourceSubtitleURL(_ viewModel: VideoPlayerViewModel) -> String? {
+    guard case .source(let subtitle)? = viewModel.selectedSubtitleTrack else { return nil }
+    return subtitle.url
 }

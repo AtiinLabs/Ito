@@ -457,6 +457,7 @@ public class BackupManager: ObservableObject {
     private let exportReadiness: BackupExportOperation.ReadinessGate
     private let restoreRefresher: BackupRestoreRefresher
     private let pluginSecrets: PluginSecretStore
+    private let eraseSubtitleCredentials: @Sendable () async throws -> Void
     private let onAllReportsAcknowledged: @MainActor @Sendable () async throws -> Void
     private var acknowledgmentInFlight = false
     private var registeredImporters: [BackupImporter] = [ItoNativeImporter()]
@@ -467,6 +468,7 @@ public class BackupManager: ObservableObject {
         exportReadiness: @escaping BackupExportOperation.ReadinessGate,
         restoreRefresher: BackupRestoreRefresher,
         pluginSecrets: PluginSecretStore,
+        eraseSubtitleCredentials: @escaping @Sendable () async throws -> Void = {},
         onAllReportsAcknowledged: @escaping @MainActor @Sendable () async throws -> Void = {}
     ) {
         self.dbPool = dbPool
@@ -474,6 +476,7 @@ public class BackupManager: ObservableObject {
         self.exportReadiness = exportReadiness
         self.restoreRefresher = restoreRefresher
         self.pluginSecrets = pluginSecrets
+        self.eraseSubtitleCredentials = eraseSubtitleCredentials
         self.onAllReportsAcknowledged = onAllReportsAcknowledged
     }
 
@@ -550,6 +553,11 @@ public class BackupManager: ObservableObject {
                 try pluginSecrets.removeAll()
             } catch {
                 AppLogger.plugin.error("Plugin secrets could not be cleared after a wipe restore.")
+            }
+            do {
+                try await eraseSubtitleCredentials()
+            } catch {
+                AppLogger.plugin.error("Subtitle credentials could not be cleared after a wipe restore.")
             }
         }
         do {

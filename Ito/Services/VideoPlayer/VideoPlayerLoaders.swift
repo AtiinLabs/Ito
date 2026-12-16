@@ -28,6 +28,7 @@ final class ItoRunnerVideoStreamLoader: VideoStreamLoading {
 
 @MainActor
 protocol VideoSubtitleTextLoading: AnyObject {
+    func data(from urlString: String, authority: NetworkRequestAuthority?) async throws -> Data
     func text(from urlString: String, authority: NetworkRequestAuthority?) async throws -> String
 }
 
@@ -54,12 +55,17 @@ final class URLSessionVideoSubtitleLoader: VideoSubtitleTextLoading {
         self.authorities = authorities
     }
 
-    func text(from urlString: String, authority: NetworkRequestAuthority?) async throws -> String {
+    func data(from urlString: String, authority: NetworkRequestAuthority?) async throws -> Data {
         guard let url = URL(string: urlString) else {
             throw VideoSubtitleLoaderError.invalidURL
         }
         let transport = PolicyHTTPTransport(session: session, authority: authority ?? authorities?.authority(purpose: .foregroundReading))
         let (data, _) = try await transport.data(for: URLRequest(url: url))
+        return data
+    }
+
+    func text(from urlString: String, authority: NetworkRequestAuthority?) async throws -> String {
+        let data = try await data(from: urlString, authority: authority)
         guard let text = String(data: data, encoding: .utf8) else {
             throw VideoSubtitleLoaderError.nonUTF8Data
         }

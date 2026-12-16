@@ -64,6 +64,18 @@ public struct ItoNativeImporter: BackupImporter {
                 ? fetchBoundedAutomaticDownloadRules(in: db)
                 : []
 
+            let representsSubtitleSeriesChoices = capabilities.contains {
+                $0.component == .subtitleSeriesChoices && $0.representation != .unrepresented
+            }
+            if !representsSubtitleSeriesChoices,
+               try db.tableExists(BackupSubtitleSeriesChoice.databaseTableName),
+               try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM subtitleSeriesChoices)") == true {
+                throw invalidCapability(component: .subtitleSeriesChoices, code: "unrepresentedContainsRows")
+            }
+            let subtitleSeriesChoices = try representsSubtitleSeriesChoices
+                ? fetchBoundedSubtitleSeriesChoices(in: db)
+                : []
+
             var legacyStateArchives = try fetchArchives(in: db)
             let capturedAt = metadata?.createdAt ?? Date()
             let resolver = try LegacyMediaKindResolver(db: db)
@@ -229,6 +241,7 @@ public struct ItoNativeImporter: BackupImporter {
                 downloadPresets: downloadPresets,
                 automaticDownloadRules: automaticDownloadRules,
                 chapterBookmarks: syncPayload.bookmarks,
+                subtitleSeriesChoices: subtitleSeriesChoices,
                 pluginSyncConfigurations: syncPayload.configurations,
                 pluginCategoryMappings: syncPayload.mappings
             )
@@ -678,6 +691,23 @@ public struct ItoNativeImporter: BackupImporter {
         return rules
     }
 
+    /// Reads subtitle series choices under a row cap, and rejects any row that is not structurally valid.
+    nonisolated private func fetchBoundedSubtitleSeriesChoices(
+        in db: Database
+    ) throws -> [BackupSubtitleSeriesChoice] {
+        let table = BackupSubtitleSeriesChoice.databaseTableName
+        guard try db.tableExists(table) else { return [] }
+        let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") ?? 0
+        guard count <= BackupSubtitleSeriesChoice.maximumCount else {
+            throw invalidCapability(component: .subtitleSeriesChoices, code: "invalidChoice")
+        }
+        let rows = try BackupSubtitleSeriesChoice.fetchAll(db)
+        guard rows.allSatisfy(\.isStructurallyValid) else {
+            throw invalidCapability(component: .subtitleSeriesChoices, code: "invalidChoice")
+        }
+        return rows
+    }
+
     nonisolated private func validateSavedThumbnails(
         _ thumbnails: [LibraryCoverThumbnailRecord],
         items: [LibraryItem]
@@ -738,6 +768,8 @@ public struct ItoNativeImporter: BackupImporter {
             !backup.automaticDownloadRules.isEmpty
         case .chapterBookmarks:
             !backup.chapterBookmarks.isEmpty
+        case .subtitleSeriesChoices:
+            !backup.subtitleSeriesChoices.isEmpty
         case .pluginSyncConfiguration:
             !backup.pluginSyncConfigurations.isEmpty || !backup.pluginCategoryMappings.isEmpty
         case .legacyStateArchive:

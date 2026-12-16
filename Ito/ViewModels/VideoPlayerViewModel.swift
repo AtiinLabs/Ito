@@ -2,6 +2,23 @@ import Combine
 import Foundation
 import ito_runner
 
+/// The subtitle chosen for playback: one from the source or one the finder downloaded.
+enum VideoSubtitleTrack: Equatable {
+    case source(Anime.Subtitle)
+    case found(FoundSubtitle)
+
+    static func == (lhs: VideoSubtitleTrack, rhs: VideoSubtitleTrack) -> Bool {
+        switch (lhs, rhs) {
+        case (.source(let left), .source(let right)):
+            return VideoSubtitleToken(left) == VideoSubtitleToken(right)
+        case (.found(let left), .found(let right)):
+            return left.candidate.id == right.candidate.id
+        default:
+            return false
+        }
+    }
+}
+
 enum VideoPlayerLoadPhase: Equatable {
     case idle
     case loading
@@ -19,7 +36,15 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published private(set) var videos: [Anime.Video] = []
     @Published private(set) var selectedVideo: Anime.Video?
     @Published private(set) var selectedAudioTrack: Anime.AudioTrack?
-    @Published private(set) var selectedSubtitle: Anime.Subtitle?
+    @Published var selectedSubtitleTrack: VideoSubtitleTrack?
+    @Published var foundSubtitles: [FoundSubtitle] = []
+    @Published var subtitleSearchState: SubtitleSearchState = .idle
+    @Published var subtitleFinderState: SubtitleFinderBannerState = .hidden
+    @Published var subtitleDelay: Double = 0
+    /// Whether any subtitle provider has a saved key; refreshed when a search starts.
+    @Published var hasConfiguredSubtitleProvider = false
+    /// The series the last subtitle search resolved to, and how.
+    @Published var subtitleSeries: (identity: SeriesIdentity, evidence: SeriesEvidence)?
     @Published var parsedSubtitles: [VTTCue] = []
     @Published var currentSubtitleCues: [VTTCue] = []
     var subtitleIndex: VTTCueIndex?
@@ -34,7 +59,9 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published private(set) var subtitleAppearanceRaw = ""
     @Published var subtitleAppearanceSaveFailed = false
     @Published var englishAudioUnavailable = false
-    @Published var pictureInPictureState = VideoPictureInPictureState()
+    @Published var pictureInPictureState = VideoPictureInPictureState() {
+        didSet { resumeDeferredAutomaticPickIfNeeded() }
+    }
 
     var resumeOfferVisit: UUID? { deferredActivation?.session }
     let episodeCatalog: VideoEpisodeCatalog
@@ -47,7 +74,7 @@ final class VideoPlayerViewModel: ObservableObject {
     let playbackCoordinator: any VideoPlaybackCoordinating
 
     let dependencies: PreparedVideoPlayerDependencies
-    private let mediaIdentity: MediaIdentity
+    let mediaIdentity: MediaIdentity
     /// Captured once per player session; every episode in the session shares it.
     private let completionContext: PluginCompletionContext
     private let aniSkip: (any AniSkipLoading)?
@@ -72,6 +99,13 @@ final class VideoPlayerViewModel: ObservableObject {
     private var streamLoadOperationID: UUID?
     private var preparationOperationID: UUID?
     var subtitleOperationID: UUID?
+    var subtitleSearchTask: Task<Void, Never>?
+    var subtitleSearchGeneration: UInt64 = 0
+    var subtitleDelayPersistTask: Task<Void, Never>?
+    var subtitleAutoPickDeferred = false
+    var subtitleUserChoseTrack = false
+    var subtitleSeriesTrusted = false
+    var pendingSubtitleSelection: UUID?
     var activeSubtitleToken: VideoSubtitleToken?
     private var finalizedLogOperations = Set<UUID>()
     private var deferredActivation: (
@@ -186,10 +220,11 @@ final class VideoPlayerViewModel: ObservableObject {
         englishAudioUnavailable = false
         selectedVideo = nil
         selectedAudioTrack = nil
-        selectedSubtitle = nil
+        selectedSubtitleTrack = nil
         parsedSubtitles = []
         currentSubtitleCues = []
         subtitleIndex = nil
+        resetFoundSubtitles()
         publishSubtitleBurnIn()
         playbackSurface = nil
         transport = .idle
@@ -242,6 +277,7 @@ final class VideoPlayerViewModel: ObservableObject {
         cancelStreamLoad(outcome: .cancelled)
         cancelPreparation(outcome: .cancelled)
         cancelSubtitleLoad(outcome: .cancelled)
+        resetFoundSubtitles()
         clearSkipLookup()
         playbackCoordinator.networkRefusalHandler = nil
         playbackCoordinator.transportUpdateHandler = nil
@@ -375,7 +411,10 @@ final class VideoPlayerViewModel: ObservableObject {
 
     func selectSubtitle(_ subtitle: Anime.Subtitle?) {
         guard isActive else { return }
-        selectedSubtitle = subtitle
+        subtitleUserChoseTrack = true
+        pendingSubtitleSelection = nil
+        subtitleFinderState = .hidden
+        selectedSubtitleTrack = subtitle.map(VideoSubtitleTrack.source)
         guard let subtitle else {
             cancelSubtitleLoad(outcome: .cancelled)
             parsedSubtitles = []
@@ -457,8 +496,9 @@ final class VideoPlayerViewModel: ObservableObject {
 
         selectedVideo = first
         selectedAudioTrack = first.audioTracks?.first
-        selectedSubtitle = first.subtitles?.first(where: { !$0.isHardsub })
-            ?? first.subtitles?.first
+        let subtitle = first.subtitles?.first(where: { !$0.isHardsub }) ?? first.subtitles?.first
+        selectedSubtitleTrack = subtitle.map(VideoSubtitleTrack.source)
+        startAutomaticSubtitleSearchIfNeeded()
         beginPreparation(for: first, completesInitialLoad: true)
     }
 
@@ -677,8 +717,13 @@ final class VideoPlayerViewModel: ObservableObject {
         if activated {
             activePlaybackGeneration = generation
             playbackSurface = playbackCoordinator.surface
-            if let selectedSubtitle {
-                beginSubtitleLoad(selectedSubtitle)
+            switch selectedSubtitleTrack {
+            case let .source(subtitle)?:
+                beginSubtitleLoad(subtitle)
+            case let .found(found)?:
+                beginFoundSubtitleLoad(found)
+            case nil:
+                break
             }
         }
         return activated

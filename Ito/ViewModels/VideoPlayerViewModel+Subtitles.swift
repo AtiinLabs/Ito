@@ -5,25 +5,54 @@ extension VideoPlayerViewModel {
     // MARK: - Subtitle loading and playback-time effects
 
     func beginSubtitleLoad(_ subtitle: Anime.Subtitle) {
+        let loader = dependencies.subtitleLoader
+        let authority = streamAuthority
+        startSubtitleLoad(token: VideoSubtitleToken(subtitle)) {
+            let data = try await loader.data(from: subtitle.url, authority: authority)
+            let fileName = URL(string: subtitle.url)?.lastPathComponent
+            return try await Task.detached(priority: .userInitiated) {
+                try SubtitleDecoder.decode(
+                    data,
+                    fileName: fileName,
+                    language: nil,
+                    formatHint: nil
+                ).vttCues
+            }.value
+        }
+    }
+
+    /// Loads a subtitle the finder already fetched and decoded; its text is in memory, so no network call.
+    func beginFoundSubtitleLoad(_ found: FoundSubtitle) {
+        startSubtitleLoad(token: VideoSubtitleToken(found)) {
+            try await Task.detached(priority: .userInitiated) {
+                try SubtitleDecoder.decode(
+                    Data(found.text.utf8),
+                    fileName: nil,
+                    language: nil,
+                    formatHint: nil
+                ).vttCues
+            }.value
+        }
+    }
+
+    private func startSubtitleLoad(
+        token: VideoSubtitleToken,
+        load: @escaping @MainActor () async throws -> [VTTCue]
+    ) {
         guard isActive else { return }
-        let token = VideoSubtitleToken(subtitle)
         if subtitleOperationID != nil, activeSubtitleToken == token { return }
 
         cancelSubtitleLoad(outcome: .cancelled)
         let operationID = UUID()
         let session = sessionID
-        let authority = streamAuthority
-        let loader = dependencies.subtitleLoader
         activeSubtitleToken = token
         subtitleOperationID = operationID
         logStarted(kind: .subtitleLoad, operationID: operationID)
 
-        let task = Task { @MainActor [weak self, loader] in
+        let task = Task { @MainActor [weak self] in
             defer { self?.finishTestingOperation(operationID) }
             do {
-                let text = try await loader.text(from: subtitle.url, authority: authority)
-                let cues = VTTParser.parse(text)
-                guard !cues.isEmpty else { throw VideoSubtitleTrackError.noCues }
+                let cues = try await load()
                 self?.completeSubtitleLoad(
                     cues,
                     token: token,
@@ -103,6 +132,17 @@ extension VideoPlayerViewModel {
         logFinishedOnce(kind: .subtitleLoad, operationID: operationID, outcome: outcome)
     }
 
+    private var selectedSubtitleToken: VideoSubtitleToken? {
+        switch selectedSubtitleTrack {
+        case let .source(subtitle):
+            return VideoSubtitleToken(subtitle)
+        case let .found(found):
+            return VideoSubtitleToken(found)
+        case nil:
+            return nil
+        }
+    }
+
     private func isCurrentSubtitleLoad(
         token: VideoSubtitleToken,
         operationID: UUID,
@@ -112,7 +152,7 @@ extension VideoPlayerViewModel {
             && sessionID == session
             && subtitleOperationID == operationID
             && activeSubtitleToken == token
-            && selectedSubtitle.map(VideoSubtitleToken.init) == token
+            && selectedSubtitleToken == token
             && !Task.isCancelled
     }
 
@@ -127,7 +167,7 @@ extension VideoPlayerViewModel {
     }
 
     func updateSubtitle(at currentTime: Double) {
-        let next = subtitleIndex?.activeCues(at: currentTime) ?? []
+        let next = subtitleIndex?.activeCues(at: currentTime - subtitleDelay) ?? []
         if currentSubtitleCues != next {
             currentSubtitleCues = next
         }
@@ -165,16 +205,20 @@ private enum VideoSubtitleTrackError: Error {
     case noCues
 }
 
-struct VideoSubtitleToken: Equatable {
-    let url: String
-    let language: String
-    let format: String
-    let isHardsub: Bool
+enum VideoSubtitleToken: Equatable {
+    case source(url: String, language: String, format: String, isHardsub: Bool)
+    case found(provider: SubtitleProviderID, value: String)
 
     init(_ subtitle: Anime.Subtitle) {
-        url = subtitle.url
-        language = subtitle.language
-        format = subtitle.format
-        isHardsub = subtitle.isHardsub
+        self = .source(
+            url: subtitle.url,
+            language: subtitle.language,
+            format: subtitle.format,
+            isHardsub: subtitle.isHardsub
+        )
+    }
+
+    init(_ found: FoundSubtitle) {
+        self = .found(provider: found.candidate.id.provider, value: found.candidate.id.value)
     }
 }

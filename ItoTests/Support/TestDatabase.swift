@@ -47,6 +47,18 @@ final class TestDatabase {
         return templateURL
     }
 
+    /// Seeds every app preference row, as a migrated install carries them. Backup export refuses a catalog with gaps.
+    func insertCompleteAppPreferenceCatalog() async throws {
+        try await dbPool.write { db in
+            for entry in AppPreferenceCatalogEntry.allCases {
+                try db.execute(
+                    sql: "INSERT INTO appPreference (key, value) VALUES (?, ?)",
+                    arguments: [entry.rawValue, entry.canonicalDefaultJSON]
+                )
+            }
+        }
+    }
+
     deinit {
         cleanup()
     }

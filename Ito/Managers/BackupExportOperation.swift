@@ -158,7 +158,8 @@ nonisolated public struct BackupExportOperation: Sendable {
         .automaticDownloadRules: [SeriesSubscriptionRecord.databaseTableName],
         .chapterBookmarks: ["chapterBookmark"],
         .pluginSyncConfiguration: ["pluginSyncConfig", "pluginCategoryMapping"],
-        .legacyStateArchive: [LegacyStateArchiveRecord.databaseTableName]
+        .legacyStateArchive: [LegacyStateArchiveRecord.databaseTableName],
+        .subtitleSeriesChoices: [BackupSubtitleSeriesChoice.databaseTableName]
     ]
 
     private let dbPool: DatabasePool

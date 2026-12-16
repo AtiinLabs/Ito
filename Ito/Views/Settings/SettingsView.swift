@@ -9,6 +9,7 @@ enum SettingsDestination: CaseIterable, Hashable {
     case storage
     case network
     case debugLogs
+    case player
 }
 
 private enum CommunityLink {
@@ -40,6 +41,10 @@ struct SettingsView: View {
                 categoryRow(.appearance, title: "Appearance", systemImage: "paintpalette")
                 categoryRow(.library, title: "Library", systemImage: "books.vertical")
                 categoryRow(.privacy, title: "Privacy", systemImage: "hand.raised")
+            }
+
+            Section(header: Text("Player")) {
+                categoryRow(.player, title: "Player", systemImage: "play.rectangle")
             }
 
             Section(header: Text("Data")) {

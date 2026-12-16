@@ -29,7 +29,8 @@ struct LibraryOfflineMetadataBackupTests {
         try migrator.migrate(database, upTo: "v21")
         // The v21 constraint predates every component introduced afterwards.
         let introducedAfterV21: Set<BackupComponent> = [
-            .savedLibraryThumbnails, .downloadPresets, .automaticDownloadRules, .chapterBookmarks, .pluginSyncConfiguration
+            .savedLibraryThumbnails, .downloadPresets, .automaticDownloadRules, .chapterBookmarks, .pluginSyncConfiguration,
+            .subtitleSeriesChoices
         ]
         let olderComponents = BackupComponent.allCases.filter { !introducedAfterV21.contains($0) }
         #expect(olderComponents.count == BackupComponent.allCases.count - introducedAfterV21.count)

@@ -544,6 +544,8 @@ struct AppViewFactory {
             makeNetworkSettingsView()
         case .debugLogs:
             makeDebugLogView()
+        case .player:
+            makePlayerSettingsView()
         }
     }
 
@@ -561,6 +563,27 @@ struct AppViewFactory {
 
     func makeStorageSettingsView() -> StorageSettingsView {
         StorageSettingsView(viewModel: rootModels.storageSettingsViewModel, viewFactory: self)
+    }
+
+    @ViewBuilder
+    func makePlayerSettingsView() -> some View {
+        if let settingsDependencies {
+            PlayerSettingsScreen(
+                settingsStore: settingsDependencies.settingsStore,
+                keys: SubtitleCredentialStore(),
+                cache: Self.makeSubtitleCache(),
+                onOpenAppearance: { panes.settings.select(.appearance) }
+            )
+        }
+    }
+
+    /// Nil when the cache folder cannot be opened; Player settings then shows the cache as unavailable.
+    private static func makeSubtitleCache() -> (any SubtitleCacheStoring)? {
+        do {
+            return SubtitleFileCache(rootDirectory: try SubtitleFileCache.defaultRootDirectory())
+        } catch {
+            return nil
+        }
     }
 
     /// The custom download presets editor. Nil when downloads are not composed, so no entry point leads here.

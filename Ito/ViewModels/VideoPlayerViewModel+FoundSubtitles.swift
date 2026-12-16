@@ -1,0 +1,415 @@
+import Foundation
+import ito_runner
+
+nonisolated enum SubtitleSearchState: Sendable {
+    case idle
+    case searching
+    case results([SubtitleProviderOutcome])
+    /// The series could not be identified without the person choosing it.
+    case needsMatch
+    case failed
+}
+
+/// The non-modal banner shown after an automatic subtitle choice. Never an alert.
+nonisolated enum SubtitleFinderBannerState: Equatable, Sendable {
+    case hidden
+    /// Auto-pick selected a subtitle. `languageName` and `providerName` are localized display strings.
+    case usingAuto(languageName: String, providerName: String)
+    /// Found subtitles exist but none was picked.
+    case chooseAvailable
+}
+
+extension VideoPlayerViewModel {
+    /// Subtitle delays are stored in milliseconds and limited to one minute either way.
+    static let subtitleDelayRange: ClosedRange<Double> = -60...60
+
+    /// The providers Ito searches. OpenSubtitles needs an app key and is not offered yet.
+    private static let searchedProviders: [SubtitleProviderID] = [.jimaku, .subdl]
+
+    var subtitleSeriesTitle: String? {
+        subtitleSeries?.identity.titles.first ?? anime.title
+    }
+
+    /// Whether this player can search for subtitles at all; false where no finder is composed (tests, previews).
+    var canSearchSubtitles: Bool {
+        dependencies.subtitleFinder != nil
+    }
+
+    var subtitleMatchedByTitle: Bool {
+        subtitleSeries?.evidence == .titleMatch
+    }
+
+    // MARK: - Search
+
+    /// Searches every configured provider for the current episode, resolving the series first.
+    func searchSubtitles() {
+        runSubtitleSearch(automatic: false)
+    }
+
+    func cancelSubtitleSearch() {
+        subtitleSearchTask?.cancel()
+        subtitleSearchTask = nil
+        subtitleSearchGeneration &+= 1
+        if case .searching = subtitleSearchState {
+            subtitleSearchState = .idle
+        }
+    }
+
+    /// Saves the person's series choice and searches again with it.
+    func changeMatch(to aniListID: Int) {
+        guard isActive, let store = dependencies.subtitleSeriesChoices else { return }
+        let media = mediaIdentity
+        subtitleSearchTask?.cancel()
+        subtitleSearchGeneration &+= 1
+        let generation = subtitleSearchGeneration
+        subtitleSearchState = .searching
+        subtitleSearchTask = Task { @MainActor [weak self] in
+            do {
+                try await store.saveChoice(
+                    providerSeriesKey: String(aniListID),
+                    seasonNumber: nil,
+                    episodeOffset: 0,
+                    family: SubtitleSeriesChoice.anilistFamily,
+                    for: media,
+                    chosenAt: Date()
+                )
+            } catch {
+                guard let self, self.isCurrentSubtitleSearch(generation) else { return }
+                self.subtitleSearchState = .failed
+                return
+            }
+            guard let self, self.isCurrentSubtitleSearch(generation) else { return }
+            self.runSubtitleSearch(automatic: false)
+        }
+    }
+
+    /// Series candidates for the match picker, searched by title on AniList.
+    func searchSeriesCandidates(title: String) async throws -> [AniListSeriesCandidate] {
+        guard let search = dependencies.subtitleSeriesSearch else { return [] }
+        let query = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        return try await search(query)
+    }
+
+    // MARK: - Selection
+
+    /// Downloads, decodes and shows a found subtitle the person picked.
+    func selectFoundSubtitle(_ candidate: SubtitleCandidate) {
+        guard isActive else { return }
+        subtitleUserChoseTrack = true
+        subtitleFinderState = .hidden
+        downloadAndShow(candidate, automatic: false)
+    }
+
+    /// Shows a found subtitle that is already downloaded.
+    func selectFoundSubtitle(_ found: FoundSubtitle) {
+        guard isActive else { return }
+        subtitleUserChoseTrack = true
+        pendingSubtitleSelection = nil
+        subtitleFinderState = .hidden
+        show(found)
+    }
+
+    func selectSourceSubtitle(_ subtitle: Anime.Subtitle?) {
+        selectSubtitle(subtitle)
+    }
+
+    func acceptAutomaticSubtitle() {
+        subtitleFinderState = .hidden
+    }
+
+    /// Dismissing the banner after an automatic choice returns to the source track the episode started with.
+    func dismissAutomaticSubtitle() {
+        let wasAutomatic: Bool
+        if case .usingAuto = subtitleFinderState { wasAutomatic = true } else { wasAutomatic = false }
+        subtitleFinderState = .hidden
+        guard wasAutomatic, case .found? = selectedSubtitleTrack else { return }
+        let source = selectedVideo?.subtitles?.first(where: { !$0.isHardsub })
+        selectSubtitle(source)
+    }
+
+    // MARK: - Delay
+
+    /// Shifts subtitle timing; positive values show subtitles later. Remembered per series when the match is trusted.
+    func setSubtitleDelay(_ seconds: Double) {
+        guard isActive, seconds.isFinite else { return }
+        let clamped = min(max(seconds, Self.subtitleDelayRange.lowerBound), Self.subtitleDelayRange.upperBound)
+        let rounded = (clamped * 10).rounded() / 10
+        guard rounded != subtitleDelay else { return }
+        subtitleDelay = rounded
+        updateSubtitle(at: transport.position)
+        persistSubtitleDelay(rounded)
+    }
+
+    private func persistSubtitleDelay(_ seconds: Double) {
+        guard let store = dependencies.subtitleSeriesChoices, let series = subtitleSeries,
+              Self.isTrusted(series.evidence) else { return }
+        let media = mediaIdentity
+        let milliseconds = Int((seconds * 1000).rounded())
+        let aniListID = series.identity.aniListID
+        subtitleDelayPersistTask?.cancel()
+        subtitleDelayPersistTask = Task {
+            let family = SubtitleSeriesChoice.anilistFamily
+            do {
+                if try await store.setDelay(milliseconds, family: family, for: media) { return }
+                // No saved choice yet: record the trusted series so the delay has a row to live on.
+                try await store.saveChoice(
+                    providerSeriesKey: String(aniListID),
+                    seasonNumber: nil,
+                    episodeOffset: 0,
+                    family: family,
+                    for: media,
+                    chosenAt: Date()
+                )
+                _ = try await store.setDelay(milliseconds, family: family, for: media)
+            } catch {
+                // The delay still applies to this playback; only remembering it failed.
+            }
+        }
+    }
+
+    // MARK: - Episode lifecycle
+
+    /// Clears found subtitles and search state when the episode changes.
+    func resetFoundSubtitles() {
+        cancelSubtitleSearch()
+        subtitleSearchState = .idle
+        subtitleFinderState = .hidden
+        foundSubtitles = []
+        pendingSubtitleSelection = nil
+        subtitleUserChoseTrack = false
+        subtitleAutoPickDeferred = false
+    }
+
+    /// Called once the episode's source tracks are known: restores the saved delay and runs automatic search.
+    func startAutomaticSubtitleSearchIfNeeded() {
+        guard isActive else { return }
+        refreshSubtitleProviderStatus()
+        restoreSavedSubtitleDelay()
+        let preferences = dependencies.subtitleFinderPreferences()
+        guard preferences.autoFindMode != .off, dependencies.subtitleFinder != nil,
+              Self.searchEpisode(for: episode)?.isSpecial == false else { return }
+        if preferences.autoFindMode == .whenSourceHasNone, selectedVideo?.subtitles?.isEmpty == false { return }
+        runSubtitleSearch(automatic: true)
+    }
+
+    private func refreshSubtitleProviderStatus() {
+        guard let configured = dependencies.subtitleProviderConfigured else {
+            hasConfiguredSubtitleProvider = false
+            return
+        }
+        Task { @MainActor [weak self] in
+            let value = await configured()
+            self?.hasConfiguredSubtitleProvider = value
+        }
+    }
+
+    private func restoreSavedSubtitleDelay() {
+        guard let store = dependencies.subtitleSeriesChoices else { return }
+        let media = mediaIdentity
+        let generation = subtitleSearchGeneration
+        Task { @MainActor [weak self] in
+            let saved = try? await store.choice(for: media, family: SubtitleSeriesChoice.anilistFamily)
+            guard let self, self.isActive, self.subtitleSearchGeneration == generation, let saved else { return }
+            self.subtitleDelay = Double(saved.delayMilliseconds) / 1000
+        }
+    }
+
+    /// Applies an automatic pick that was held back while Picture in Picture was active.
+    func resumeDeferredAutomaticPickIfNeeded() {
+        guard subtitleAutoPickDeferred, isActive, !pictureInPictureState.isActive,
+              case let .results(outcomes) = subtitleSearchState,
+              let target = Self.searchEpisode(for: episode) else { return }
+        subtitleAutoPickDeferred = false
+        applyAutomaticPick(outcomes, preferences: dependencies.subtitleFinderPreferences(), isSpecial: target.isSpecial)
+    }
+
+    // MARK: - Search pipeline
+
+    private func runSubtitleSearch(automatic: Bool) {
+        guard isActive, let finder = dependencies.subtitleFinder,
+              let resolver = dependencies.subtitleSeriesResolver,
+              let target = Self.searchEpisode(for: episode) else {
+            if !automatic { subtitleSearchState = .failed }
+            return
+        }
+        subtitleSearchTask?.cancel()
+        subtitleSearchGeneration &+= 1
+        let generation = subtitleSearchGeneration
+        let preferences = dependencies.subtitleFinderPreferences()
+        let media = mediaIdentity
+        let title = anime.title
+        let episodeKey = episode.key
+        if !automatic { subtitleSearchState = .searching }
+        refreshSubtitleProviderStatus()
+
+        subtitleSearchTask = Task { @MainActor [weak self] in
+            let resolution: SeriesResolution
+            do {
+                resolution = try await resolver.resolve(
+                    media,
+                    title: title,
+                    titleMatchingEnabled: preferences.allowTitleMatching
+                )
+            } catch {
+                guard let self, self.isCurrentSubtitleSearch(generation) else { return }
+                if !automatic { self.subtitleSearchState = .failed }
+                return
+            }
+            guard let self, self.isCurrentSubtitleSearch(generation) else { return }
+            guard case let .resolved(series, evidence) = resolution else {
+                self.subtitleSeries = nil
+                if !automatic { self.subtitleSearchState = .needsMatch }
+                return
+            }
+            self.subtitleSeries = (series, evidence)
+            self.subtitleSeriesTrusted = Self.isTrusted(evidence)
+
+            let providers = Self.searchedProviders.filter {
+                !automatic || !$0.costsQuota || preferences.useQuotaAutomatically
+            }
+            let request = SubtitleSearchRequest(
+                media: media,
+                episodeKey: episodeKey,
+                series: series,
+                episode: EpisodeTarget(number: target.number, season: nil, evidence: .metadata),
+                languages: preferences.languages,
+                providers: providers
+            )
+            let outcomes = await finder.search(request).map { Self.ranked($0, languages: preferences.languages) }
+            guard self.isCurrentSubtitleSearch(generation) else { return }
+            self.subtitleSearchState = .results(outcomes)
+            if automatic {
+                self.applyAutomaticPick(outcomes, preferences: preferences, isSpecial: target.isSpecial)
+            }
+        }
+    }
+
+    private func applyAutomaticPick(
+        _ outcomes: [SubtitleProviderOutcome],
+        preferences: SubtitleFinderPreferences,
+        isSpecial: Bool
+    ) {
+        guard !subtitleUserChoseTrack, !isSpecial else { return }
+        let candidates = outcomes.flatMap { outcome -> [SubtitleCandidate] in
+            if case let .candidates(_, list) = outcome { return list }
+            return []
+        }
+        guard !candidates.isEmpty else { return }
+        guard !pictureInPictureState.isActive else {
+            // Never switch tracks while Picture in Picture shows the burned-in subtitles.
+            subtitleAutoPickDeferred = true
+            return
+        }
+        let pick = SubtitleAutoPickPolicy.pick(
+            mode: preferences.autoFindMode,
+            sourceHasSubtitles: selectedVideo?.subtitles?.isEmpty == false,
+            seriesIsTrusted: subtitleSeriesTrusted,
+            candidates: candidates,
+            languages: preferences.languages,
+            isPictureInPicture: false
+        )
+        guard let pick else {
+            subtitleFinderState = .chooseAvailable
+            return
+        }
+        downloadAndShow(pick, automatic: true)
+    }
+
+    private func downloadAndShow(_ candidate: SubtitleCandidate, automatic: Bool) {
+        guard let finder = dependencies.subtitleFinder else { return }
+        let selection = UUID()
+        pendingSubtitleSelection = selection
+        let episodeNumber = Self.searchEpisode(for: episode)?.number
+        Task { @MainActor [weak self] in
+            let found: FoundSubtitle
+            do {
+                let payload = try await finder.download(candidate)
+                found = try await Task.detached(priority: .userInitiated) {
+                    try Self.foundSubtitle(from: payload, episode: episodeNumber)
+                }.value
+            } catch {
+                guard let self, self.pendingSubtitleSelection == selection else { return }
+                self.pendingSubtitleSelection = nil
+                if automatic { self.subtitleFinderState = .chooseAvailable }
+                return
+            }
+            guard let self, self.isActive, self.pendingSubtitleSelection == selection else { return }
+            self.pendingSubtitleSelection = nil
+            if automatic {
+                guard !self.subtitleUserChoseTrack else { return }
+                self.subtitleFinderState = .usingAuto(
+                    languageName: Self.languageName(candidate.language),
+                    providerName: Self.providerName(candidate.provider)
+                )
+            }
+            self.show(found)
+        }
+    }
+
+    private func show(_ found: FoundSubtitle) {
+        if !foundSubtitles.contains(where: { $0.candidate.id == found.candidate.id }) {
+            foundSubtitles.append(found)
+        }
+        selectedSubtitleTrack = .found(found)
+        beginFoundSubtitleLoad(found)
+    }
+
+    // MARK: - Helpers
+
+    private func isCurrentSubtitleSearch(_ generation: UInt64) -> Bool {
+        !Task.isCancelled && isActive && subtitleSearchGeneration == generation
+    }
+
+    private static func isTrusted(_ evidence: SeriesEvidence) -> Bool {
+        switch evidence {
+        case .trackerLink, .malIDLookup, .bangumiUnique, .userChoice: true
+        case .titleMatch: false
+        }
+    }
+
+    /// The episode number to search for. Episode 0 and fractional numbers are specials: searchable by hand, never auto-picked.
+    private static func searchEpisode(for episode: Anime.Episode) -> (number: Int, isSpecial: Bool)? {
+        guard let value = episode.episode, value.isFinite, value >= 0 else { return nil }
+        let number = Int(value.rounded(.down))
+        let isSpecial = number == 0 || value.rounded(.down) != value
+        return (number, isSpecial)
+    }
+
+    private static func ranked(_ outcome: SubtitleProviderOutcome, languages: [SubtitleLanguage]) -> SubtitleProviderOutcome {
+        guard case let .candidates(provider, list) = outcome else { return outcome }
+        return .candidates(provider, SubtitleCandidateRanker.limit(list, languages: languages))
+    }
+
+    private nonisolated static func foundSubtitle(from payload: SubtitlePayload, episode: Int?) throws -> FoundSubtitle {
+        let candidate = payload.candidate
+        let outcome = try SubtitlePayloadExtractor.extract(
+            payload.bytes,
+            fileName: candidate.displayName,
+            episode: episode,
+            language: candidate.language
+        )
+        guard case let .subtitle(data, format, memberName) = outcome else {
+            throw SubtitlePayloadError.noSubtitleMember
+        }
+        let text = try SubtitleTextDecoder.decode(data, language: candidate.language)
+        // Fail before showing anything when the file holds no usable cues.
+        _ = try SubtitleDecoder.decode(text: text, format: format)
+        return FoundSubtitle(candidate: candidate, text: text, memberName: memberName)
+    }
+
+    private static func languageName(_ language: SubtitleLanguage?) -> String {
+        guard let language else {
+            return String(localized: "Unknown language", comment: "Name shown for a found subtitle whose language is unknown")
+        }
+        return Locale.current.localizedString(forLanguageCode: language.code) ?? language.code
+    }
+
+    private static func providerName(_ provider: SubtitleProviderID) -> String {
+        switch provider {
+        case .jimaku: "Jimaku"
+        case .subdl: "SubDL"
+        case .opensubtitles: "OpenSubtitles"
+        }
+    }
+}

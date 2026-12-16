@@ -87,6 +87,7 @@ public final class DurableStateBootstrap: ObservableObject {
     private let pluginCookies: PluginCookieJar
     private let pluginTokens: PluginSecretStore
     private let pluginTrust: PluginTrustStore
+    private let subtitleCredentials: SubtitleCredentialStore
     let offlineChapterStore: OfflineChapterStore?
     /// The one network path monitor of the process, shared by the download queue and the screens that
     /// say when the device is offline.
@@ -154,6 +155,9 @@ public final class DurableStateBootstrap: ObservableObject {
             keychain: SystemPluginSecretKeychain(service: PluginSecretStore.tokenService)
         ),
         pluginTrust: PluginTrustStore = PluginTrustStore(),
+        subtitleCredentials: SubtitleCredentialStore = SubtitleCredentialStore(
+            service: SubtitleCredentialStore.productionService
+        ),
         offlineChaptersRoot: URL? = nil,
         networkPath: any NetworkPathObserving = NWPathNetworkObserver(),
         backgroundGranting: any BackgroundExecutionGranting = UIKitBackgroundExecutionGranting()
@@ -172,6 +176,7 @@ public final class DurableStateBootstrap: ObservableObject {
         self.pluginCookies = pluginCookies
         self.pluginTokens = pluginTokens
         self.pluginTrust = pluginTrust
+        self.subtitleCredentials = subtitleCredentials
         self.networkPath = networkPath
         self.backgroundGranting = backgroundGranting
         // One store per installation directory for the whole process: a rebuilt runtime reuses it, so
@@ -484,6 +489,7 @@ public final class DurableStateBootstrap: ObservableObject {
             },
             restoreRefresher: refresher,
             pluginSecrets: pluginSecrets,
+            eraseSubtitleCredentials: { [subtitleCredentials] in try await subtitleCredentials.removeAllKeys() },
             onAllReportsAcknowledged: {
                 try await plugins.discoverAndPrepareInstalledPlugins(failOnInvalidPlugin: true)
                 try pluginSettings.reload()
@@ -674,6 +680,7 @@ public final class DurableStateBootstrap: ObservableObject {
             storageManager: runtime.storageManager,
             discordRPCManager: runtime.discordRPCManager,
             sourceMappingRepository: GRDBSourceMappingRepository(dbWriter: dbPool),
+            databasePool: dbPool,
             discoverDetailService: DiscoverManager.shared,
             discoverDetailThemeService: ThemeManager.shared,
             recentSearchDefaults: runtime.recentSearchDefaults,

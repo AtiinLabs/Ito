@@ -131,6 +131,10 @@ final class VideoSubtitleLoaderFake: VideoSubtitleTextLoading {
         responses[url, default: []].append(response)
     }
 
+    func data(from urlString: String, authority: NetworkRequestAuthority?) async throws -> Data {
+        Data(try await text(from: urlString, authority: authority).utf8)
+    }
+
     func text(from urlString: String, authority: NetworkRequestAuthority?) async throws -> String {
         requestedURLs.append(urlString)
         let response = responses[urlString]?.isEmpty == false

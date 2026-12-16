@@ -20,6 +20,7 @@ public enum BackupComponent: String, Codable, CaseIterable, Sendable {
     case chapterBookmarks
     case pluginSyncConfiguration
     case legacyStateArchive
+    case subtitleSeriesChoices
 }
 
 public enum BackupRepresentation: String, Codable, CaseIterable, Sendable {
