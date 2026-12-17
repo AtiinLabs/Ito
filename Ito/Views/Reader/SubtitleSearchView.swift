@@ -79,11 +79,11 @@ struct SubtitleSearchView: View {
                 }
                 matchCaption
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundColor(Color(UIColor.secondaryLabel))
                 if let episodeNumber {
                     Text("Episode \(episodeNumber)", comment: "Header line showing which episode the subtitle search is for; the number is the episode")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundColor(Color(UIColor.secondaryLabel))
                 }
             }
             .accessibilityElement(children: .combine)
@@ -143,11 +143,12 @@ struct SubtitleSearchView: View {
             } label: {
                 HStack {
                     Text("Language", comment: "Label for the subtitle language filter")
+                        .foregroundColor(Color(UIColor.label))
                     Spacer()
                     Text(verbatim: languageFilterTitle)
-                        .foregroundStyle(.secondary)
+                        .foregroundColor(Color(UIColor.secondaryLabel))
                     Image(systemName: "chevron.up.chevron.down")
-                        .foregroundStyle(.secondary)
+                        .foregroundColor(Color(UIColor.secondaryLabel))
                         .accessibilityHidden(true)
                 }
                 .frame(minHeight: 44)
@@ -248,7 +249,7 @@ struct SubtitleSearchView: View {
             Section {
                 if visible.isEmpty {
                     Text("No subtitles found", comment: "Empty state for one provider in subtitle search")
-                        .foregroundStyle(.secondary)
+                        .foregroundColor(Color(UIColor.secondaryLabel))
                 }
                 ForEach(visible, id: \.id) { candidate in
                     resultRow(candidate)
@@ -259,7 +260,7 @@ struct SubtitleSearchView: View {
         case let .failed(provider, error):
             Section {
                 errorMessage(error)
-                    .foregroundStyle(.secondary)
+                    .foregroundColor(Color(UIColor.secondaryLabel))
                 if case .unauthorized = error, let target = SubtitleSetupTarget(provider: provider) {
                     setupButton(target)
                 }
@@ -276,7 +277,7 @@ struct SubtitleSearchView: View {
         case let .skipped(provider, reason):
             Section {
                 skipMessage(reason)
-                    .foregroundStyle(.secondary)
+                    .foregroundColor(Color(UIColor.secondaryLabel))
                 if reason == .needsKey || reason == .notConfigured, let target = SubtitleSetupTarget(provider: provider) {
                     setupButton(target)
                 }
@@ -292,7 +293,7 @@ struct SubtitleSearchView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: candidate.displayName)
-                    .foregroundStyle(.primary)
+                    .foregroundColor(Color(UIColor.label))
                     .lineLimit(2)
                 HStack(spacing: 8) {
                     if let language = candidate.language {
@@ -308,11 +309,11 @@ struct SubtitleSearchView: View {
                     }
                 }
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundColor(Color(UIColor.secondaryLabel))
                 flagLabels(candidate.flags)
                 Text(verbatim: Self.serviceName(for: candidate.provider))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundColor(Color(UIColor.secondaryLabel))
                 if isDownloading(candidate) {
                     ProgressView()
                         .accessibilityLabel(Text("Downloading subtitle", comment: "Accessibility label for the spinner while one subtitle downloads"))
@@ -350,7 +351,7 @@ struct SubtitleSearchView: View {
                 }
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundColor(Color(UIColor.secondaryLabel))
         }
     }
 

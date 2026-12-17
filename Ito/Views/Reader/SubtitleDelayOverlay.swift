@@ -75,7 +75,7 @@ struct SubtitleDelayOverlay: View {
         .foregroundStyle(.white)
         .padding(14)
         .frame(maxWidth: 420)
-        .background(Color.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.black.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var valueText: String {
@@ -88,8 +88,9 @@ struct SubtitleDelayOverlay: View {
         } label: {
             Text(verbatim: String(format: "%+.1f", step))
                 .font(.body.monospacedDigit())
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                .frame(minWidth: 52, minHeight: 44)
+                .background(Color.white.opacity(0.16), in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: label))

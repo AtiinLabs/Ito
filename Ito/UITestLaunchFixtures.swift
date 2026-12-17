@@ -10,6 +10,8 @@ struct UITestLaunchConfiguration {
     nonisolated static let videoPlayerArgument = "--ui-test-video-player"
     nonisolated static let videoFixtureEnvironmentKey = "ITO_UI_TEST_VIDEO_BASE64"
     nonisolated static let videoSecondEpisodeResultEnvironmentKey = "ITO_UI_TEST_VIDEO_SECOND_EPISODE_RESULT"
+    /// "auto" or "manual": installs an offline subtitle finder in the video fixture.
+    nonisolated static let videoSubtitleFinderEnvironmentKey = "ITO_UI_TEST_VIDEO_SUBTITLE_FINDER"
     nonisolated static let videoFixtureFileName = "video-controls.mp4"
     nonisolated static let videoFixturePluginID = "ui-test-video"
     nonisolated static let videoFixtureAnimeKey = "ui-test-video-anime"
@@ -282,6 +284,9 @@ enum VideoPlayerUITestFixture {
         let preferences = LocalVideoSubtitlePreferences()
         dependencies.subtitleAppearanceUpdates = preferences.$rawValue.eraseToAnyPublisher()
         dependencies.saveSubtitleAppearance = { preferences.rawValue = $0 }
+        if let mode = ProcessInfo.processInfo.environment[UITestLaunchConfiguration.videoSubtitleFinderEnvironmentKey] {
+            LocalSubtitleFinder.install(into: &dependencies, automatic: mode == "auto")
+        }
         let viewModel = VideoPlayerViewModel(
             streamLoader: LocalVideoStreamLoader(
                 url: url,
@@ -336,6 +341,73 @@ private nonisolated struct LocalAniSkipLoader: AniSkipLoading {
             AniSkipSegment(kind: .intro, start: 0, end: 4),
             AniSkipSegment(kind: .outro, start: 10, end: 12)
         ]
+    }
+}
+
+/// Offline subtitle finder for UI tests: canned results, a real SRT payload, no network.
+private nonisolated struct LocalSubtitleFinder: SubtitleFinding {
+    @MainActor
+    static func install(into dependencies: inout PreparedVideoPlayerDependencies, automatic: Bool) {
+        dependencies.subtitleFinder = LocalSubtitleFinder()
+        dependencies.subtitleProviderConfigured = { true }
+        dependencies.subtitleFinderPreferences = {
+            SubtitleFinderPreferences(autoFindMode: automatic ? .always : .off, languages: [.english], allowTitleMatching: true)
+        }
+        dependencies.subtitleSeriesResolver = SubtitleSeriesResolver(
+            savedChoice: { _ in nil },
+            trackerAniList: { _ in nil },
+            trackerMAL: { _ in nil },
+            malToAniList: { _ in nil },
+            bangumiMAL: { _ in .none },
+            titleMatch: { _ in .none }
+        )
+        dependencies.subtitleSeriesSearch = { _ in
+            [
+                AniListSeriesCandidate(
+                    aniListID: 1, title: "Video Controls Fixture", romajiTitle: "Video Controls Fixture",
+                    englishTitle: nil, year: 2024, format: .tv, episodeCount: 12, coverURL: nil
+                ),
+                AniListSeriesCandidate(
+                    aniListID: 2, title: "Video Controls Fixture Season 2", romajiTitle: nil,
+                    englishTitle: nil, year: 2025, format: .tv, episodeCount: 12, coverURL: nil
+                )
+            ]
+        }
+    }
+
+    func search(_ request: SubtitleSearchRequest) async -> [SubtitleProviderOutcome] {
+        [
+            .candidates(.openSubtitlesStremio, [
+                Self.candidate("en-1", "Video.Controls.Fixture.S01E01.WEB.en.srt", .english),
+                Self.candidate("es-1", "Video.Controls.Fixture.S01E01.WEB.es.srt", SubtitleLanguage(code: "es"))
+            ]),
+            .skipped(.jimaku, .needsKey),
+            .skipped(.subdl, .needsKey)
+        ]
+    }
+
+    func download(_ candidate: SubtitleCandidate) async throws -> SubtitlePayload {
+        let text = "1\n00:00:00,500 --> 00:00:06,000\nFound subtitles are showing.\n\n"
+            + "2\n00:00:06,500 --> 00:00:12,500\nThis line comes from the offline finder.\n"
+        return SubtitlePayload(candidate: candidate, bytes: Data(text.utf8))
+    }
+
+    private static func candidate(_ id: String, _ name: String, _ language: SubtitleLanguage) -> SubtitleCandidate {
+        var candidate = SubtitleCandidate(
+            id: SubtitleCandidateID(provider: .openSubtitlesStremio, value: id),
+            provider: .openSubtitlesStremio,
+            displayName: name,
+            language: language,
+            languageEvidence: .provider,
+            format: .srt,
+            episode: .exact,
+            flags: [],
+            downloadCount: 1200,
+            fetch: .providerFile(id: id),
+            providerScore: nil
+        )
+        candidate.featureTitle = UITestLaunchConfiguration.videoFixtureTitle
+        return candidate
     }
 }
 #endif

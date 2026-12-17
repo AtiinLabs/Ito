@@ -125,9 +125,16 @@ extension VideoPlayerView {
         )
     }
 
-    /// The top bar has no room for the Find Subtitles button in a compact-width portrait layout; the menu item remains there.
-    var findSubtitlesFitsTopBar: Bool {
-        !(horizontalSizeClass == .compact && verticalSizeClass == .regular)
+    /// Whether the Find Subtitles button fits beside the other top-bar buttons. Only a compact-width portrait bar can
+    /// overflow; there the button moves into the Subtitles menu once the row would need more than seven 44-point slots.
+    func findSubtitlesFitsTopBar(video: Anime.Video) -> Bool {
+        guard horizontalSizeClass == .compact, verticalSizeClass == .regular else { return true }
+        var slots = 4 // Close, Playback Settings, Subtitles, Find Subtitles
+        if viewModel.episodeCatalog.episodes.count > 1 { slots += 1 }
+        if viewModel.pictureInPictureState.isSupported { slots += 1 }
+        if (video.audioTracks?.count ?? 0) > 1 { slots += 1 }
+        if viewModel.videos.count > 1 { slots += 2 } // The quality label is about two buttons wide.
+        return slots <= 7
     }
 
     /// True when a search has produced subtitles to pick; drives the Find Subtitles badge.

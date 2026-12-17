@@ -74,12 +74,20 @@ extension VideoPlayerView {
                     onUndo: { viewModel.dismissAutomaticSubtitle() },
                     onShow: onShowSubtitles
                 )
+                .frame(maxWidth: 560)
+                // The player is always dark; keep the banner's text light on its material.
+                .environment(\.colorScheme, .dark)
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 8)
+        // Below the top bar while it shows, so the banner never covers its buttons.
+        .padding(.top, controlsVisible ? Self.bannerTopInsetBelowControls : 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: viewModel.subtitleFinderState)
+        .animation(.easeOut(duration: 0.2), value: controlsVisible)
     }
+
+    /// Height of the top control bar plus a small gap.
+    static var bannerTopInsetBelowControls: CGFloat { 64 }
 }

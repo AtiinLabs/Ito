@@ -333,13 +333,14 @@ struct VideoPlayerView: View {
                     subtitleOverlay
                     subtitleBannerOverlay { showSubtitleSearch = true }
                     pipSubtitleNotice
-                    subtitleDelayPanel
                     if screenLocked {
                         unlockOverlay
                     } else if controlsVisible {
                         controlsOverlay(video: video)
                             .transition(.opacity)
                     }
+                    // Above the controls, so the centre play button never covers the delay steps.
+                    subtitleDelayPanel
                     if !screenLocked, let segment = viewModel.activeSkipSegment, scrubPosition == nil {
                         skipOverlay(segment)
                     }
@@ -649,7 +650,7 @@ struct VideoPlayerView: View {
             if video.subtitles?.isEmpty == false || viewModel.canSearchSubtitles {
                 subtitlesMenu(video: video)
             }
-            if viewModel.canSearchSubtitles, findSubtitlesFitsTopBar {
+            if viewModel.canSearchSubtitles, findSubtitlesFitsTopBar(video: video) {
                 findSubtitlesButton
             }
             if viewModel.videos.count > 1 {
