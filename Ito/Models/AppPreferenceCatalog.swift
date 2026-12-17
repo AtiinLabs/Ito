@@ -193,7 +193,7 @@ nonisolated public enum AppPreferenceCatalog {
         name: AppPreferenceKeys.subtitleSearchLanguages, defaultValue: "[]"
     ) { isJSONArrayOfStrings($0) }
     public static let subtitleAutoFindMode = AppPreferenceKey<String>(
-        name: AppPreferenceKeys.subtitleAutoFindMode, defaultValue: SubtitleAutoFindModePreference.off.rawValue
+        name: AppPreferenceKeys.subtitleAutoFindMode, defaultValue: SubtitleAutoFindModePreference.always.rawValue
     ) { SubtitleAutoFindModePreference(rawValue: $0) != nil }
     public static let subtitlePreferSDH = boolean(AppPreferenceKeys.subtitlePreferSDH, defaultValue: false)
     public static let subtitleUseQuotaAutomatically = boolean(AppPreferenceKeys.subtitleUseQuotaAutomatically, defaultValue: false)

@@ -5,14 +5,14 @@ import Testing
 
 @MainActor
 struct SubtitlePreferencesTests {
-    @Test func missingSubtitleKeysFallBackToOffAndTitleMatchingOff() async throws {
+    @Test func missingSubtitleKeysFallBackToAlwaysAndTitleMatchingOff() async throws {
         let database = try TestDatabase()
         defer { database.cleanup() }
         let store = AppSettingsStore(dbPool: database.dbPool, networkPolicy: NetworkPolicyCenter())
 
         try await store.reload()
 
-        #expect(store.subtitleAutoFindMode == SubtitleAutoFindModePreference.off.rawValue)
+        #expect(store.subtitleAutoFindMode == SubtitleAutoFindModePreference.always.rawValue)
         #expect(store.subtitleAllowTitleMatching == false)
         #expect(store.subtitleUseQuotaAutomatically == false)
         #expect(store.subtitlePreferSDH == false)
@@ -42,7 +42,7 @@ struct SubtitlePreferencesTests {
 
         try await store.reload()
 
-        #expect(store.subtitleAutoFindMode == SubtitleAutoFindModePreference.off.rawValue)
+        #expect(store.subtitleAutoFindMode == SubtitleAutoFindModePreference.always.rawValue)
         #expect(store.subtitleAllowTitleMatching == false)
         #expect(store.subtitleProviderEnabled == "{\"jimaku\":true,\"subdl\":true}")
         let flagged = Set(store.loadIssues.map(\.key))
@@ -79,6 +79,6 @@ struct SubtitlePreferencesTests {
         await #expect(throws: AppPreferenceError.invalidValue(key: AppPreferenceCatalog.subtitleAutoFindMode.name)) {
             try await store.set("sometimes", for: AppPreferenceCatalog.subtitleAutoFindMode)
         }
-        #expect(store.subtitleAutoFindMode == SubtitleAutoFindModePreference.off.rawValue)
+        #expect(store.subtitleAutoFindMode == SubtitleAutoFindModePreference.always.rawValue)
     }
 }

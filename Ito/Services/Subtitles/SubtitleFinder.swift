@@ -17,6 +17,8 @@ nonisolated enum SubtitleSkipReason: Equatable, Sendable {
     /// The person has not saved a key for this provider, so it was not searched.
     case needsKey
     case notConfigured
+    /// The provider needs the series to be identified before it can search.
+    case needsSeries
     case timedOut
 }
 
@@ -76,7 +78,8 @@ nonisolated struct SubtitleFinder: SubtitleFinding {
         guard let provider = providers[candidate.provider] else {
             throw SubtitleProviderError.invalidRequest
         }
-        guard let credential = await credentials.credential(for: candidate.provider) else {
+        let credential = await credentials.credential(for: candidate.provider)
+        if credential == nil, provider.capabilities.contains(.requiresCredential) {
             throw SubtitleProviderError.unauthorized
         }
         return try await provider.fetch(candidate, credential: credential)
@@ -86,15 +89,21 @@ nonisolated struct SubtitleFinder: SubtitleFinding {
         guard let provider = providers[providerID] else {
             return .skipped(providerID, .notConfigured)
         }
-        guard let credential = await credentials.credential(for: providerID) else {
+        let credential = await credentials.credential(for: providerID)
+        if credential == nil, provider.capabilities.contains(.requiresCredential) {
             return .skipped(providerID, .needsKey)
+        }
+        if request.series == nil,
+           provider.capabilities.contains(.needsAniListID) || !provider.capabilities.contains(.searchesByTitle) {
+            return .skipped(providerID, .needsSeries)
         }
         let cacheKey = SubtitleSearchCacheKey(
             provider: providerID,
             series: request.series,
             season: request.episode.season,
             episode: request.episode.number,
-            languages: request.languages
+            languages: request.languages,
+            title: request.title
         )
         if let cached = await searchCache.candidates(for: cacheKey) {
             return .candidates(providerID, cached)
@@ -103,7 +112,9 @@ nonisolated struct SubtitleFinder: SubtitleFinding {
             series: request.series,
             episode: request.episode,
             languages: request.languages,
-            seriesKey: nil
+            seriesKey: nil,
+            title: request.title,
+            alternateTitles: request.alternateTitles
         )
         let timeoutNanoseconds = timeoutNanoseconds
         return await withTaskGroup(of: SubtitleProviderOutcome.self) { group in
@@ -111,6 +122,8 @@ nonisolated struct SubtitleFinder: SubtitleFinding {
                 do {
                     let candidates = try await provider.search(query, credential: credential)
                     return .candidates(providerID, candidates)
+                } catch SubtitleProviderError.notConfigured {
+                    return .skipped(providerID, .notConfigured)
                 } catch let error as SubtitleProviderError {
                     return .failed(providerID, error)
                 } catch {
@@ -134,10 +147,12 @@ nonisolated struct SubtitleFinder: SubtitleFinding {
 /// Identity of one cached provider search (spec §3.8). Scoped to a finder instance, which lives for one player session.
 nonisolated struct SubtitleSearchCacheKey: Hashable, Sendable {
     let provider: SubtitleProviderID
-    let series: SeriesIdentity
+    let series: SeriesIdentity?
     let season: Int?
     let episode: Int
     let languages: [SubtitleLanguage]
+    /// Title-only searches are keyed by their title so different shows never share results.
+    let title: String
 }
 
 /// In-memory search results with a fixed time-to-live. Expired entries are dropped on read and on write.

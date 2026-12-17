@@ -60,6 +60,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The OpenSubtitles app key stays out of git. CI writes it to the ignored
+      # Configuration/Secrets.xcconfig, which Version.xcconfig includes. Without the
+      # secret the file is not written and the key stays empty.
+      - name: Write the OpenSubtitles key
+        working-directory: Ito
+        env:
+          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+        run: |
+          if [[ -n "$OPENSUBTITLES_API_KEY" ]]; then
+            printf 'OPENSUBTITLES_API_KEY = %s\n' "$OPENSUBTITLES_API_KEY" > Configuration/Secrets.xcconfig
+          fi
+
       - name: Verify release tag location
         working-directory: Ito
         shell: bash

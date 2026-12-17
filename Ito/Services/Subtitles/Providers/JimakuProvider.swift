@@ -14,7 +14,7 @@ nonisolated struct JimakuProvider: SubtitleProvider {
     static let unlistedExtensions: Set<String> = ["sub", "sup", "idx"]
 
     let id = SubtitleProviderID.jimaku
-    let capabilities: SubtitleProviderCapabilities = [.search, .seriesLookup, .requiresCredential]
+    let capabilities: SubtitleProviderCapabilities = [.search, .seriesLookup, .requiresCredential, .needsAniListID]
 
     private let http: SubtitleProviderHTTP
 
@@ -27,13 +27,13 @@ nonisolated struct JimakuProvider: SubtitleProvider {
         )
     }
 
-    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential) async throws -> [SubtitleCandidate] {
+    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential?) async throws -> [SubtitleCandidate] {
         let key = try Self.key(credential)
         let entryID: Int
         if let seriesKey = query.seriesKey {
             entryID = try Self.entryID(from: seriesKey)
         } else {
-            guard let resolved = try await resolveEntryID(for: query.series, key: key) else { return [] }
+            guard let series = query.series, let resolved = try await resolveEntryID(for: series, key: key) else { return [] }
             entryID = resolved
         }
         let files = try await fileList(entryID: entryID, episode: query.episode.number, key: key)
@@ -43,13 +43,13 @@ nonisolated struct JimakuProvider: SubtitleProvider {
     }
 
     /// Resolves the Jimaku entry for a series by title, so the finder can store the key for later searches.
-    func seriesKey(for series: SeriesIdentity, credential: SubtitleCredential) async throws -> ProviderSeriesKey? {
+    func seriesKey(for series: SeriesIdentity, credential: SubtitleCredential?) async throws -> ProviderSeriesKey? {
         let key = try Self.key(credential)
         guard let entryID = try await resolveEntryID(for: series, key: key) else { return nil }
         return ProviderSeriesKey(provider: .jimaku, value: String(entryID))
     }
 
-    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential) async throws -> SubtitlePayload {
+    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential?) async throws -> SubtitlePayload {
         let key = try Self.key(credential)
         guard candidate.provider == .jimaku, case let .url(url) = candidate.fetch else {
             throw SubtitleProviderError.invalidRequest
@@ -165,7 +165,8 @@ nonisolated struct JimakuProvider: SubtitleProvider {
         return value
     }
 
-    private static func key(_ credential: SubtitleCredential) throws -> String {
+    private static func key(_ credential: SubtitleCredential?) throws -> String {
+        guard let credential else { throw SubtitleProviderError.unauthorized }
         guard credential.provider == .jimaku else { throw SubtitleProviderError.invalidRequest }
         let secret = credential.secret.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !secret.isEmpty else { throw SubtitleProviderError.unauthorized }

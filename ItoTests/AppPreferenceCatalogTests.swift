@@ -120,7 +120,7 @@ struct AppPreferenceCatalogTests {
             .init(entry: .subscriptionAttentionNotifications, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .videoSubtitleAppearance, source: .string, defaultJSON: "\"\"", accepted: ["", "{\"futureSetting\":true}"], invalid: [NSNumber(value: 1), NSNumber(value: false)]),
             .init(entry: .subtitleSearchLanguages, source: .string, defaultJSON: "\"[]\"", accepted: ["[]", "[\"en\",\"ja\"]"], invalid: ["{}", "not json", NSNumber(value: 1)]),
-            .init(entry: .subtitleAutoFindMode, source: .string, defaultJSON: "\"off\"", accepted: SubtitleAutoFindModePreference.allCases.map(\.rawValue), invalid: ["Off", "", NSNumber(value: 1)]),
+            .init(entry: .subtitleAutoFindMode, source: .string, defaultJSON: "\"always\"", accepted: SubtitleAutoFindModePreference.allCases.map(\.rawValue), invalid: ["Off", "", NSNumber(value: 1)]),
             .init(entry: .subtitlePreferSDH, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .subtitleUseQuotaAutomatically, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .subtitleAllowTitleMatching, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),

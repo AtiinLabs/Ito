@@ -23,8 +23,8 @@ extension VideoPlayerViewModel {
     /// Subtitle delays are stored in milliseconds and limited to one minute either way.
     static let subtitleDelayRange: ClosedRange<Double> = -60...60
 
-    /// The providers Ito searches. OpenSubtitles needs an app key and is not offered yet.
-    private static let searchedProviders: [SubtitleProviderID] = [.jimaku, .subdl]
+    /// The providers Ito searches, in preference order. OpenSubtitles is built in; the others need the person's key.
+    private static let searchedProviders: [SubtitleProviderID] = [.opensubtitles, .jimaku, .subdl]
 
     var subtitleSeriesTitle: String? {
         subtitleSeries?.identity.titles.first ?? anime.title
@@ -257,28 +257,36 @@ extension VideoPlayerViewModel {
                 return
             }
             guard let self, self.isCurrentSubtitleSearch(generation) else { return }
-            guard case let .resolved(series, evidence) = resolution else {
+            let series: SeriesIdentity?
+            if case let .resolved(resolved, evidence) = resolution {
+                self.subtitleSeries = (resolved, evidence)
+                self.subtitleSeriesTrusted = Self.isTrusted(evidence)
+                series = resolved
+            } else {
+                // Title-based providers still search; results are trusted only when their show title matches.
                 self.subtitleSeries = nil
-                if !automatic { self.subtitleSearchState = .needsMatch }
-                return
+                self.subtitleSeriesTrusted = false
+                series = nil
             }
-            self.subtitleSeries = (series, evidence)
-            self.subtitleSeriesTrusted = Self.isTrusted(evidence)
 
             let providers = Self.searchedProviders.filter {
                 !automatic || !$0.costsQuota || preferences.useQuotaAutomatically
             }
+            let titles = Self.searchTitles(series: series, fallback: title)
             let request = SubtitleSearchRequest(
                 media: media,
                 episodeKey: episodeKey,
                 series: series,
                 episode: EpisodeTarget(number: target.number, season: nil, evidence: .metadata),
                 languages: preferences.languages,
-                providers: providers
+                providers: providers,
+                title: titles.first ?? title,
+                alternateTitles: Array(titles.dropFirst())
             )
             let outcomes = await finder.search(request).map { Self.ranked($0, languages: preferences.languages) }
             guard self.isCurrentSubtitleSearch(generation) else { return }
-            self.subtitleSearchState = .results(outcomes)
+            let found = outcomes.contains { if case let .candidates(_, list) = $0 { !list.isEmpty } else { false } }
+            self.subtitleSearchState = !found && series == nil ? .needsMatch : .results(outcomes)
             if automatic {
                 self.applyAutomaticPick(outcomes, preferences: preferences, isSpecial: target.isSpecial)
             }
@@ -295,7 +303,14 @@ extension VideoPlayerViewModel {
             if case let .candidates(_, list) = outcome { return list }
             return []
         }
-        guard !candidates.isEmpty else { return }
+        // Without a trusted series link, only results filed under this show's own title may be picked automatically.
+        let trustedCandidates = subtitleSeriesTrusted
+            ? candidates
+            : candidates.filter { Self.titleMatches($0.featureTitle, titles: Self.searchTitles(series: nil, fallback: anime.title)) }
+        guard !trustedCandidates.isEmpty else {
+            subtitleFinderState = .chooseAvailable
+            return
+        }
         guard !pictureInPictureState.isActive else {
             // Never switch tracks while Picture in Picture shows the burned-in subtitles.
             subtitleAutoPickDeferred = true
@@ -304,8 +319,8 @@ extension VideoPlayerViewModel {
         let pick = SubtitleAutoPickPolicy.pick(
             mode: preferences.autoFindMode,
             sourceHasSubtitles: selectedVideo?.subtitles?.isEmpty == false,
-            seriesIsTrusted: subtitleSeriesTrusted,
-            candidates: candidates,
+            seriesIsTrusted: true,
+            candidates: trustedCandidates,
             languages: preferences.languages,
             isPictureInPicture: false
         )
@@ -316,12 +331,37 @@ extension VideoPlayerViewModel {
         downloadAndShow(pick, automatic: true)
     }
 
+    /// Titles to search with: the resolved series' titles first, else the source's own title.
+    private static func searchTitles(series: SeriesIdentity?, fallback: String) -> [String] {
+        var titles: [String] = []
+        for title in (series?.titles ?? []) + [fallback] {
+            let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, !titles.contains(where: { normalizedTitle($0) == normalizedTitle(trimmed) }) else { continue }
+            titles.append(trimmed)
+        }
+        return Array(titles.prefix(4))
+    }
+
+    private static func titleMatches(_ featureTitle: String?, titles: [String]) -> Bool {
+        guard let featureTitle else { return false }
+        let feature = normalizedTitle(featureTitle)
+        return !feature.isEmpty && titles.contains { normalizedTitle($0) == feature }
+    }
+
+    /// Case-, accent- and punctuation-insensitive title key.
+    private static func normalizedTitle(_ title: String) -> String {
+        title.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+            .map(String.init).joined()
+    }
+
     private func downloadAndShow(_ candidate: SubtitleCandidate, automatic: Bool) {
         guard let finder = dependencies.subtitleFinder else { return }
         let selection = UUID()
         pendingSubtitleSelection = selection
         let episodeNumber = Self.searchEpisode(for: episode)?.number
-        Task { @MainActor [weak self] in
+        subtitleDownloadTask?.cancel()
+        subtitleDownloadTask = Task { @MainActor [weak self] in
             let found: FoundSubtitle
             do {
                 let payload = try await finder.download(candidate)
@@ -406,10 +446,6 @@ extension VideoPlayerViewModel {
     }
 
     private static func providerName(_ provider: SubtitleProviderID) -> String {
-        switch provider {
-        case .jimaku: "Jimaku"
-        case .subdl: "SubDL"
-        case .opensubtitles: "OpenSubtitles"
-        }
+        provider.displayName
     }
 }

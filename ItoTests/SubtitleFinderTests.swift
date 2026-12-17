@@ -229,15 +229,15 @@ private struct FakeSubtitleProvider: SubtitleProvider {
     /// When set, `search` rejects any credential whose secret differs, so the finder must pass the right key.
     var requiredSecret: String?
 
-    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential) async throws -> [SubtitleCandidate] {
+    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential?) async throws -> [SubtitleCandidate] {
         try Task.checkCancellation()
-        if let requiredSecret, credential.secret != requiredSecret {
+        if let requiredSecret, credential?.secret != requiredSecret {
             throw SubtitleProviderError.unauthorized
         }
         return try searchResult.get()
     }
 
-    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential) async throws -> SubtitlePayload {
+    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential?) async throws -> SubtitlePayload {
         SubtitlePayload(candidate: candidate, bytes: payload)
     }
 }
@@ -247,12 +247,12 @@ private struct HangingSubtitleProvider: SubtitleProvider {
     let id: SubtitleProviderID
     let capabilities: SubtitleProviderCapabilities = [.search]
 
-    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential) async throws -> [SubtitleCandidate] {
+    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential?) async throws -> [SubtitleCandidate] {
         try await Task.sleep(nanoseconds: 3_600_000_000_000)
         return []
     }
 
-    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential) async throws -> SubtitlePayload {
+    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential?) async throws -> SubtitlePayload {
         throw SubtitleProviderError.invalidRequest
     }
 }

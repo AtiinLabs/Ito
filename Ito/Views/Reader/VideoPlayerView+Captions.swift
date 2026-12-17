@@ -80,4 +80,65 @@ extension VideoPlayerView {
             comment: "Found subtitle track label: language name, then the subtitle service name"
         )
     }
+
+    /// True while a subtitle search is running; drives the Find Subtitles button's activity indicator.
+    var isSearchingSubtitles: Bool {
+        if case .searching = viewModel.subtitleSearchState { return true }
+        return false
+    }
+
+    /// True when a search has produced subtitles to pick; drives the Find Subtitles button's found indicator.
+    var hasFoundSubtitles: Bool {
+        if !viewModel.foundSubtitles.isEmpty { return true }
+        guard case let .results(outcomes) = viewModel.subtitleSearchState else { return false }
+        return outcomes.contains { outcome in
+            if case let .candidates(_, list) = outcome { return !list.isEmpty }
+            return false
+        }
+    }
+
+    /// Activity or found indicator drawn over the Find Subtitles icon; nothing when idle.
+    @ViewBuilder
+    var subtitleFindBadge: some View {
+        if isSearchingSubtitles {
+            ProgressView()
+                .scaleEffect(0.6)
+                .frame(width: 44, height: 44)
+        } else if hasFoundSubtitles {
+            Circle()
+                .fill(Color.accentColor)
+                .frame(width: 8, height: 8)
+                .frame(width: 44, height: 44, alignment: .topTrailing)
+        }
+    }
+
+    /// VoiceOver state for the Find Subtitles button; empty when idle.
+    var subtitleFindAccessibilityValue: String {
+        if isSearchingSubtitles {
+            return String(localized: "Searching", comment: "VoiceOver value for the Find Subtitles button while a search runs")
+        }
+        if hasFoundSubtitles {
+            return String(localized: "Subtitles found", comment: "VoiceOver value for the Find Subtitles button when subtitles are found")
+        }
+        return ""
+    }
+
+    /// Player HUD button that opens subtitle search; carries the searching and found indicators.
+    var findSubtitlesButton: some View {
+        Button {
+            revealControls()
+            subtitleSheet = .search
+        } label: {
+            Label(
+                String(localized: "Find Subtitles", comment: "Player HUD button that opens the subtitle search sheet"),
+                systemImage: "text.magnifyingglass"
+            )
+            .labelStyle(.iconOnly)
+            .frame(width: 44, height: 44)
+            .overlay { subtitleFindBadge }
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("videoFindSubtitles")
+        .accessibilityValue(subtitleFindAccessibilityValue)
+    }
 }

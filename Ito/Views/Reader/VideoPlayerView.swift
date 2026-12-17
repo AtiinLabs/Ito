@@ -592,7 +592,7 @@ struct VideoPlayerView: View {
         }
     }
 
-    private func revealControls() {
+    func revealControls() {
         controlInteraction &+= 1
         setControlsVisible(true)
     }
@@ -709,6 +709,9 @@ struct VideoPlayerView: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("videoSubtitles")
+            }
+            if viewModel.canSearchSubtitles {
+                findSubtitlesButton
             }
             if viewModel.videos.count > 1 {
                 Button {

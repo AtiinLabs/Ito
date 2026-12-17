@@ -484,6 +484,12 @@ Title of the sheet that sets up automatic downloads for a series */
 /* Discord status: source name */
 "Browsing at %@" = "Browsing at %@";
 
+/* OpenSubtitles row value when no built-in account is saved */
+"Built In · Sign In" = "Built In · Sign In";
+
+/* OpenSubtitles row value when the built-in account is saved */
+"Built In · Signed In" = "Built In · Signed In";
+
 /* Label under a source that is offered only in a build for an older version of Ito, which this version can't run. It is a status, not a button. */
 "Built for an older Ito" = "Built for an older Ito";
 
@@ -656,6 +662,9 @@ Reader chapter list: heading above the list of chapters */
 "Choose one of the offered options." = "Choose one of the offered options.";
 
 "Choose the Ito plugin that matches \"%@\". This mapping will be remembered for future imports." = "Choose the Ito plugin that matches \"%@\". This mapping will be remembered for future imports.";
+
+/* Skipped provider: it needs the series to be identified first */
+"Choose the series to search this provider." = "Choose the series to search this provider.";
 
 /* Instruction at the top of Category Mapping */
 "Choose where each server category goes in Ito." = "Choose where each server category goes in Ito.";
@@ -1344,7 +1353,8 @@ Subtitle naming the currently watched episode */
 
 "Find Manga, Anime, and Novels across all your plugins." = "Find Manga, Anime, and Novels across all your plugins.";
 
-/* Title of the subtitle search sheet */
+/* Player HUD button that opens the subtitle search sheet
+Title of the subtitle search sheet */
 "Find Subtitles" = "Find Subtitles";
 
 /* Scanlator sheet: the source is being asked to list every upload of the series. */
@@ -1507,6 +1517,9 @@ Button. The person states they looked at the server themselves after a request w
 "Invalid Server Address" = "Invalid Server Address";
 
 "Invalid URL" = "Invalid URL";
+
+/* Error when OpenSubtitles rejects the username or password */
+"Invalid username or password." = "Invalid username or password.";
 
 /* Series details: detail saying a started server action is not complete and did not change this device. */
 "It may not be finished yet. Nothing changed on this iPhone." = "It may not be finished yet. Nothing changed on this iPhone.";
@@ -2217,6 +2230,9 @@ Scanlator choice: the chapters whose source names no scanlator. */
 Dismisses the server connection review without connecting */
 "Not Now" = "Not Now";
 
+/* OpenSubtitles row value when this build has no OpenSubtitles API key */
+"Not Set Up" = "Not Set Up";
+
 /* Automatic downloads: an active rule that has not been checked since it was turned on */
 "Not checked yet" = "Not checked yet";
 
@@ -2398,6 +2414,9 @@ Automatic downloads: status of a series whose rule is turned off */
 /* A source needs user interaction that background work cannot perform. */
 "Open this source to continue in the foreground." = "Open this source to continue in the foreground.";
 
+/* Error when the OpenSubtitles sign-in request fails for a temporary reason */
+"OpenSubtitles couldn't be reached. Try again." = "OpenSubtitles couldn't be reached. Try again.";
+
 /* Reader route status: a chapter picked from the chapter list is opening in the other reader; the interpolated title is untranslated source content */
 "Opening %@..." = "Opening %@...";
 
@@ -2491,6 +2510,9 @@ Waiting change kind: reading position. The number is the page. */
 /* Banner: a server action finished for some chapters and failed for others
 Series details: a server action finished for some chapters and failed for others. */
 "Partly done on the server" = "Partly done on the server";
+
+/* Placeholder for the OpenSubtitles password field */
+"Password" = "Password";
 
 /* Pauses video playback
 Rule sheet: pause the rule */
@@ -3218,6 +3240,9 @@ Subtitle font option that uses a rounded system design */
 
 "Search was cancelled." = "Search was cancelled.";
 
+/* VoiceOver value for the Find Subtitles button while a search runs */
+"Searching" = "Searching";
+
 "Searching for \"%@\"…" = "Searching for \"%@\"…";
 
 "Searching installed sources..." = "Searching installed sources...";
@@ -3416,12 +3441,14 @@ Title for the current server connection status */
 
 "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address." = "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address.";
 
+/* Button that checks OpenSubtitles credentials and saves them */
 "Sign In" = "Sign In";
 
 "Sign In to %@" = "Sign In to %@";
 
 "Sign In with %@" = "Sign In with %@";
 
+/* Button that removes the saved OpenSubtitles account */
 "Sign Out" = "Sign Out";
 
 "Sign in to Bangumi with a personal access token." = "Sign in to Bangumi with a personal access token.";
@@ -3434,6 +3461,9 @@ Title for the current server connection status */
 "Sign in to this source to continue." = "Sign in to this source to continue.";
 
 "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed." = "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed.";
+
+/* OpenSubtitles status when the account is saved */
+"Signed in" = "Signed in";
 
 "Signing in through" = "Signing in through";
 
@@ -3575,7 +3605,8 @@ History: the source a series was read on was removed */
 /* Series details: the server accepted a server action as work that is still running. */
 "Started on the server" = "Started on the server";
 
-/* Section header for waiting and paused sync counts
+/* Label for the OpenSubtitles sign-in status row
+Section header for waiting and paused sync counts
 Subtitle provider key status row title */
 "Status" = "Status";
 
@@ -3642,6 +3673,9 @@ Title of the alert shown when a Player setting fails */
 
 /* VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture */
 "Subtitles can't be shown in Picture in Picture for this video." = "Subtitles can't be shown in Picture in Picture for this video.";
+
+/* VoiceOver value for the Find Subtitles button when subtitles are found */
+"Subtitles found" = "Subtitles found";
 
 /* Sample spoken line shown in the subtitle appearance preview */
 "Subtitles will look like this." = "Subtitles will look like this.";
@@ -3738,6 +3772,15 @@ Section header for subtitle text settings */
 "The MangaBaka session expired. Sign in again." = "The MangaBaka session expired. Sign in again.";
 
 "The MyAnimeList session expired. Sign in again." = "The MyAnimeList session expired. Sign in again.";
+
+/* Error when the OpenSubtitles account cannot be read from the Keychain */
+"The account couldn't be read from the Keychain. Unlock your device and try again." = "The account couldn't be read from the Keychain. Unlock your device and try again.";
+
+/* Error when the OpenSubtitles account cannot be removed from the Keychain */
+"The account couldn't be removed. Try again." = "The account couldn't be removed. Try again.";
+
+/* Error when the OpenSubtitles account cannot be saved to the Keychain */
+"The account couldn't be saved. Try again." = "The account couldn't be saved. Try again.";
 
 "The account this progress was recorded under could not be verified." = "The account this progress was recorded under could not be verified.";
 
@@ -4546,6 +4589,9 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 
 "Use this when a source stays blocked by Cloudflare or a website login stops working." = "Use this when a source stays blocked by Cloudflare or a website login stops working.";
 
+/* Placeholder for the OpenSubtitles username field */
+"Username" = "Username";
+
 /* Footer explaining the use system style toggle */
 "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning." = "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning.";
 
@@ -4774,6 +4820,9 @@ Download state: an automatic download is queued, but the space for automatic dow
 
 /* Video player error when the network policy refuses to start or continue playback. */
 "Your network settings don't allow this episode to play right now." = "Your network settings don't allow this episode to play right now.";
+
+/* Footer explaining how OpenSubtitles credentials are checked and stored */
+"Your password is checked with OpenSubtitles and then stored in the Keychain on this device." = "Your password is checked with OpenSubtitles and then stored in the Keychain on this device.";
 
 /* Automatic downloads review: why the next chapters cannot be chosen */
 "Your read marks only record chapter numbers, so Ito can't tell which exact chapters you have read." = "Your read marks only record chapter numbers, so Ito can't tell which exact chapters you have read.";

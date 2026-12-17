@@ -34,11 +34,7 @@ final class SubtitleProviderAccountViewModel: ObservableObject {
 
     /// Product name. Provider names are not translated.
     var displayName: String {
-        switch provider {
-        case .jimaku: return "Jimaku"
-        case .subdl: return "SubDL"
-        case .opensubtitles: return "OpenSubtitles"
-        }
+        provider.displayName
     }
 
     func load() async {

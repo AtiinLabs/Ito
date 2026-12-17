@@ -59,7 +59,7 @@ final class JimakuProviderTests: XCTestCase {
     func testAniListEntryIsTheSeriesKeyAndAmbiguityLeavesNoKey() async throws {
         let resolved = JimakuTransportStub(routes: [Self.searchAniList: .ok(#"[{"id":42}]"#)])
         let ambiguous = JimakuTransportStub(routes: [Self.searchAniList: .ok(#"[{"id":42},{"id":43}]"#)])
-        let series = Self.query().series
+        let series = try XCTUnwrap(Self.query().series)
 
         let key = try await Self.makeProvider(stub: resolved).seriesKey(for: series, credential: Self.credential)
         let ambiguousKey = try await Self.makeProvider(stub: ambiguous).seriesKey(for: series, credential: Self.credential)

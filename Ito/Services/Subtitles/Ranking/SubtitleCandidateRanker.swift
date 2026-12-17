@@ -134,9 +134,9 @@ nonisolated enum SubtitleCandidateRanker {
 
     private static func providerOrder(_ provider: SubtitleProviderID) -> Int {
         switch provider {
-        case .jimaku: 0
-        case .subdl: 1
-        case .opensubtitles: 2
+        case .opensubtitles: 0
+        case .jimaku: 1
+        case .subdl: 2
         }
     }
 }

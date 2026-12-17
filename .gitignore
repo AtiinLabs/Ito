@@ -52,3 +52,6 @@ Carthage/Build/
 
 # Python (repository scripts)
 __pycache__/
+
+# Local build secrets; see Configuration/Secrets.example.xcconfig
+Configuration/Secrets.xcconfig

@@ -350,6 +350,8 @@ struct SubtitleSearchView: View {
             return Text("Add a key in Player settings to search this provider.", comment: "Skipped provider: no API key is saved")
         case .notConfigured:
             return Text("This provider isn't set up.", comment: "Skipped provider: the provider is not configured")
+        case .needsSeries:
+            return Text("Choose the series to search this provider.", comment: "Skipped provider: it needs the series to be identified first")
         case .timedOut:
             return Text("This provider took too long to respond.", comment: "Skipped provider: the search timed out")
         }
@@ -414,11 +416,7 @@ struct SubtitleSearchView: View {
 
     /// Service names are proper nouns, so they stay untranslated.
     static func serviceName(for provider: SubtitleProviderID) -> String {
-        switch provider {
-        case .jimaku: return "Jimaku"
-        case .subdl: return "SubDL"
-        case .opensubtitles: return "OpenSubtitles"
-        }
+        provider.displayName
     }
 
     private static func formatBadge(_ format: SubtitleFormat) -> String? {

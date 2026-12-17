@@ -28,8 +28,9 @@ extension SubtitleAutoFindModePreference {
 final class PlayerSettingsViewModel: ObservableObject {
     @Published private(set) var jimakuConnected = false
     @Published private(set) var subdlConnected = false
+    @Published private(set) var openSubtitlesSignedIn = false
     @Published private(set) var languages: [SubtitleLanguage] = []
-    @Published private(set) var autoFindMode: SubtitleAutoFindModePreference = .off
+    @Published private(set) var autoFindMode: SubtitleAutoFindModePreference = .always
     @Published private(set) var allowTitleMatching = false
     @Published private(set) var preferHearingImpaired = false
     @Published private(set) var cacheBytes: Int?
@@ -37,6 +38,7 @@ final class PlayerSettingsViewModel: ObservableObject {
 
     private let settingsStore: AppSettingsStore
     private let keys: any SubtitleProviderKeyStoring
+    private let credentials: any OpenSubtitlesCredentialStoring
     private let cache: (any SubtitleCacheStoring)?
     private var cancellables = Set<AnyCancellable>()
 
@@ -44,17 +46,19 @@ final class PlayerSettingsViewModel: ObservableObject {
     init(
         settingsStore: AppSettingsStore,
         keys: any SubtitleProviderKeyStoring,
-        cache: (any SubtitleCacheStoring)?
+        cache: (any SubtitleCacheStoring)?,
+        credentials: any OpenSubtitlesCredentialStoring
     ) {
         self.settingsStore = settingsStore
         self.keys = keys
+        self.credentials = credentials
         self.cache = cache
 
         settingsStore.$subtitleSearchLanguages
             .sink { [weak self] in self?.languages = Self.decodeLanguages($0) }
             .store(in: &cancellables)
         settingsStore.$subtitleAutoFindMode
-            .sink { [weak self] in self?.autoFindMode = SubtitleAutoFindModePreference(rawValue: $0) ?? .off }
+            .sink { [weak self] in self?.autoFindMode = SubtitleAutoFindModePreference(rawValue: $0) ?? .always }
             .store(in: &cancellables)
         settingsStore.$subtitleAllowTitleMatching
             .sink { [weak self] in self?.allowTitleMatching = $0 }
@@ -75,6 +79,15 @@ final class PlayerSettingsViewModel: ObservableObject {
         autoFindMode.settingsTitle
     }
 
+    var openSubtitlesSummary: String {
+        guard OpenSubtitlesAppKey.current != nil else {
+            return String(localized: "Not Set Up", comment: "OpenSubtitles row value when this build has no OpenSubtitles API key")
+        }
+        return openSubtitlesSignedIn
+            ? String(localized: "Built In · Signed In", comment: "OpenSubtitles row value when the built-in account is saved")
+            : String(localized: "Built In · Sign In", comment: "OpenSubtitles row value when no built-in account is saved")
+    }
+
     var cacheSummary: String {
         guard cache != nil else {
             return String(localized: "Unavailable", comment: "Subtitle cache size when the cache folder cannot be opened")
@@ -87,6 +100,9 @@ final class PlayerSettingsViewModel: ObservableObject {
         do {
             jimakuConnected = try await keys.key(for: .jimaku) != nil
             subdlConnected = try await keys.key(for: .subdl) != nil
+            let username = try await credentials.accountSecret(.openSubtitlesUsername)
+            let password = try await credentials.accountSecret(.openSubtitlesPassword)
+            openSubtitlesSignedIn = username != nil && password != nil
         } catch {
             failureMessage = String(
                 localized: "Subtitle keys couldn't be read from the Keychain.",

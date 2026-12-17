@@ -29,7 +29,7 @@ nonisolated struct SubDLProvider: SubtitleProvider {
     ]
 
     let id = SubtitleProviderID.subdl
-    let capabilities: SubtitleProviderCapabilities = [.search, .seriesLookup, .requiresCredential]
+    let capabilities: SubtitleProviderCapabilities = [.search, .seriesLookup, .requiresCredential, .searchesByTitle]
 
     private let http: SubtitleProviderHTTP
 
@@ -42,13 +42,14 @@ nonisolated struct SubDLProvider: SubtitleProvider {
         )
     }
 
-    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential) async throws -> [SubtitleCandidate] {
+    func search(_ query: SubtitleProviderQuery, credential: SubtitleCredential?) async throws -> [SubtitleCandidate] {
         let key = try Self.key(credential)
         let movieID: String
         if let seriesKey = query.seriesKey {
             movieID = try Self.movieID(from: seriesKey)
         } else {
-            guard let resolved = try await resolveMovieID(for: query.series, key: key) else { return [] }
+            let titles = query.series?.titles ?? [query.title] + query.alternateTitles
+            guard let resolved = try await resolveMovieID(titles: titles, key: key) else { return [] }
             movieID = resolved
         }
         let subtitles = try await subtitleList(movieID: movieID, query: query, key: key)
@@ -58,13 +59,13 @@ nonisolated struct SubDLProvider: SubtitleProvider {
     }
 
     /// Resolves the SubDL movie id for a series by title, so the finder can store the key for later searches.
-    func seriesKey(for series: SeriesIdentity, credential: SubtitleCredential) async throws -> ProviderSeriesKey? {
+    func seriesKey(for series: SeriesIdentity, credential: SubtitleCredential?) async throws -> ProviderSeriesKey? {
         let key = try Self.key(credential)
-        guard let movieID = try await resolveMovieID(for: series, key: key) else { return nil }
+        guard let movieID = try await resolveMovieID(titles: series.titles, key: key) else { return nil }
         return ProviderSeriesKey(provider: .subdl, value: movieID)
     }
 
-    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential) async throws -> SubtitlePayload {
+    func fetch(_ candidate: SubtitleCandidate, credential: SubtitleCredential?) async throws -> SubtitlePayload {
         let key = try Self.key(credential)
         guard candidate.provider == .subdl else { throw SubtitleProviderError.invalidRequest }
         if case .unsupported = candidate.format {
@@ -81,14 +82,16 @@ nonisolated struct SubDLProvider: SubtitleProvider {
         case let .subdlFile(fileID):
             let url = try Self.downloadURL(fileID: fileID, format: candidate.format == .zip ? "zip" : "file")
             bytes = try await http.get(url, authorization: Self.bearer(key), accept: nil, limit: limit)
+        case .providerFile:
+            throw SubtitleProviderError.invalidRequest
         }
         return SubtitlePayload(candidate: candidate, bytes: bytes)
     }
 
     // MARK: - Requests
 
-    private func resolveMovieID(for series: SeriesIdentity, key: String) async throws -> String? {
-        for title in series.titles.prefix(3) {
+    private func resolveMovieID(titles: [String], key: String) async throws -> String? {
+        for title in titles.prefix(3) {
             let term = title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard term.count >= Self.minimumTitleLength else { continue }
             let url = try Self.apiURL("/api/v2/movies/search", items: [
@@ -251,7 +254,8 @@ nonisolated struct SubDLProvider: SubtitleProvider {
 
     // MARK: - Identifiers and URLs
 
-    private static func key(_ credential: SubtitleCredential) throws -> String {
+    private static func key(_ credential: SubtitleCredential?) throws -> String {
+        guard let credential else { throw SubtitleProviderError.unauthorized }
         guard credential.provider == .subdl else { throw SubtitleProviderError.invalidRequest }
         let secret = credential.secret.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !secret.isEmpty else { throw SubtitleProviderError.unauthorized }

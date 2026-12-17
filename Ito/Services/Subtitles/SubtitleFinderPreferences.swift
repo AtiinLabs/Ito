@@ -10,7 +10,7 @@ nonisolated struct SubtitleFinderPreferences: Equatable, Sendable {
     let useQuotaAutomatically: Bool
 
     init(
-        autoFindMode: SubtitleAutoFindModePreference = .off,
+        autoFindMode: SubtitleAutoFindModePreference = .always,
         languages: [SubtitleLanguage] = SubtitleFinderPreferences.defaultLanguages(),
         allowTitleMatching: Bool = false,
         useQuotaAutomatically: Bool = false
@@ -55,6 +55,6 @@ nonisolated struct SubtitleFinderPreferences: Equatable, Sendable {
 extension SubtitleProviderID {
     /// Whether a download draws on a paid or capped quota. Automatic search skips these unless the user opts in.
     var costsQuota: Bool {
-        self == .subdl || self == .opensubtitles
+        self == .subdl
     }
 }

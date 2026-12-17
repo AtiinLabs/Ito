@@ -4,20 +4,27 @@ import SwiftUI
 struct PlayerSettingsScreen: View {
     @StateObject private var viewModel: PlayerSettingsViewModel
     private let keys: any SubtitleProviderKeyStoring
+    private let credentials: any OpenSubtitlesCredentialStoring
+    private let openSubtitlesVerifier: any OpenSubtitlesSignInVerifying
     private let onOpenAppearance: () -> Void
 
     init(
         settingsStore: AppSettingsStore,
         keys: any SubtitleProviderKeyStoring,
         cache: (any SubtitleCacheStoring)?,
+        credentials: any OpenSubtitlesCredentialStoring,
+        openSubtitlesVerifier: any OpenSubtitlesSignInVerifying,
         onOpenAppearance: @escaping () -> Void
     ) {
         _viewModel = StateObject(wrappedValue: PlayerSettingsViewModel(
             settingsStore: settingsStore,
             keys: keys,
-            cache: cache
+            cache: cache,
+            credentials: credentials
         ))
         self.keys = keys
+        self.credentials = credentials
+        self.openSubtitlesVerifier = openSubtitlesVerifier
         self.onOpenAppearance = onOpenAppearance
     }
 
@@ -25,6 +32,7 @@ struct PlayerSettingsScreen: View {
 
     enum Route: Hashable {
         case jimaku
+        case openSubtitles
         case subdl
         case languages
         case autoFind
@@ -34,6 +42,7 @@ struct PlayerSettingsScreen: View {
         PlayerSettingsView(
             jimakuConnected: viewModel.jimakuConnected,
             subdlConnected: viewModel.subdlConnected,
+            openSubtitlesSummary: viewModel.openSubtitlesSummary,
             preferredLanguagesSummary: viewModel.languagesSummary,
             autoFindSummary: viewModel.autoFindSummary,
             cacheSummary: viewModel.cacheSummary,
@@ -46,6 +55,7 @@ struct PlayerSettingsScreen: View {
                 set: { viewModel.setPreferHearingImpaired($0) }
             ),
             onOpenJimaku: { route = .jimaku },
+            onOpenOpenSubtitles: { route = .openSubtitles },
             onOpenSubDL: { route = .subdl },
             onEditLanguages: { route = .languages },
             onEditAutoFind: { route = .autoFind },
@@ -82,6 +92,8 @@ struct PlayerSettingsScreen: View {
         switch route {
         case .jimaku:
             SubtitleProviderAccountView(provider: .jimaku, keys: keys)
+        case .openSubtitles:
+            OpenSubtitlesAccountView(credentials: credentials, verifier: openSubtitlesVerifier)
         case .subdl:
             SubtitleProviderAccountView(provider: .subdl, keys: keys)
         case .languages:

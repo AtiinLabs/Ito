@@ -100,6 +100,8 @@ final class VideoPlayerViewModel: ObservableObject {
     private var preparationOperationID: UUID?
     var subtitleOperationID: UUID?
     var subtitleSearchTask: Task<Void, Never>?
+    /// The download for the latest found-subtitle selection; a newer selection cancels it.
+    var subtitleDownloadTask: Task<Void, Never>?
     var subtitleSearchGeneration: UInt64 = 0
     var subtitleDelayPersistTask: Task<Void, Never>?
     var subtitleAutoPickDeferred = false

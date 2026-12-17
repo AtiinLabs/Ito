@@ -63,6 +63,17 @@ nonisolated struct SubtitleProviderHTTP: Sendable {
         return data
     }
 
+    /// Sends a request the caller built, such as a POST with a JSON body or extra auth headers. It applies the same
+    /// host allowlist, rate gate, body bound and status mapping as `get`. The caller sets every header and the body.
+    func perform(_ request: URLRequest, limit: Int) async throws -> Data {
+        guard let url = request.url, let host = Self.exactHost(of: url), allowedHosts.contains(host) else {
+            throw SubtitleProviderError.invalidRequest
+        }
+        try await gate.admit()
+        let (data, _) = try await send(request, limit: limit)
+        return data
+    }
+
     private func send(_ request: URLRequest, limit: Int) async throws -> (Data, HTTPURLResponse) {
         let data: Data
         let response: URLResponse

@@ -568,12 +568,22 @@ struct AppViewFactory {
     @ViewBuilder
     func makePlayerSettingsView() -> some View {
         if let settingsDependencies {
+            let credentials = SubtitleCredentialStore()
             PlayerSettingsScreen(
                 settingsStore: settingsDependencies.settingsStore,
-                keys: SubtitleCredentialStore(),
+                keys: credentials,
                 cache: Self.makeSubtitleCache(),
+                credentials: credentials,
+                openSubtitlesVerifier: Self.makeOpenSubtitlesSession(credentials: credentials),
                 onOpenAppearance: { panes.settings.select(.appearance) }
             )
+        }
+    }
+
+    /// Verifies an optional OpenSubtitles sign-in from Player settings; a user-started request outside playback.
+    private static func makeOpenSubtitlesSession(credentials: SubtitleCredentialStore) -> OpenSubtitlesSession {
+        OpenSubtitlesSession(credentials: credentials) { request, limit in
+            try await PolicyHTTPTransport().boundedData(for: request, limit: limit)
         }
     }
 

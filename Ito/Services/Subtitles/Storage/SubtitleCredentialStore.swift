@@ -18,6 +18,12 @@ nonisolated enum SubtitleCredentialStoreError: Error, Equatable, Sendable {
     case unexpected(operation: SubtitleCredentialOperation, status: OSStatus)
 }
 
+/// Keychain accounts that are not a provider API key, such as an optional OpenSubtitles sign-in.
+nonisolated enum SubtitleCredentialAccount: String, CaseIterable, Sendable {
+    case openSubtitlesUsername = "opensubtitles.username"
+    case openSubtitlesPassword = "opensubtitles.password"
+}
+
 /// Keychain-backed storage for subtitle provider API keys, one item per provider.
 ///
 /// Keys never enter backups, preferences, or logs. `credentialEpoch` is replaced on every save or removal so that
@@ -38,13 +44,47 @@ actor SubtitleCredentialStore {
     }
 
     func key(for provider: SubtitleProviderID) throws -> String? {
-        let (status, data) = client.copyTokenData(service: service, account: provider.rawValue)
+        try secret(account: provider.rawValue)
+    }
+
+    func setKey(_ key: String, for provider: SubtitleProviderID) throws {
+        try setSecret(key, account: provider.rawValue)
+    }
+
+    func removeKey(for provider: SubtitleProviderID) throws {
+        try removeSecret(account: provider.rawValue)
+    }
+
+    func accountSecret(_ account: SubtitleCredentialAccount) throws -> String? {
+        try secret(account: account.rawValue)
+    }
+
+    func setAccountSecret(_ value: String, for account: SubtitleCredentialAccount) throws {
+        try setSecret(value, account: account.rawValue)
+    }
+
+    func removeAccountSecret(_ account: SubtitleCredentialAccount) throws {
+        try removeSecret(account: account.rawValue)
+    }
+
+    /// Removes every subtitle provider key and sign-in. First-run setup and wipe restores call this to clear local secrets.
+    func removeAllKeys() throws {
+        for provider in SubtitleProviderID.allCases {
+            try removeKey(for: provider)
+        }
+        for account in SubtitleCredentialAccount.allCases {
+            try removeAccountSecret(account)
+        }
+    }
+
+    private func secret(account: String) throws -> String? {
+        let (status, data) = client.copyTokenData(service: service, account: account)
         switch status {
         case errSecSuccess:
-            guard let data, !data.isEmpty, let key = String(data: data, encoding: .utf8), !key.isEmpty else {
+            guard let data, !data.isEmpty, let value = String(bytes: data, encoding: .utf8), !value.isEmpty else {
                 throw SubtitleCredentialStoreError.invalidData
             }
-            return key
+            return value
         case errSecItemNotFound:
             return nil
         default:
@@ -52,48 +92,41 @@ actor SubtitleCredentialStore {
         }
     }
 
-    func setKey(_ key: String, for provider: SubtitleProviderID) throws {
-        guard !key.isEmpty else {
+    private func setSecret(_ value: String, account: String) throws {
+        guard !value.isEmpty else {
             throw SubtitleCredentialStoreError.invalidData
         }
-        let data = Data(key.utf8)
-        let updateStatus = client.updateTokenData(data, service: service, account: provider.rawValue)
+        let data = Data(value.utf8)
+        let updateStatus = client.updateTokenData(data, service: service, account: account)
         switch updateStatus {
         case errSecSuccess:
             break
         case errSecItemNotFound:
-            try add(data, key: key, provider: provider)
+            try add(data, value: value, account: account)
         default:
             throw Self.error(for: updateStatus, operation: .update)
         }
         credentialEpoch = UUID()
     }
 
-    func removeKey(for provider: SubtitleProviderID) throws {
-        let status = client.deleteTokenData(service: service, account: provider.rawValue)
+    private func removeSecret(account: String) throws {
+        let status = client.deleteTokenData(service: service, account: account)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw Self.error(for: status, operation: .delete)
         }
         credentialEpoch = UUID()
     }
 
-    /// Removes every subtitle provider key. First-run setup and wipe restores call this to clear local secrets.
-    func removeAllKeys() throws {
-        for provider in SubtitleProviderID.allCases {
-            try removeKey(for: provider)
-        }
-    }
-
-    private func add(_ data: Data, key: String, provider: SubtitleProviderID) throws {
-        let addStatus = client.addTokenData(data, service: service, account: provider.rawValue)
+    private func add(_ data: Data, value: String, account: String) throws {
+        let addStatus = client.addTokenData(data, service: service, account: account)
         switch addStatus {
         case errSecSuccess:
             return
         case errSecDuplicateItem:
-            if try self.key(for: provider) == key {
+            if try secret(account: account) == value {
                 return
             }
-            let status = client.updateTokenData(data, service: service, account: provider.rawValue)
+            let status = client.updateTokenData(data, service: service, account: account)
             guard status == errSecSuccess else {
                 throw Self.error(for: status, operation: .update)
             }

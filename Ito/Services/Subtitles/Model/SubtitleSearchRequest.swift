@@ -60,8 +60,12 @@ nonisolated struct SubtitleSearchRequest: Hashable, Sendable {
     let media: MediaIdentity
     /// Stable key for the episode, used for cache and manifest scoping. Never a URL or file path.
     let episodeKey: String
-    let series: SeriesIdentity
+    /// The resolved series, or nil when only the title is known; title-based providers still search.
+    let series: SeriesIdentity?
     let episode: EpisodeTarget
     let languages: [SubtitleLanguage]
     let providers: [SubtitleProviderID]
+    /// Primary search title and alternates (romaji, English, native), for providers that search by title.
+    var title: String = ""
+    var alternateTitles: [String] = []
 }

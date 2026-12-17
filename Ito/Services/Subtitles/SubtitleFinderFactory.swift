@@ -25,8 +25,10 @@ enum SubtitleFinderFactory {
             return try await transport.boundedData(for: request, limit: limit)
         }
         let subtitleCredentials = SubtitleCredentialStore()
+        let openSubtitles = OpenSubtitlesSession(credentials: subtitleCredentials, requestData: subtitleRequestData)
         let subtitleFinder = SubtitleFinder(
             providers: [
+                OpenSubtitlesProvider(session: openSubtitles),
                 JimakuProvider(requestData: subtitleRequestData),
                 SubDLProvider(requestData: subtitleRequestData)
             ],
@@ -62,7 +64,7 @@ enum SubtitleFinderFactory {
             seriesSearch: { title in try await aniList.searchSeries(title: title) },
             preferences: {
                 SubtitleFinderPreferences(
-                    autoFindMode: SubtitleAutoFindModePreference(rawValue: settingsStore.subtitleAutoFindMode) ?? .off,
+                    autoFindMode: SubtitleAutoFindModePreference(rawValue: settingsStore.subtitleAutoFindMode) ?? .always,
                     languages: SubtitleFinderPreferences.languages(fromJSON: settingsStore.subtitleSearchLanguages),
                     allowTitleMatching: settingsStore.subtitleAllowTitleMatching,
                     useQuotaAutomatically: settingsStore.subtitleUseQuotaAutomatically

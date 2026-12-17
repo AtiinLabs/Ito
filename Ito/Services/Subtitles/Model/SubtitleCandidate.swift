@@ -10,6 +10,8 @@ nonisolated struct SubtitleCandidateID: Hashable, Sendable {
 nonisolated enum SubtitleFetchDescriptor: Hashable, Sendable {
     case url(URL)
     case subdlFile(id: String)
+    /// A provider-scoped file identifier resolved by the provider at fetch time.
+    case providerFile(id: String)
 }
 
 /// Why a candidate's language was assigned.
@@ -58,4 +60,6 @@ nonisolated struct SubtitleCandidate: Hashable, Sendable {
     let fetch: SubtitleFetchDescriptor
     /// Provider rank hint for stable ordering; higher is better. Nil when the provider gives none.
     let providerScore: Double?
+    /// The show or movie title the provider files this subtitle under; nil when unknown. Used to trust title-based results.
+    var featureTitle: String?
 }

@@ -4,12 +4,14 @@ import SwiftUI
 struct PlayerSettingsView: View {
     let jimakuConnected: Bool
     let subdlConnected: Bool
+    let openSubtitlesSummary: String
     let preferredLanguagesSummary: String
     let autoFindSummary: String
     let cacheSummary: String
     @Binding var allowTitleMatching: Bool
     @Binding var preferHearingImpaired: Bool
     let onOpenJimaku: () -> Void
+    let onOpenOpenSubtitles: () -> Void
     let onOpenSubDL: () -> Void
     let onEditLanguages: () -> Void
     let onEditAutoFind: () -> Void
@@ -19,6 +21,10 @@ struct PlayerSettingsView: View {
     var body: some View {
         List {
             Section {
+                Button(action: onOpenOpenSubtitles) {
+                    valueRow(title: Text(verbatim: "OpenSubtitles"), value: openSubtitlesSummary)
+                }
+                .accessibilityIdentifier("player.opensubtitles")
                 providerRow(title: "Jimaku", connected: jimakuConnected, identifier: "player.jimaku", action: onOpenJimaku)
                 providerRow(title: "SubDL", connected: subdlConnected, identifier: "player.subdl", action: onOpenSubDL)
             } header: {
