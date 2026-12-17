@@ -41,24 +41,6 @@ extension VideoPlayerView {
         !screenLocked && viewModel.activeSkipSegment != nil && scrubPosition == nil
     }
 
-    /// Short label for the selected subtitle track: the source language or the found candidate's language.
-    var selectedSubtitleLabel: String? {
-        switch viewModel.selectedSubtitleTrack {
-        case let .source(subtitle)?:
-            return subtitle.language
-        case let .found(found)?:
-            return found.candidate.language.map { SubtitleLanguagePicker.displayName(for: $0) }
-        case nil:
-            return nil
-        }
-    }
-
-    func presentPendingSubtitleAppearance() {
-        guard subtitleAppearanceRequested, !showSubtitleSelector else { return }
-        subtitleAppearanceRequested = false
-        showSubtitleAppearance = true
-    }
-
     func persistSubtitleAppearance() {
         guard subtitleAppearanceDirty else { return }
         viewModel.saveSubtitleAppearance(subtitleAppearanceValue.rawValue)
@@ -80,5 +62,24 @@ extension VideoPlayerView {
                 }
         }
         .navigationViewStyle(.stack)
+    }
+
+    /// The non-modal subtitle banner: a kept-or-undo automatic choice, or found subtitles to show. Sits at the top of the video, below the top bar.
+    func subtitleBannerOverlay(onShowSubtitles: @escaping () -> Void) -> some View {
+        VStack {
+            if viewModel.subtitleFinderState != .hidden {
+                SubtitleAutoPickBanner(
+                    state: viewModel.subtitleFinderState,
+                    onKeep: { viewModel.acceptAutomaticSubtitle() },
+                    onUndo: { viewModel.dismissAutomaticSubtitle() },
+                    onShow: onShowSubtitles
+                )
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(.easeOut(duration: 0.2), value: viewModel.subtitleFinderState)
     }
 }

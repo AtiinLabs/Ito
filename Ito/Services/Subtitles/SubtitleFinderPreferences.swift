@@ -8,17 +8,40 @@ nonisolated struct SubtitleFinderPreferences: Equatable, Sendable {
     let allowTitleMatching: Bool
     /// Whether automatic search may spend quota on providers that charge per download.
     let useQuotaAutomatically: Bool
+    /// Providers the person turned off in Player settings. Every other provider is searched.
+    let disabledProviders: Set<SubtitleProviderID>
 
     init(
         autoFindMode: SubtitleAutoFindModePreference = .always,
         languages: [SubtitleLanguage] = SubtitleFinderPreferences.defaultLanguages(),
         allowTitleMatching: Bool = false,
-        useQuotaAutomatically: Bool = false
+        useQuotaAutomatically: Bool = false,
+        disabledProviders: Set<SubtitleProviderID> = []
     ) {
         self.autoFindMode = autoFindMode
         self.languages = languages
         self.allowTitleMatching = allowTitleMatching
         self.useQuotaAutomatically = useQuotaAutomatically
+        self.disabledProviders = disabledProviders
+    }
+
+    func isEnabled(_ provider: SubtitleProviderID) -> Bool {
+        !disabledProviders.contains(provider)
+    }
+
+    /// Decodes the stored `{"provider-id": Bool}` map. Providers missing from the map, and unreadable values, are on.
+    static func disabledProviders(fromJSON json: String) -> Set<SubtitleProviderID> {
+        guard let map = try? JSONDecoder().decode([String: Bool].self, from: Data(json.utf8)) else { return [] }
+        return Set(map.compactMap { key, enabled in enabled ? nil : SubtitleProviderID(rawValue: key) })
+    }
+
+    /// Encodes the enabled state of every provider for storage.
+    static func providerEnabledJSON(disabled: Set<SubtitleProviderID>) -> String {
+        let map = Dictionary(uniqueKeysWithValues: SubtitleProviderID.allCases.map { ($0.rawValue, !disabled.contains($0)) })
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(map), let json = String(bytes: data, encoding: .utf8) else { return "{}" }
+        return json
     }
 
     /// Languages from the system preference order, with Japanese appended when no Japanese tag is present.

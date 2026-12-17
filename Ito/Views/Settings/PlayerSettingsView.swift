@@ -1,36 +1,47 @@
 import SwiftUI
 
+/// One provider row in Settings › Player: its status, whether it is on, and whether it opens an account screen.
+struct SubtitleProviderSettingsRow: Identifiable {
+    let provider: SubtitleProviderID
+    let status: String
+    let isEnabled: Bool
+    let hasAccount: Bool
+
+    var id: SubtitleProviderID { provider }
+}
+
 /// Settings › Player. Static layout; the host supplies values and actions.
 struct PlayerSettingsView: View {
-    let jimakuConnected: Bool
-    let subdlConnected: Bool
-    let openSubtitlesSummary: String
+    let providers: [SubtitleProviderSettingsRow]
     let preferredLanguagesSummary: String
     let autoFindSummary: String
     let cacheSummary: String
     @Binding var allowTitleMatching: Bool
     @Binding var preferHearingImpaired: Bool
-    let onOpenJimaku: () -> Void
-    let onOpenOpenSubtitles: () -> Void
-    let onOpenSubDL: () -> Void
+    @Binding var useQuotaAutomatically: Bool
+    let onOpenProvider: (SubtitleProviderID) -> Void
+    let onSetProviderEnabled: (SubtitleProviderID, Bool) -> Void
     let onEditLanguages: () -> Void
     let onEditAutoFind: () -> Void
     let onOpenAppearance: () -> Void
     let onClearCache: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isConfirmingClear = false
+
     var body: some View {
         List {
             Section {
-                Button(action: onOpenOpenSubtitles) {
-                    valueRow(title: Text(verbatim: "OpenSubtitles"), value: openSubtitlesSummary)
+                ForEach(providers) { row in
+                    providerRow(row)
                 }
-                .accessibilityIdentifier("player.opensubtitles")
-                providerRow(title: "Jimaku", connected: jimakuConnected, identifier: "player.jimaku", action: onOpenJimaku)
-                providerRow(title: "SubDL", connected: subdlConnected, identifier: "player.subdl", action: onOpenSubDL)
             } header: {
-                Text("Subtitle Search", comment: "Settings section header for subtitle search accounts")
+                Text("Subtitle Providers", comment: "Settings section header for subtitle providers")
             } footer: {
-                Text("Ito finds subtitles with your own accounts. Keys stay in the Keychain on this device.", comment: "Footer explaining that subtitle provider keys are stored in the Keychain")
+                Text(
+                    "When subtitles are searched, the show's title and episode number are sent to the providers that are on. Keys are optional.",
+                    comment: "Footer explaining what is sent to subtitle providers and that API keys are optional"
+                )
             }
 
             Section {
@@ -63,6 +74,20 @@ struct PlayerSettingsView: View {
             }
 
             Section {
+                Toggle(isOn: $useQuotaAutomatically) {
+                    Text("Use Download Limits Automatically", comment: "Toggle that lets automatic subtitle search use providers with download limits")
+                }
+                .accessibilityIdentifier("player.useQuotaAutomatically")
+            } header: {
+                Text("Downloads", comment: "Settings section header for subtitle download limits")
+            } footer: {
+                Text(
+                    "SubDL has a daily download limit. Off means automatic search skips SubDL downloads; you can still pick SubDL results yourself.",
+                    comment: "Footer explaining the SubDL daily download limit and the automatic search setting"
+                )
+            }
+
+            Section {
                 Button(action: onOpenAppearance) {
                     valueRow(
                         title: Text("Subtitle Appearance", comment: "Settings row that opens the subtitle appearance editor"),
@@ -78,7 +103,9 @@ struct PlayerSettingsView: View {
                     Spacer()
                     Text(verbatim: cacheSummary)
                         .foregroundStyle(.secondary)
-                    Button(role: .destructive, action: onClearCache) {
+                    Button(role: .destructive) {
+                        isConfirmingClear = true
+                    } label: {
                         Text("Clear", comment: "Button that clears the cached subtitle files")
                     }
                     .buttonStyle(.borderless)
@@ -90,28 +117,89 @@ struct PlayerSettingsView: View {
             }
         }
         .navigationTitle(Text("Player", comment: "Title of the Player settings pane"))
+        .confirmationDialog(
+            Text("Clear Subtitle Cache?", comment: "Title of the confirmation shown before clearing downloaded subtitles"),
+            isPresented: $isConfirmingClear,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive, action: onClearCache) {
+                Text("Clear", comment: "Confirm button that clears the cached subtitle files")
+            }
+            Button(role: .cancel) {} label: {
+                Text("Cancel", comment: "Button that dismisses the clear subtitle cache confirmation")
+            }
+        } message: {
+            Text("Downloaded subtitle files are removed. Saved matches are kept.", comment: "Message explaining what clearing the subtitle cache removes")
+        }
     }
 
-    private func providerRow(title: String, connected: Bool, identifier: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(verbatim: title)
-                    .foregroundColor(.primary)
-                Spacer()
-                if connected {
-                    Text("Connected", comment: "Status when a subtitle provider key is saved and accepted")
-                        .foregroundColor(.secondary)
-                } else {
-                    Text("Add Key", comment: "Action label when no subtitle provider key is saved")
-                        .foregroundColor(.secondary)
+    private func providerRow(_ row: SubtitleProviderSettingsRow) -> some View {
+        let toggle = Toggle(isOn: Binding(
+            get: { row.isEnabled },
+            set: { onSetProviderEnabled(row.provider, $0) }
+        )) {
+            Text(verbatim: row.provider.displayName)
+        }
+        .accessibilityIdentifier("player.providerToggle.\(row.provider.rawValue)")
+
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    providerTitle(row)
+                    toggle.labelsHidden()
                 }
+            } else {
+                HStack {
+                    providerTitle(row)
+                    Spacer()
+                    toggle.labelsHidden()
+                }
+            }
+        }
+        .frame(minHeight: 44)
+    }
+
+    @ViewBuilder
+    private func providerTitle(_ row: SubtitleProviderSettingsRow) -> some View {
+        let label = HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: row.provider.displayName)
+                    .foregroundColor(.primary)
+                Text(verbatim: row.status)
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+            if row.hasAccount {
+                Spacer()
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundColor(Color(.tertiaryLabel))
             }
-            .frame(minHeight: 44)
         }
-        .accessibilityIdentifier(identifier)
+        if row.hasAccount {
+            Button {
+                onOpenProvider(row.provider)
+            } label: {
+                label
+            }
+            .accessibilityIdentifier(Self.accountIdentifier(for: row.provider))
+        } else {
+            label
+                .accessibilityIdentifier(Self.accountIdentifier(for: row.provider))
+        }
+    }
+
+    private static func accountIdentifier(for provider: SubtitleProviderID) -> String {
+        switch provider {
+        case .openSubtitlesStremio:
+            return "player.opensubtitles"
+        case .opensubtitles:
+            return "player.opensubtitlesCom"
+        case .jimaku:
+            return "player.jimaku"
+        case .subdl:
+            return "player.subdl"
+        }
     }
 
     private func valueRow(title: Text, value: String?) -> some View {

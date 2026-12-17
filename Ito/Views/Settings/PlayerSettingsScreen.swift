@@ -1,20 +1,18 @@
 import SwiftUI
 
-/// Connects `PlayerSettingsView` to live values and owns pushes to the provider, language and auto-find screens.
+/// Connects `PlayerSettingsView` to live values and owns pushes to the provider, language, auto-find and appearance screens.
 struct PlayerSettingsScreen: View {
     @StateObject private var viewModel: PlayerSettingsViewModel
     private let keys: any SubtitleProviderKeyStoring
     private let credentials: any OpenSubtitlesCredentialStoring
     private let openSubtitlesVerifier: any OpenSubtitlesSignInVerifying
-    private let onOpenAppearance: () -> Void
 
     init(
         settingsStore: AppSettingsStore,
         keys: any SubtitleProviderKeyStoring,
         cache: (any SubtitleCacheStoring)?,
         credentials: any OpenSubtitlesCredentialStoring,
-        openSubtitlesVerifier: any OpenSubtitlesSignInVerifying,
-        onOpenAppearance: @escaping () -> Void
+        openSubtitlesVerifier: any OpenSubtitlesSignInVerifying
     ) {
         _viewModel = StateObject(wrappedValue: PlayerSettingsViewModel(
             settingsStore: settingsStore,
@@ -25,7 +23,6 @@ struct PlayerSettingsScreen: View {
         self.keys = keys
         self.credentials = credentials
         self.openSubtitlesVerifier = openSubtitlesVerifier
-        self.onOpenAppearance = onOpenAppearance
     }
 
     @State private var route: Route?
@@ -36,13 +33,12 @@ struct PlayerSettingsScreen: View {
         case subdl
         case languages
         case autoFind
+        case appearance
     }
 
     var body: some View {
         PlayerSettingsView(
-            jimakuConnected: viewModel.jimakuConnected,
-            subdlConnected: viewModel.subdlConnected,
-            openSubtitlesSummary: viewModel.openSubtitlesSummary,
+            providers: providerRows,
             preferredLanguagesSummary: viewModel.languagesSummary,
             autoFindSummary: viewModel.autoFindSummary,
             cacheSummary: viewModel.cacheSummary,
@@ -54,16 +50,25 @@ struct PlayerSettingsScreen: View {
                 get: { viewModel.preferHearingImpaired },
                 set: { viewModel.setPreferHearingImpaired($0) }
             ),
-            onOpenJimaku: { route = .jimaku },
-            onOpenOpenSubtitles: { route = .openSubtitles },
-            onOpenSubDL: { route = .subdl },
+            useQuotaAutomatically: Binding(
+                get: { viewModel.useQuotaAutomatically },
+                set: { viewModel.setUseQuotaAutomatically($0) }
+            ),
+            onOpenProvider: { provider in route = Self.accountRoute(for: provider) },
+            onSetProviderEnabled: { viewModel.setProviderEnabled($0, $1) },
             onEditLanguages: { route = .languages },
             onEditAutoFind: { route = .autoFind },
-            onOpenAppearance: onOpenAppearance,
+            onOpenAppearance: { route = .appearance },
             onClearCache: { Task { await viewModel.clearCache() } }
         )
         .background(pushLink)
         .task { await viewModel.refresh() }
+        .onChange(of: route) { newRoute in
+            // Account screens can save or remove keys; re-read status when returning to this list.
+            if newRoute == nil {
+                Task { await viewModel.refresh() }
+            }
+        }
         .alert(
             String(localized: "Subtitles", comment: "Title of the alert shown when a Player setting fails"),
             isPresented: failurePresented,
@@ -78,6 +83,31 @@ struct PlayerSettingsScreen: View {
                 Text(viewModel.failureMessage ?? "")
             }
         )
+    }
+
+    private var providerRows: [SubtitleProviderSettingsRow] {
+        viewModel.visibleProviders.map { provider in
+            SubtitleProviderSettingsRow(
+                provider: provider,
+                status: viewModel.providerStatus(for: provider),
+                isEnabled: viewModel.isProviderEnabled(provider),
+                hasAccount: Self.accountRoute(for: provider) != nil
+            )
+        }
+    }
+
+    /// The account screen for a provider, or nil when the provider has no key or sign-in to manage.
+    private static func accountRoute(for provider: SubtitleProviderID) -> Route? {
+        switch provider {
+        case .jimaku:
+            return .jimaku
+        case .subdl:
+            return .subdl
+        case .opensubtitles:
+            return .openSubtitles
+        case .openSubtitlesStremio:
+            return nil
+        }
     }
 
     private var pushLink: some View {
@@ -108,6 +138,13 @@ struct PlayerSettingsScreen: View {
                 mode: Binding(
                     get: { viewModel.autoFindMode },
                     set: { viewModel.setAutoFindMode($0) }
+                )
+            )
+        case .appearance:
+            VideoSubtitleAppearanceView(
+                appearance: Binding(
+                    get: { viewModel.appearance },
+                    set: { viewModel.setAppearance($0) }
                 )
             )
         case nil:

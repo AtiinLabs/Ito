@@ -8,10 +8,17 @@ nonisolated enum AniListSubtitleLookupError: Error, Equatable, Sendable {
     case graphQLError
 }
 
-/// One AniList anime returned by a title search. The title is display text only and is never logged.
+/// One AniList anime returned by a title search. Titles and the cover URL are display text only and are never logged.
 nonisolated struct AniListSeriesCandidate: Equatable, Sendable {
     let aniListID: Int
+    /// Preferred display title: English when AniList has one, otherwise romaji.
     let title: String
+    let romajiTitle: String?
+    let englishTitle: String?
+    let year: Int?
+    let format: AnimeFormat?
+    let episodeCount: Int?
+    let coverURL: URL?
 }
 
 /// Resolves a MyAnimeList id to an AniList id with one exact GraphQL lookup. No authentication is needed.
@@ -34,6 +41,12 @@ nonisolated struct AniListSubtitleLookup: Sendable {
               title {
                 english
                 romaji
+              }
+              seasonYear
+              format
+              episodes
+              coverImage {
+                medium
               }
             }
           }
@@ -129,8 +142,19 @@ nonisolated struct AniListSubtitleLookup: Sendable {
             guard let id = entry["id"] as? Int, let titles = entry["title"] as? [String: Any] else {
                 throw AniListSubtitleLookupError.malformedResponse
             }
-            let title = (titles["english"] as? String) ?? (titles["romaji"] as? String) ?? ""
-            return AniListSeriesCandidate(aniListID: id, title: title)
+            let romaji = titles["romaji"] as? String
+            let english = titles["english"] as? String
+            let cover = (entry["coverImage"] as? [String: Any])?["medium"] as? String
+            return AniListSeriesCandidate(
+                aniListID: id,
+                title: english ?? romaji ?? "",
+                romajiTitle: romaji,
+                englishTitle: english,
+                year: entry["seasonYear"] as? Int,
+                format: (entry["format"] as? String).flatMap { AnimeFormat(rawValue: $0) },
+                episodeCount: entry["episodes"] as? Int,
+                coverURL: cover.flatMap { URL(string: $0) }
+            )
         }
     }
 }

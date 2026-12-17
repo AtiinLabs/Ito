@@ -60,6 +60,7 @@ struct VideoSubtitleFontPicker: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .foregroundColor(.accentColor)
+                        .accessibilityHidden(true)
                 }
             }
         }

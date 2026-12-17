@@ -69,8 +69,8 @@ struct SubtitleProviderAccountView: View {
 
     private var statusText: String {
         viewModel.isConnected
-            ? String(localized: "Connected", comment: "Subtitle provider status when an API key is saved")
-            : String(localized: "Not connected", comment: "Subtitle provider status when no API key is saved")
+            ? String(localized: "Key Saved", comment: "Subtitle provider status when an API key is saved")
+            : String(localized: "No Key Saved", comment: "Subtitle provider status when no API key is saved")
     }
 
     private var keyPlaceholder: String {

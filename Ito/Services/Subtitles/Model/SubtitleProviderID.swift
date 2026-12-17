@@ -11,8 +11,8 @@ nonisolated enum SubtitleProviderID: String, CaseIterable, Hashable, Sendable {
     /// Product name. Provider names are proper nouns and are not translated.
     var displayName: String {
         switch self {
-        case .openSubtitlesStremio: "OpenSubtitles (Stremio)"
-        case .opensubtitles: "OpenSubtitles"
+        case .openSubtitlesStremio: "OpenSubtitles"
+        case .opensubtitles: "OpenSubtitles.com"
         case .jimaku: "Jimaku"
         case .subdl: "SubDL"
         }

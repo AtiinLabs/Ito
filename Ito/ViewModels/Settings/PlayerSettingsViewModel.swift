@@ -16,9 +16,33 @@ extension SubtitleAutoFindModePreference {
         case .off:
             return String(localized: "Off", comment: "Auto-find subtitles mode: never search automatically")
         case .whenSourceHasNone:
-            return String(localized: "When Source Has None", comment: "Auto-find subtitles mode: search only when the video has no subtitle track")
+            return String(
+                localized: "Only When the Video Has No Subtitles",
+                comment: "Auto-find subtitles mode: search only when the video has no subtitle track"
+            )
         case .always:
             return String(localized: "Always", comment: "Auto-find subtitles mode: search for every video")
+        }
+    }
+
+    /// One-line explanation shown under the mode name.
+    var settingsDescription: String {
+        switch self {
+        case .off:
+            return String(
+                localized: "Ito searches only when you ask it to.",
+                comment: "Auto-find subtitles mode description: no automatic search"
+            )
+        case .whenSourceHasNone:
+            return String(
+                localized: "Searches only when the video has no subtitle track.",
+                comment: "Auto-find subtitles mode description: search when the video has no subtitles"
+            )
+        case .always:
+            return String(
+                localized: "Uses found subtitles when the video's own subtitles aren't in your first language.",
+                comment: "Auto-find subtitles mode description: search for every video when its subtitles don't match the first language"
+            )
         }
     }
 }
@@ -29,10 +53,13 @@ final class PlayerSettingsViewModel: ObservableObject {
     @Published private(set) var jimakuConnected = false
     @Published private(set) var subdlConnected = false
     @Published private(set) var openSubtitlesSignedIn = false
+    @Published private(set) var appearance: VideoSubtitleAppearance
     @Published private(set) var languages: [SubtitleLanguage] = []
     @Published private(set) var autoFindMode: SubtitleAutoFindModePreference = .always
     @Published private(set) var allowTitleMatching = false
     @Published private(set) var preferHearingImpaired = false
+    @Published private(set) var useQuotaAutomatically = false
+    @Published private(set) var disabledProviders: Set<SubtitleProviderID> = []
     @Published private(set) var cacheBytes: Int?
     @Published private(set) var failureMessage: String?
 
@@ -53,6 +80,9 @@ final class PlayerSettingsViewModel: ObservableObject {
         self.keys = keys
         self.credentials = credentials
         self.cache = cache
+        // Appearance is read once and not observed: the appearance editor writes on every drag tick,
+        // and re-publishing the store value mid-drag would fight the slider.
+        appearance = VideoSubtitleAppearance(rawValue: settingsStore.videoSubtitleAppearance)
 
         settingsStore.$subtitleSearchLanguages
             .sink { [weak self] in self?.languages = Self.decodeLanguages($0) }
@@ -66,26 +96,61 @@ final class PlayerSettingsViewModel: ObservableObject {
         settingsStore.$subtitlePreferSDH
             .sink { [weak self] in self?.preferHearingImpaired = $0 }
             .store(in: &cancellables)
+        settingsStore.$subtitleUseQuotaAutomatically
+            .sink { [weak self] in self?.useQuotaAutomatically = $0 }
+            .store(in: &cancellables)
+        settingsStore.$subtitleProviderEnabled
+            .sink { [weak self] in self?.disabledProviders = SubtitleFinderPreferences.disabledProviders(fromJSON: $0) }
+            .store(in: &cancellables)
+    }
+
+    /// Providers listed in Settings. The OpenSubtitles.com row exists only when this build has its app key.
+    var visibleProviders: [SubtitleProviderID] {
+        SubtitleProviderID.allCases.filter { provider in
+            provider != .opensubtitles || OpenSubtitlesAppKey.current != nil
+        }
+    }
+
+    func isProviderEnabled(_ provider: SubtitleProviderID) -> Bool {
+        !disabledProviders.contains(provider)
+    }
+
+    func providerStatus(for provider: SubtitleProviderID) -> String {
+        switch provider {
+        case .openSubtitlesStremio:
+            return String(localized: "Built In", comment: "Subtitle provider status: built-in provider that needs no setup")
+        case .opensubtitles:
+            return openSubtitlesSignedIn
+                ? String(localized: "Built In · Signed In", comment: "OpenSubtitles.com status when the account is saved")
+                : String(localized: "Sign In", comment: "OpenSubtitles.com status when no account is saved")
+        case .jimaku:
+            return jimakuConnected
+                ? String(localized: "Key Saved", comment: "Subtitle provider status when an optional API key is saved")
+                : String(localized: "Add Key", comment: "Subtitle provider status when no optional API key is saved")
+        case .subdl:
+            return subdlConnected
+                ? String(localized: "Key Saved", comment: "Subtitle provider status when an optional API key is saved")
+                : String(localized: "Add Key", comment: "Subtitle provider status when no optional API key is saved")
+        }
     }
 
     var languagesSummary: String {
-        guard !languages.isEmpty else {
-            return String(localized: "Automatic", comment: "Subtitle language summary when no preferred languages are chosen")
+        if !languages.isEmpty {
+            return ListFormatter.localizedString(byJoining: languages.map { SubtitleLanguagePicker.displayName(for: $0) })
         }
-        return ListFormatter.localizedString(byJoining: languages.map { SubtitleLanguagePicker.displayName(for: $0) })
+        let defaults = SubtitleFinderPreferences.defaultLanguages()
+        guard !defaults.isEmpty else {
+            return String(localized: "Automatic", comment: "Subtitle language summary when no languages can be chosen automatically")
+        }
+        let names = ListFormatter.localizedString(byJoining: defaults.map { SubtitleLanguagePicker.displayName(for: $0) })
+        return String(
+            localized: "Automatic (\(names))",
+            comment: "Subtitle language summary when none are chosen; names are the languages Ito uses by default"
+        )
     }
 
     var autoFindSummary: String {
         autoFindMode.settingsTitle
-    }
-
-    var openSubtitlesSummary: String {
-        guard OpenSubtitlesAppKey.current != nil else {
-            return String(localized: "Not Set Up", comment: "OpenSubtitles row value when this build has no OpenSubtitles API key")
-        }
-        return openSubtitlesSignedIn
-            ? String(localized: "Built In · Signed In", comment: "OpenSubtitles row value when the built-in account is saved")
-            : String(localized: "Built In · Sign In", comment: "OpenSubtitles row value when no built-in account is saved")
     }
 
     var cacheSummary: String {
@@ -116,8 +181,13 @@ final class PlayerSettingsViewModel: ObservableObject {
         failureMessage = nil
     }
 
+    func setAppearance(_ newValue: VideoSubtitleAppearance) {
+        appearance = newValue
+        save(newValue.rawValue, for: AppPreferenceCatalog.videoSubtitleAppearance)
+    }
+
     func setLanguages(_ newValue: [SubtitleLanguage]) {
-        let tags = newValue.map(Self.tag(for:))
+        let tags = newValue.map(SubtitleLanguagePicker.tag(for:))
         guard let data = try? JSONEncoder().encode(tags), let json = String(data: data, encoding: .utf8) else {
             failureMessage = Self.saveFailedMessage
             return
@@ -135,6 +205,20 @@ final class PlayerSettingsViewModel: ObservableObject {
 
     func setPreferHearingImpaired(_ value: Bool) {
         save(value, for: AppPreferenceCatalog.subtitlePreferSDH)
+    }
+
+    func setUseQuotaAutomatically(_ value: Bool) {
+        save(value, for: AppPreferenceCatalog.subtitleUseQuotaAutomatically)
+    }
+
+    func setProviderEnabled(_ provider: SubtitleProviderID, _ enabled: Bool) {
+        var disabled = disabledProviders
+        if enabled {
+            disabled.remove(provider)
+        } else {
+            disabled.insert(provider)
+        }
+        save(SubtitleFinderPreferences.providerEnabledJSON(disabled: disabled), for: AppPreferenceCatalog.subtitleProviderEnabled)
     }
 
     func clearCache() async {
@@ -188,9 +272,5 @@ final class PlayerSettingsViewModel: ObservableObject {
             return []
         }
         return tags.compactMap(SubtitleLanguage.init(tag:))
-    }
-
-    private static func tag(for language: SubtitleLanguage) -> String {
-        [language.code, language.script, language.region].compactMap { $0 }.joined(separator: "-")
     }
 }

@@ -574,8 +574,7 @@ struct AppViewFactory {
                 keys: credentials,
                 cache: Self.makeSubtitleCache(),
                 credentials: credentials,
-                openSubtitlesVerifier: Self.makeOpenSubtitlesSession(credentials: credentials),
-                onOpenAppearance: { panes.settings.select(.appearance) }
+                openSubtitlesVerifier: Self.makeOpenSubtitlesSession(credentials: credentials)
             )
         }
     }

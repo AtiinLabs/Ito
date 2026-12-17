@@ -19,6 +19,29 @@ nonisolated enum SubtitleFinderBannerState: Equatable, Sendable {
     case chooseAvailable
 }
 
+/// The outcome of a found-subtitle download the person chose. Maps to inline copy in the search sheet.
+nonisolated enum SubtitleDownloadFailure: Equatable, Sendable {
+    case quotaExceeded
+    case rateLimited
+    case notSignedIn
+    case network
+    case unreadable
+}
+
+/// Tracks the latest found-subtitle download, so the search sheet can show progress and the result for one row.
+nonisolated enum SubtitleDownloadPhase: Equatable, Sendable {
+    case idle
+    case downloading(SubtitleCandidateID)
+    case applied(SubtitleCandidateID)
+    case failed(SubtitleCandidateID, SubtitleDownloadFailure)
+}
+
+/// An explicit subtitle choice in this player session. Automatic search does not override it, even on the next episode.
+nonisolated enum SubtitleSessionChoice: Equatable, Sendable {
+    case off
+    case chosen
+}
+
 extension VideoPlayerViewModel {
     /// Subtitle delays are stored in milliseconds and limited to one minute either way.
     static let subtitleDelayRange: ClosedRange<Double> = -60...60
@@ -98,6 +121,7 @@ extension VideoPlayerViewModel {
     func selectFoundSubtitle(_ candidate: SubtitleCandidate) {
         guard isActive else { return }
         subtitleUserChoseTrack = true
+        subtitleSessionChoice = SubtitleSessionChoice.chosen
         subtitleFinderState = .hidden
         downloadAndShow(candidate, automatic: false)
     }
@@ -106,13 +130,70 @@ extension VideoPlayerViewModel {
     func selectFoundSubtitle(_ found: FoundSubtitle) {
         guard isActive else { return }
         subtitleUserChoseTrack = true
+        subtitleSessionChoice = SubtitleSessionChoice.chosen
         pendingSubtitleSelection = nil
+        setSubtitleDownloadPhase(.idle)
         subtitleFinderState = .hidden
         show(found)
     }
 
     func selectSourceSubtitle(_ subtitle: Anime.Subtitle?) {
         selectSubtitle(subtitle)
+    }
+
+    func selectSubtitle(_ subtitle: Anime.Subtitle?) {
+        guard isActive else { return }
+        subtitleUserChoseTrack = true
+        subtitleSessionChoice = subtitle == nil ? SubtitleSessionChoice.off : SubtitleSessionChoice.chosen
+        pendingSubtitleSelection = nil
+        setSubtitleDownloadPhase(.idle)
+        subtitleFinderState = .hidden
+        selectedSubtitleTrack = subtitle.map(VideoSubtitleTrack.source)
+        guard let subtitle else {
+            cancelSubtitleLoad(outcome: .cancelled)
+            parsedSubtitles = []
+            currentSubtitleCues = []
+            subtitleIndex = nil
+            publishSubtitleBurnIn()
+            return
+        }
+        beginSubtitleLoad(subtitle)
+    }
+
+    /// The source track a new episode starts with. An explicit Off from this player session is kept.
+    func initialSourceSubtitle(in video: Anime.Video) -> Anime.Subtitle? {
+        guard subtitleSessionChoice != SubtitleSessionChoice.off else { return nil }
+        return video.subtitles?.first(where: { !$0.isHardsub }) ?? video.subtitles?.first
+    }
+
+    var isSearchingSubtitles: Bool {
+        if case .searching = subtitleSearchState { return true }
+        return false
+    }
+
+    var isShowingFoundSubtitle: Bool {
+        if case .found? = selectedSubtitleTrack { return true }
+        return false
+    }
+
+    var foundSubtitleDisplayName: String? {
+        guard case let .found(found)? = selectedSubtitleTrack else { return nil }
+        let language = Self.languageName(found.candidate.language)
+        let provider = Self.providerName(found.candidate.provider)
+        return String(
+            localized: "\(language) · \(provider)",
+            comment: "Label for the found subtitle currently shown: the language, then the subtitle provider. Example: English · OpenSubtitles"
+        )
+    }
+
+    /// True when the delay is saved for this series, false when it only lasts this session.
+    var subtitleDelayIsRemembered: Bool { subtitleSeriesTrusted }
+
+    /// Delay has no effect on burned-in subtitles or when no subtitles are shown.
+    var subtitleDelayApplies: Bool {
+        guard let track = selectedSubtitleTrack else { return false }
+        if case let .source(subtitle) = track { return !subtitle.isHardsub }
+        return true
     }
 
     func acceptAutomaticSubtitle() {
@@ -180,6 +261,7 @@ extension VideoPlayerViewModel {
         pendingSubtitleSelection = nil
         subtitleUserChoseTrack = false
         subtitleAutoPickDeferred = false
+        setSubtitleDownloadPhase(.idle)
     }
 
     /// Called once the episode's source tracks are known: restores the saved delay and runs automatic search.
@@ -188,7 +270,7 @@ extension VideoPlayerViewModel {
         refreshSubtitleProviderStatus()
         restoreSavedSubtitleDelay()
         let preferences = dependencies.subtitleFinderPreferences()
-        guard preferences.autoFindMode != .off, dependencies.subtitleFinder != nil,
+        guard preferences.autoFindMode != .off, subtitleSessionChoice == nil, dependencies.subtitleFinder != nil,
               Self.searchEpisode(for: episode)?.isSpecial == false else { return }
         if preferences.autoFindMode == .whenSourceHasNone, selectedVideo?.subtitles?.isEmpty == false { return }
         runSubtitleSearch(automatic: true)
@@ -241,7 +323,7 @@ extension VideoPlayerViewModel {
         let media = mediaIdentity
         let title = anime.title
         let episodeKey = episode.key
-        if !automatic { subtitleSearchState = .searching }
+        subtitleSearchState = .searching
         refreshSubtitleProviderStatus()
 
         subtitleSearchTask = Task { @MainActor [weak self] in
@@ -254,7 +336,7 @@ extension VideoPlayerViewModel {
                 )
             } catch {
                 guard let self, self.isCurrentSubtitleSearch(generation) else { return }
-                if !automatic { self.subtitleSearchState = .failed }
+                self.subtitleSearchState = automatic ? .idle : .failed
                 return
             }
             guard let self, self.isCurrentSubtitleSearch(generation) else { return }
@@ -271,7 +353,7 @@ extension VideoPlayerViewModel {
             }
 
             let providers = Self.searchedProviders.filter {
-                !automatic || !$0.costsQuota || preferences.useQuotaAutomatically
+                preferences.isEnabled($0) && (!automatic || !$0.costsQuota || preferences.useQuotaAutomatically)
             }
             let titles = Self.searchTitles(series: series, fallback: title)
             let request = SubtitleSearchRequest(
@@ -300,6 +382,17 @@ extension VideoPlayerViewModel {
         isSpecial: Bool
     ) {
         guard !subtitleUserChoseTrack, !isSpecial else { return }
+        if case let .source(current)? = selectedSubtitleTrack {
+            guard !current.isHardsub else {
+                subtitleFinderState = .chooseAvailable
+                return
+            }
+            // In Always mode, a soft track already in the first preferred language is kept.
+            if preferences.autoFindMode == .always, let primary = preferences.languages.first,
+               SubtitleLanguage(tag: current.language)?.matches(primary) == true {
+                return
+            }
+        }
         let candidates = outcomes.flatMap { outcome -> [SubtitleCandidate] in
             if case let .candidates(_, list) = outcome { return list }
             return []
@@ -360,6 +453,7 @@ extension VideoPlayerViewModel {
         guard let finder = dependencies.subtitleFinder else { return }
         let selection = UUID()
         pendingSubtitleSelection = selection
+        setSubtitleDownloadPhase(.downloading(candidate.id))
         let episodeNumber = Self.searchEpisode(for: episode)?.number
         subtitleDownloadTask?.cancel()
         subtitleDownloadTask = Task { @MainActor [weak self] in
@@ -372,17 +466,28 @@ extension VideoPlayerViewModel {
             } catch {
                 guard let self, self.pendingSubtitleSelection == selection else { return }
                 self.pendingSubtitleSelection = nil
-                if automatic { self.subtitleFinderState = .chooseAvailable }
+                if automatic {
+                    self.subtitleFinderState = .chooseAvailable
+                    self.setSubtitleDownloadPhase(.idle)
+                } else {
+                    self.setSubtitleDownloadPhase(.failed(candidate.id, Self.downloadFailure(error)))
+                }
                 return
             }
             guard let self, self.isActive, self.pendingSubtitleSelection == selection else { return }
             self.pendingSubtitleSelection = nil
             if automatic {
-                guard !self.subtitleUserChoseTrack else { return }
+                guard !self.subtitleUserChoseTrack else {
+                    self.setSubtitleDownloadPhase(.idle)
+                    return
+                }
                 self.subtitleFinderState = .usingAuto(
                     languageName: Self.languageName(candidate.language),
                     providerName: Self.providerName(candidate.provider)
                 )
+                self.setSubtitleDownloadPhase(.idle)
+            } else {
+                self.setSubtitleDownloadPhase(.applied(candidate.id))
             }
             self.show(found)
         }
@@ -394,6 +499,18 @@ extension VideoPlayerViewModel {
         }
         selectedSubtitleTrack = .found(found)
         beginFoundSubtitleLoad(found)
+    }
+
+    /// Maps a provider failure to the plain-language reason shown in the search sheet.
+    private static func downloadFailure(_ error: any Error) -> SubtitleDownloadFailure {
+        guard let providerError = error as? SubtitleProviderError else { return .unreadable }
+        switch providerError {
+        case .quotaExceeded: return .quotaExceeded
+        case .rateLimited: return .rateLimited
+        case .unauthorized, .notConfigured: return .notSignedIn
+        case .network, .transportRefused, .httpStatus, .notFound, .invalidResponse: return .network
+        case .decoding, .noCues, .unsupportedFormat, .payloadTooLarge, .invalidRequest: return .unreadable
+        }
     }
 
     // MARK: - Helpers

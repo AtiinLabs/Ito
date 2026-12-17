@@ -41,6 +41,7 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published var subtitleSearchState: SubtitleSearchState = .idle
     @Published var subtitleFinderState: SubtitleFinderBannerState = .hidden
     @Published var subtitleDelay: Double = 0
+    @Published private(set) var subtitleDownloadPhase: SubtitleDownloadPhase = .idle
     /// Whether any subtitle provider has a saved key; refreshed when a search starts.
     @Published var hasConfiguredSubtitleProvider = false
     /// The series the last subtitle search resolved to, and how.
@@ -48,6 +49,7 @@ final class VideoPlayerViewModel: ObservableObject {
     @Published var parsedSubtitles: [VTTCue] = []
     @Published var currentSubtitleCues: [VTTCue] = []
     var subtitleIndex: VTTCueIndex?
+    var subtitleSessionChoice: SubtitleSessionChoice?
     @Published private(set) var playbackSurface: (any VideoPlaybackSurface)?
     @Published private(set) var transport: VideoTransportState = .idle
     @Published private(set) var skipSegments: [AniSkipSegment] = []
@@ -253,6 +255,7 @@ final class VideoPlayerViewModel: ObservableObject {
         guard isActive else { return }
         saveUnwatchedPosition()
         isActive = false
+        subtitleSessionChoice = nil
         hasPresentedPresence = false
         openingID = UUID()
         episodeCheckpoints.removeAll()
@@ -411,22 +414,7 @@ final class VideoPlayerViewModel: ObservableObject {
         selectedAudioTrack = track
     }
 
-    func selectSubtitle(_ subtitle: Anime.Subtitle?) {
-        guard isActive else { return }
-        subtitleUserChoseTrack = true
-        pendingSubtitleSelection = nil
-        subtitleFinderState = .hidden
-        selectedSubtitleTrack = subtitle.map(VideoSubtitleTrack.source)
-        guard let subtitle else {
-            cancelSubtitleLoad(outcome: .cancelled)
-            parsedSubtitles = []
-            currentSubtitleCues = []
-            subtitleIndex = nil
-            publishSubtitleBurnIn()
-            return
-        }
-        beginSubtitleLoad(subtitle)
-    }
+    func setSubtitleDownloadPhase(_ phase: SubtitleDownloadPhase) { subtitleDownloadPhase = phase }
 
     // MARK: - Stream loading and preparation
 
@@ -498,7 +486,7 @@ final class VideoPlayerViewModel: ObservableObject {
 
         selectedVideo = first
         selectedAudioTrack = first.audioTracks?.first
-        let subtitle = first.subtitles?.first(where: { !$0.isHardsub }) ?? first.subtitles?.first
+        let subtitle = initialSourceSubtitle(in: first)
         selectedSubtitleTrack = subtitle.map(VideoSubtitleTrack.source)
         startAutomaticSubtitleSearchIfNeeded()
         beginPreparation(for: first, completesInitialLoad: true)

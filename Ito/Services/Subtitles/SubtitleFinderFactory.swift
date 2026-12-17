@@ -71,7 +71,10 @@ enum SubtitleFinderFactory {
                     autoFindMode: SubtitleAutoFindModePreference(rawValue: settingsStore.subtitleAutoFindMode) ?? .always,
                     languages: SubtitleFinderPreferences.languages(fromJSON: settingsStore.subtitleSearchLanguages),
                     allowTitleMatching: settingsStore.subtitleAllowTitleMatching,
-                    useQuotaAutomatically: settingsStore.subtitleUseQuotaAutomatically
+                    useQuotaAutomatically: settingsStore.subtitleUseQuotaAutomatically,
+                    disabledProviders: SubtitleFinderPreferences.disabledProviders(
+                        fromJSON: settingsStore.subtitleProviderEnabled
+                    )
                 )
             },
             // The keyless OpenSubtitles route needs no setup, so searching is always possible.

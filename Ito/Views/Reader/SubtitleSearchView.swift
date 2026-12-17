@@ -1,25 +1,20 @@
 import SwiftUI
+import ito_runner
 
-/// How the series for a subtitle search was chosen. Shown as the header caption.
-enum SubtitleSearchMatchSource: Equatable, Sendable {
-    case anilistLink
-    case title
-}
-
-/// Search sheet for found subtitles (spec §4.4). Results are grouped per provider. The host passes
-/// the series lookup; the view model owns the search, selection and series-match work.
+/// Search sheet for found subtitles (spec §4.4). Results are grouped per provider. The view model owns
+/// the search, the download phase and the series match; this view presents them and forwards actions.
 struct SubtitleSearchView: View {
     @ObservedObject var viewModel: VideoPlayerViewModel
-    let seriesTitle: String
-    let matchSource: SubtitleSearchMatchSource
 
     @Environment(\.presentationMode) private var presentationMode
     @State private var languageFilter: SubtitleLanguage?
     @State private var isShowingMatchPicker = false
     @State private var matchSearchText = ""
     @State private var matchCandidates: [SubtitleMatchCandidateRow] = []
-    @State private var matchSearchFailed = false
+    @State private var matchSearchPhase: SubtitleMatchSearchPhase = .idle
     @State private var seriesSearchTask: Task<Void, Never>?
+    @State private var pendingCandidateID: SubtitleCandidateID?
+    @State private var setupTarget: SubtitleSetupTarget?
 
     var body: some View {
         NavigationView {
@@ -52,20 +47,22 @@ struct SubtitleSearchView: View {
                 seriesSearchTask?.cancel()
                 viewModel.cancelSubtitleSearch()
             }
+            .onChange(of: viewModel.subtitleDownloadPhase) { phase in
+                guard case let .applied(id) = phase, id == pendingCandidateID else { return }
+                presentationMode.wrappedValue.dismiss()
+            }
             .sheet(isPresented: $isShowingMatchPicker) {
                 SubtitleMatchPicker(
                     candidates: matchCandidates,
                     searchText: $matchSearchText,
-                    selectedID: nil,
+                    phase: matchSearchPhase,
+                    selectedID: viewModel.subtitleSeries.map { String($0.identity.aniListID) },
                     onSelect: chooseMatch,
                     onSearch: runSeriesSearch
                 )
             }
-            .alert(
-                Text("Couldn't search series", comment: "Alert title when the series search for subtitle matching fails"),
-                isPresented: $matchSearchFailed
-            ) {
-                Button("OK", role: .cancel) {}
+            .sheet(item: $setupTarget) { target in
+                SubtitleSetupSheet(provider: target.provider)
             }
         }
         .navigationViewStyle(.stack)
@@ -76,17 +73,24 @@ struct SubtitleSearchView: View {
     private var headerSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: seriesTitle)
-                    .font(.headline)
+                if let title = viewModel.subtitleSeriesTitle {
+                    Text(verbatim: title)
+                        .font(.headline)
+                }
                 matchCaption
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if let episodeNumber {
+                    Text("Episode \(episodeNumber)", comment: "Header line showing which episode the subtitle search is for; the number is the episode")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("subtitleSearch.series")
 
             Button {
-                isShowingMatchPicker = true
+                openMatchPicker()
             } label: {
                 Text("Change", comment: "Button that changes the series used for subtitle search")
                     .frame(minHeight: 44)
@@ -95,14 +99,28 @@ struct SubtitleSearchView: View {
         }
     }
 
-    @ViewBuilder
-    private var matchCaption: some View {
-        switch matchSource {
-        case .anilistLink:
-            Text("Matched from your AniList link", comment: "Caption under the series name when it came from the AniList link")
-        case .title:
-            Text("Matched by title", comment: "Caption under the series name when it was matched by title search")
+    private var matchCaption: Text {
+        guard let series = viewModel.subtitleSeries else {
+            return Text(
+                "Not matched — results found by title",
+                comment: "Caption under the series name when no series was identified and results come from a title search"
+            )
         }
+        switch series.evidence {
+        case .trackerLink:
+            return Text("Matched from your AniList link", comment: "Caption under the series name when it came from the AniList link")
+        case .titleMatch:
+            return Text("Matched by title", comment: "Caption under the series name when it was matched by title search")
+        case .userChoice:
+            return Text("Series you picked", comment: "Caption under the series name when the user picked the series")
+        default:
+            return Text("Matched automatically", comment: "Caption under the series name when it was matched automatically by an identifier")
+        }
+    }
+
+    private var episodeNumber: Int? {
+        guard let value = viewModel.episode.episode, value.isFinite, value >= 0 else { return nil }
+        return Int(value.rounded(.down))
     }
 
     // MARK: - Language filter
@@ -201,7 +219,7 @@ struct SubtitleSearchView: View {
                     comment: "Shown when the series for subtitle search could not be identified automatically"
                 )
                 Button {
-                    isShowingMatchPicker = true
+                    openMatchPicker()
                 } label: {
                     Text("Choose Series", comment: "Button that opens the series picker for subtitle search")
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -242,6 +260,9 @@ struct SubtitleSearchView: View {
             Section {
                 errorMessage(error)
                     .foregroundStyle(.secondary)
+                if case .unauthorized = error, let target = SubtitleSetupTarget(provider: provider) {
+                    setupButton(target)
+                }
                 Button {
                     viewModel.searchSubtitles()
                 } label: {
@@ -256,6 +277,9 @@ struct SubtitleSearchView: View {
             Section {
                 skipMessage(reason)
                     .foregroundStyle(.secondary)
+                if reason == .needsKey || reason == .notConfigured, let target = SubtitleSetupTarget(provider: provider) {
+                    setupButton(target)
+                }
             } header: {
                 Text(verbatim: Self.serviceName(for: provider))
             }
@@ -289,9 +313,19 @@ struct SubtitleSearchView: View {
                 Text(verbatim: Self.serviceName(for: candidate.provider))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if isDownloading(candidate) {
+                    ProgressView()
+                        .accessibilityLabel(Text("Downloading subtitle", comment: "Accessibility label for the spinner while one subtitle downloads"))
+                }
+                if let failure = downloadFailure(for: candidate) {
+                    downloadFailureText(failure)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
+        .disabled(isDownloadInProgress)
         .accessibilityIdentifier("subtitleSearch.result")
     }
 
@@ -320,15 +354,24 @@ struct SubtitleSearchView: View {
         }
     }
 
+    private func setupButton(_ target: SubtitleSetupTarget) -> some View {
+        Button {
+            setupTarget = target
+        } label: {
+            Text("Set Up…", comment: "Button that opens the key or sign-in setup for one subtitle provider")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .accessibilityIdentifier("subtitleSearch.setup.\(target.provider.rawValue)")
+    }
+
     // MARK: - Messages
 
     private func errorMessage(_ error: SubtitleProviderError) -> Text {
         switch error {
         case .unauthorized:
-            return Text("The saved key was rejected. Check it in Player settings.", comment: "Provider error: the saved API key is no longer accepted")
-        case let .rateLimited(until):
-            let seconds = max(0, Int(until.timeIntervalSinceNow.rounded(.up)))
-            return Text("Rate limited. Try again in \(seconds) s.", comment: "Provider error: too many requests; the number is seconds to wait")
+            return Text("The saved key was rejected. Update it to search this provider.", comment: "Provider error: the saved API key is no longer accepted")
+        case .rateLimited:
+            return Text("Rate limited. Try again later.", comment: "Provider error: too many requests from this device")
         case .quotaExceeded:
             return Text("Today's download limit is used up.", comment: "Provider error: the daily download quota is spent")
         case let .network(code) where code == .notConnectedToInternet:
@@ -347,13 +390,28 @@ struct SubtitleSearchView: View {
     private func skipMessage(_ reason: SubtitleSkipReason) -> Text {
         switch reason {
         case .needsKey:
-            return Text("Add a key in Player settings to search this provider.", comment: "Skipped provider: no API key is saved")
+            return Text("Add a key to search this provider.", comment: "Skipped provider: no API key is saved")
         case .notConfigured:
             return Text("This provider isn't set up.", comment: "Skipped provider: the provider is not configured")
         case .needsSeries:
             return Text("Choose the series to search this provider.", comment: "Skipped provider: it needs the series to be identified first")
         case .timedOut:
             return Text("This provider took too long to respond.", comment: "Skipped provider: the search timed out")
+        }
+    }
+
+    private func downloadFailureText(_ failure: SubtitleDownloadFailure) -> Text {
+        switch failure {
+        case .quotaExceeded:
+            return Text("Today's download limit is used up. Try another result.", comment: "Download failure: the provider's daily download limit is spent; the user should pick another result")
+        case .rateLimited:
+            return Text("Too many requests. Try another result or wait a moment.", comment: "Download failure: the provider is rate limiting requests")
+        case .notSignedIn:
+            return Text("Sign in to this provider to download.", comment: "Download failure: the provider requires a signed-in account")
+        case .network:
+            return Text("Couldn't reach this provider.", comment: "Provider error: the network request failed")
+        case .unreadable:
+            return Text("This subtitle couldn't be read. Try another result.", comment: "Download failure: the downloaded subtitle file could not be read")
         }
     }
 
@@ -370,9 +428,30 @@ struct SubtitleSearchView: View {
         return code == .notConnectedToInternet
     }
 
+    private var isDownloadInProgress: Bool {
+        if case .downloading = viewModel.subtitleDownloadPhase { return true }
+        return false
+    }
+
+    private func isDownloading(_ candidate: SubtitleCandidate) -> Bool {
+        guard case let .downloading(id) = viewModel.subtitleDownloadPhase else { return false }
+        return id == candidate.id
+    }
+
+    private func downloadFailure(for candidate: SubtitleCandidate) -> SubtitleDownloadFailure? {
+        guard case let .failed(id, failure) = viewModel.subtitleDownloadPhase, id == candidate.id else { return nil }
+        return failure
+    }
+
     private func select(_ candidate: SubtitleCandidate) {
+        pendingCandidateID = candidate.id
         viewModel.selectFoundSubtitle(candidate)
-        presentationMode.wrappedValue.dismiss()
+    }
+
+    private func openMatchPicker() {
+        matchSearchText = viewModel.subtitleSeriesTitle ?? ""
+        isShowingMatchPicker = true
+        runSeriesSearch()
     }
 
     private func chooseMatch(_ id: String) {
@@ -384,19 +463,21 @@ struct SubtitleSearchView: View {
     private func runSeriesSearch() {
         let query = matchSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
         seriesSearchTask?.cancel()
+        matchCandidates = []
         guard !query.isEmpty else {
-            matchCandidates = []
+            matchSearchPhase = .idle
             return
         }
+        matchSearchPhase = .searching
         seriesSearchTask = Task { @MainActor in
             do {
                 let series = try await viewModel.searchSeriesCandidates(title: query)
                 guard !Task.isCancelled else { return }
                 matchCandidates = series.map(Self.matchRow)
+                matchSearchPhase = series.isEmpty ? .noResults : .results
             } catch {
                 guard !Task.isCancelled else { return }
-                matchCandidates = []
-                matchSearchFailed = true
+                matchSearchPhase = .failed
             }
         }
     }
@@ -407,11 +488,19 @@ struct SubtitleSearchView: View {
         SubtitleMatchCandidateRow(
             id: String(series.aniListID),
             title: series.title,
-            subtitle: "AniList",
-            year: nil,
-            format: nil,
-            episodeCount: nil
+            alternateTitle: alternateTitle(for: series),
+            year: series.year,
+            format: series.format,
+            episodeCount: series.episodeCount,
+            coverURL: series.coverURL
         )
+    }
+
+    /// The romaji or English title that differs from the displayed one, if any.
+    private static func alternateTitle(for series: AniListSeriesCandidate) -> String? {
+        [series.romajiTitle, series.englishTitle]
+            .compactMap { $0 }
+            .first(where: { $0 != series.title })
     }
 
     /// Service names are proper nouns, so they stay untranslated.
@@ -426,6 +515,62 @@ struct SubtitleSearchView: View {
         case .ssa: return "SSA"
         case .vtt: return "VTT"
         case .zip, .gzip, .unsupported: return nil
+        }
+    }
+}
+
+/// A provider whose key or sign-in can be set up from the search sheet. Stremio's OpenSubtitles add-on is keyless.
+private struct SubtitleSetupTarget: Identifiable {
+    let provider: SubtitleProviderID
+
+    var id: SubtitleProviderID { provider }
+
+    init?(provider: SubtitleProviderID) {
+        guard provider != .openSubtitlesStremio else { return nil }
+        self.provider = provider
+    }
+}
+
+/// Key entry or OpenSubtitles sign-in, presented from the search sheet over the same Keychain-backed store Player settings uses.
+private struct SubtitleSetupSheet: View {
+    let provider: SubtitleProviderID
+    private let credentials: SubtitleCredentialStore
+    private let openSubtitlesVerifier: OpenSubtitlesSession
+
+    @Environment(\.presentationMode) private var presentationMode
+
+    init(provider: SubtitleProviderID) {
+        self.provider = provider
+        let credentials = SubtitleCredentialStore()
+        self.credentials = credentials
+        openSubtitlesVerifier = OpenSubtitlesSession(credentials: credentials) { request, limit in
+            try await PolicyHTTPTransport().boundedData(for: request, limit: limit)
+        }
+    }
+
+    var body: some View {
+        NavigationView {
+            content
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            presentationMode.wrappedValue.dismiss()
+                        } label: {
+                            Text("Done", comment: "Button that closes the subtitle provider setup sheet")
+                        }
+                    }
+                }
+        }
+        .navigationViewStyle(.stack)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch provider {
+        case .opensubtitles:
+            OpenSubtitlesAccountView(credentials: credentials, verifier: openSubtitlesVerifier)
+        default:
+            SubtitleProviderAccountView(provider: provider, keys: credentials)
         }
     }
 }

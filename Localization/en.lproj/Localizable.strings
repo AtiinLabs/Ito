@@ -33,9 +33,6 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 
 "%@ progress only moves forward from Ito. Choose Repeating to start over, or change it on %@." = "%1$@ progress only moves forward from Ito. Choose Repeating to start over, or change it on %2$@.";
 
-/* Subtitle delay value: a signed number of seconds, for example +1.5 s */
-"%@ s" = "%@ s";
-
 "%@ theme" = "%@ theme";
 
 "%@, maximum" = "%@, maximum";
@@ -144,7 +141,7 @@ Needs a Check row: how many changes for this series are waiting. The placeholder
 /* Chapter menu: bookmark this chapter on this device */
 "Add Bookmark" = "Add Bookmark";
 
-/* Action label when no subtitle provider key is saved */
+/* Subtitle provider status when no optional API key is saved */
 "Add Key" = "Add Key";
 
 /* Button that opens the list of languages to add to preferences
@@ -157,7 +154,7 @@ Title of the sheet that lists languages to add */
 "Add Repository" = "Add Repository";
 
 /* Skipped provider: no API key is saved */
-"Add a key in Player settings to search this provider." = "Add a key in Player settings to search this provider.";
+"Add a key to search this provider." = "Add a key to search this provider.";
 
 /* Download presets settings empty state: what a preset is for. */
 "Add a preset to download a set number of chapters from a series' download menu." = "Add a preset to download a set number of chapters from a series' download menu.";
@@ -339,8 +336,11 @@ History: kind of media */
 "Auto-Find Subtitles" = "Auto-Find Subtitles";
 
 /* Reading mode: follow the series' default direction
-Subtitle language summary when no preferred languages are chosen */
+Subtitle language summary when no languages can be chosen automatically */
 "Automatic" = "Automatic";
+
+/* Subtitle language summary when none are chosen; names are the languages Ito uses by default */
+"Automatic (%@)" = "Automatic (%@)";
 
 /* Downloads manager: opens the automatic download rules
 Title of a notification saying that new chapters of a series wait for the person's decision
@@ -369,7 +369,7 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Automatic uses this series' mode: %@." = "Automatic uses this series' mode: %@.";
 
-/* Navigation title for the auto-find subtitles mode picker */
+/* Title of the auto-find subtitles mode screen */
 "Automatically Find Subtitles" = "Automatically Find Subtitles";
 
 "Automatically fetch and append the next chapter as you approach the end of the current one." = "Automatically fetch and append the next chapter as you approach the end of the current one.";
@@ -425,6 +425,9 @@ Title of the sheet that sets up automatic downloads for a series */
 "Banner %lld of %lld" = "Banner %1$lld of %2$lld";
 
 "Best Match" = "Best Match";
+
+/* Name of the black subtitle color swatch */
+"Black" = "Black";
 
 /* Provider error: the app's network policy refused the request */
 "Blocked by the app's network settings." = "Blocked by the app's network settings.";
@@ -484,10 +487,10 @@ Title of the sheet that sets up automatic downloads for a series */
 /* Discord status: source name */
 "Browsing at %@" = "Browsing at %@";
 
-/* OpenSubtitles row value when no built-in account is saved */
-"Built In · Sign In" = "Built In · Sign In";
+/* Subtitle provider status: built-in provider that needs no setup */
+"Built In" = "Built In";
 
-/* OpenSubtitles row value when the built-in account is saved */
+/* OpenSubtitles.com status when the account is saved */
 "Built In · Signed In" = "Built In · Signed In";
 
 /* Label under a source that is offered only in a build for an older version of Ito, which this version can't run. It is a status, not a button. */
@@ -504,6 +507,7 @@ Title of the sheet that sets up automatic downloads for a series */
 /* Button that closes the subtitle search sheet
 Button that dismisses the Mark Previous as Read preview without marking anything
 Button that dismisses the add language sheet
+Button that dismisses the clear subtitle cache confirmation
 Dismisses a confirmation without revoking
 Dismisses the confirmation; nothing is written
 Dismisses the discard confirmation
@@ -677,7 +681,8 @@ Reader chapter list: heading above the list of chapters */
 
 /* Button that clears the cached subtitle files
 Button that clears the chapter selection
-Button: clear all history entries */
+Button: clear all history entries
+Confirm button that clears the cached subtitle files */
 "Clear" = "Clear";
 
 "Clear All History?" = "Clear All History?";
@@ -691,6 +696,9 @@ Button: clear all history entries */
 "Clear History" = "Clear History";
 
 "Clear Score" = "Clear Score";
+
+/* Title of the confirmation shown before clearing downloaded subtitles */
+"Clear Subtitle Cache?" = "Clear Subtitle Cache?";
 
 "Clear selection" = "Clear selection";
 
@@ -707,9 +715,6 @@ Rule sheet: close without changing anything */
 "Close Reader" = "Close Reader";
 
 "Close Settings" = "Close Settings";
-
-/* Accessibility label for a preset subtitle color swatch */
-"Color swatch" = "Color swatch";
 
 "Community" = "Community";
 
@@ -884,8 +889,8 @@ Source home shelf combining saved reading and watching progress. */
 /* Error shown when a subtitle setting cannot be saved */
 "Couldn't save this setting. Try again." = "Couldn't save this setting. Try again.";
 
-/* Alert title when the series search for subtitle matching fails */
-"Couldn't search series" = "Couldn't search series";
+/* Error when the series search for subtitle matching fails */
+"Couldn't search series." = "Couldn't search series.";
 
 /* Error when the subtitle search fails as a whole */
 "Couldn't search subtitles." = "Couldn't search subtitles.";
@@ -1052,7 +1057,8 @@ Review sheet: decide not to download these chapters */
 /* Choice that leaves a server category unmapped */
 "Don't Sync" = "Don't Sync";
 
-/* Button that closes the subtitle delay sheet
+/* Button that closes the subtitle delay controls
+Button that closes the subtitle provider setup sheet
 Button that leaves chapter selection mode
 Review sheet: close */
 "Done" = "Done";
@@ -1122,13 +1128,20 @@ Downloads manager stored inventory section */
 /* Rule sheet: what turning a rule off does */
 "Downloaded chapters stay. Queued automatic downloads are removed." = "Downloaded chapters stay. Queued automatic downloads are removed.";
 
+/* Message explaining what clearing the subtitle cache removes */
+"Downloaded subtitle files are removed. Saved matches are kept." = "Downloaded subtitle files are removed. Saved matches are kept.";
+
 /* Chapter download status */
 "Downloading" = "Downloading";
+
+/* Accessibility label for the spinner while one subtitle downloads */
+"Downloading subtitle" = "Downloading subtitle";
 
 /* Downloads action error alert title
 Downloads manager title
 Empty downloaded series title
 Library toolbar: open the downloads manager
+Settings section header for subtitle download limits
 Storage settings offline downloads section */
 "Downloads" = "Downloads";
 
@@ -1172,14 +1185,17 @@ Storage settings offline downloads section */
 /* Subtitle flag: shows two languages at once */
 "Dual language" = "Dual language";
 
-/* Label at the earlier end of the subtitle delay slider */
-"Earlier" = "Earlier";
+/* VoiceOver label for the button that moves subtitles 0.1 seconds earlier */
+"Earlier by 0.1 seconds" = "Earlier by 0.1 seconds";
 
-/* Accessibility label for the button that shows subtitles half a second earlier */
+/* VoiceOver label for the button that moves subtitles 0.5 seconds earlier */
 "Earlier by 0.5 seconds" = "Earlier by 0.5 seconds";
 
 /* Footer explaining that the language order sets search priority */
 "Earlier languages are tried first when Ito chooses a subtitle." = "Earlier languages are tried first when Ito chooses a subtitle.";
+
+/* Explains what the subtitle delay buttons do */
+"Earlier shows subtitles sooner; Later shows them after the speech." = "Earlier shows subtitles sooner; Later shows them after the speech.";
 
 "Edit" = "Edit";
 
@@ -1235,6 +1251,9 @@ Latest updated episode number in a source home shelf.
 Series page 'Up next' card: an episode number, such as Episode 3.
 Subtitle naming the currently watched episode */
 "Episode %@" = "Episode %@";
+
+/* Header line showing which episode the subtitle search is for; the number is the episode */
+"Episode %lld" = "Episode %lld";
 
 "Episode locked" = "Episode locked";
 
@@ -1357,6 +1376,9 @@ Subtitle naming the currently watched episode */
 Title of the subtitle search sheet */
 "Find Subtitles" = "Find Subtitles";
 
+/* Subtitles menu item that opens the subtitle search sheet */
+"Find Subtitles…" = "Find Subtitles…";
+
 /* Scanlator sheet: the source is being asked to list every upload of the series. */
 "Finding uploads…" = "Finding uploads…";
 
@@ -1377,6 +1399,9 @@ Title of the subtitle search sheet */
 /* Navigation title for the subtitle font list
 Row label that opens the subtitle font list */
 "Font" = "Font";
+
+/* Footer when the subtitle delay applies only to this playback session */
+"For this session" = "For this session";
 
 /* Subtitle flag: only translates foreign-language dialogue */
 "Forced" = "Forced";
@@ -1399,6 +1424,9 @@ Row label that opens the subtitle font list */
 "Go to Settings > Trackers and sign in to AniList or MyAnimeList to track anime." = "Go to Settings > Trackers and sign in to AniList or MyAnimeList to track anime.";
 
 "Go to Settings > Trackers and sign in to AniList, MyAnimeList or MangaBaka before tracking." = "Go to Settings > Trackers and sign in to AniList, MyAnimeList or MangaBaka before tracking.";
+
+/* Name of the gray subtitle color swatch */
+"Gray" = "Gray";
 
 /* Accessibility label for the untranslated source-provided group ID.
 Downloaded versions sheet: the source's identifier of a translation group. The placeholder is that identifier, shown as the source wrote it. */
@@ -1601,9 +1629,6 @@ Button. The person states they looked at the server themselves after a request w
 /* Shown when the queue of sync changes can't be read */
 "Ito couldn't read the waiting changes." = "Ito couldn't read the waiting changes.";
 
-/* Footer explaining that subtitle provider keys are stored in the Keychain */
-"Ito finds subtitles with your own accounts. Keys stay in the Keychain on this device." = "Ito finds subtitles with your own accounts. Keys stay in the Keychain on this device.";
-
 "Ito is still preparing your library. Try again in a moment." = "Ito is still preparing your library. Try again in a moment.";
 
 "Ito keeps the token in the Keychain on this device. Revoke it on %@ when you no longer need it." = "Ito keeps the token in the Keychain on this device. Revoke it on %@ when you no longer need it.";
@@ -1619,8 +1644,11 @@ Button. The person states they looked at the server themselves after a request w
 /* Automatic downloads screen: when notifications are posted */
 "Ito posts a notification only while it is closed, and only when a background Library update finds something that needs your decision. Turn on background updates in Settings under Library. It never notifies about finished downloads." = "Ito posts a notification only while it is closed, and only when a background Library update finds something that needs your decision. Turn on background updates in Settings under Library. It never notifies about finished downloads.";
 
-/* Footer explaining automatic subtitle search modes */
-"Ito searches your configured providers when a video opens, using your preferred languages." = "Ito searches your configured providers when a video opens, using your preferred languages.";
+/* Auto-find subtitles mode description: no automatic search */
+"Ito searches only when you ask it to." = "Ito searches only when you ask it to.";
+
+/* Footer explaining when automatic subtitle search runs */
+"Ito searches the providers that are on when a video opens, using your preferred languages." = "Ito searches the providers that are on when a video opens, using your preferred languages.";
 
 "Ito stopped loading more results." = "Ito stopped loading more results.";
 
@@ -1644,6 +1672,9 @@ Button. The person states they looked at the server themselves after a request w
 
 "Join the Ito Discord" = "Join the Ito Discord";
 
+/* Button that keeps the automatically chosen subtitles. */
+"Keep" = "Keep";
+
 "Keep All Backup" = "Keep All Backup";
 
 "Keep All Local" = "Keep All Local";
@@ -1661,6 +1692,10 @@ Button. The person states they looked at the server themselves after a request w
 
 /* Footer explaining that the subtitle styling toggle keeps the subtitle file's own colors and positions */
 "Keeps the colors and positions set by the subtitle file. Your font, size, and outline still apply." = "Keeps the colors and positions set by the subtitle file. Your font, size, and outline still apply.";
+
+/* Subtitle provider status when an API key is saved
+Subtitle provider status when an optional API key is saved */
+"Key Saved" = "Key Saved";
 
 "Key: %@" = "Key: %@";
 
@@ -1695,10 +1730,10 @@ Button. The person states they looked at the server themselves after a request w
 /* Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'. */
 "Last checked %@" = "Last checked %@";
 
-/* Label at the later end of the subtitle delay slider */
-"Later" = "Later";
+/* VoiceOver label for the button that moves subtitles 0.1 seconds later */
+"Later by 0.1 seconds" = "Later by 0.1 seconds";
 
-/* Accessibility label for the button that shows subtitles half a second later */
+/* VoiceOver label for the button that moves subtitles 0.5 seconds later */
 "Later by 0.5 seconds" = "Later by 0.5 seconds";
 
 "Layout not saved" = "Layout not saved";
@@ -1731,6 +1766,12 @@ Sync topic: whether library membership is sent to the server. */
 "Library items were remapped, but this mapping could not be remembered for future imports." = "Library items were remapped, but this mapping could not be remembered for future imports.";
 
 "Light" = "Light";
+
+/* Name of the light blue subtitle color swatch */
+"Light Blue" = "Light Blue";
+
+/* Name of the light green subtitle color swatch */
+"Light Green" = "Light Green";
 
 /* Automatic downloads screen: section for the limits
 Rule sheet: section that shows the limits of automatic downloads */
@@ -1915,6 +1956,9 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Row that opens the destructive preview of copying server state into Ito */
 "Match Server State…" = "Match Server State…";
 
+/* Caption under the series name when it was matched automatically by an identifier */
+"Matched automatically" = "Matched automatically";
+
 /* Caption under the series name when it was matched by title search */
 "Matched by title" = "Matched by title";
 
@@ -1922,6 +1966,9 @@ Title of the sheet previewing a Mark Previous as Read action */
 "Matched from your AniList link" = "Matched from your AniList link";
 
 "Maximum" = "Maximum";
+
+/* Warning shown under the subtitle appearance preview when text has no outline and no background box */
+"May be hard to read on bright scenes" = "May be hard to read on bright scenes";
 
 "Media details are unavailable." = "Media details are unavailable.";
 
@@ -1980,12 +2027,14 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Move an approved fallback group earlier in priority order. */
 "Move earlier" = "Move earlier";
 
-/* Anime format: movie */
+/* AniList format: a feature film
+Anime format: movie */
 "Movie" = "Movie";
 
 "Multiple imported items would map to \"%@\"." = "Multiple imported items would map to \"%@\".";
 
-/* Anime format: music video */
+/* AniList format: a music video or music release
+Anime format: music video */
 "Music" = "Music";
 
 "MyAnimeList did not confirm the saved changes. Reload the entry before trying again." = "MyAnimeList did not confirm the saved changes. Reload the entry before trying again.";
@@ -2110,6 +2159,9 @@ Title of the sheet previewing a Mark Previous as Read action */
 
 "No History" = "No History";
 
+/* Subtitle provider status when no API key is saved */
+"No Key Saved" = "No Key Saved";
+
 /* Source match: no match found */
 "No Match" = "No Match";
 
@@ -2230,17 +2282,14 @@ Scanlator choice: the chapters whose source names no scanlator. */
 Dismisses the server connection review without connecting */
 "Not Now" = "Not Now";
 
-/* OpenSubtitles row value when this build has no OpenSubtitles API key */
-"Not Set Up" = "Not Set Up";
-
 /* Automatic downloads: an active rule that has not been checked since it was turned on */
 "Not checked yet" = "Not checked yet";
 
-/* Subtitle provider status when no API key is saved */
-"Not connected" = "Not connected";
-
 /* Message after the user dismissed the connection review */
 "Not connected." = "Not connected.";
+
+/* Caption under the series name when no series was identified and results come from a title search */
+"Not matched — results found by title" = "Not matched — results found by title";
 
 "Not on list" = "Not on list";
 
@@ -2331,7 +2380,9 @@ Dismiss downloads action error */
 "OVA" = "OVA";
 
 /* Auto-find subtitles mode: never search automatically
-Automatic downloads: status of a series whose rule is turned off */
+Automatic downloads: status of a series whose rule is turned off
+Subtitle track choice that turns subtitles off
+Subtitles button value when no subtitles are shown */
 "Off" = "Off";
 
 /* Mark Previous preview: sending read state to the server is turned off in sync settings */
@@ -2363,6 +2414,9 @@ Automatic downloads: status of a series whose rule is turned off */
 "One-Time Transfers" = "One-Time Transfers";
 
 "Ongoing" = "Ongoing";
+
+/* Auto-find subtitles mode: search only when the video has no subtitle track */
+"Only When the Video Has No Subtitles" = "Only When the Video Has No Subtitles";
 
 /* Footer explaining exactly what Send My Library queues */
 "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent." = "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent.";
@@ -2571,6 +2625,9 @@ Sync status row: changes that stopped and need review */
 /* Toolbar button that moves the playing video into a Picture in Picture window */
 "Picture in Picture" = "Picture in Picture";
 
+/* Short notice shown when Picture in Picture is tapped while found subtitles are displayed, which cannot be drawn in Picture in Picture */
+"Picture in Picture isn't available while found subtitles are shown" = "Picture in Picture isn't available while found subtitles are shown";
+
 /* Label for the subtitle placement picker */
 "Placement" = "Placement";
 
@@ -2725,8 +2782,8 @@ Title of the preferred subtitle languages list */
 /* VoiceOver label for a ranked entry with a rating: its position, title, then the rating out of 10. */
 "Rank %lld, %@, rating %@ out of 10" = "Rank %1$lld, %2$@, rating %3$@ out of 10";
 
-/* Provider error: too many requests; the number is seconds to wait */
-"Rate limited. Try again in %lld s." = "Rate limited. Try again in %lld s.";
+/* Provider error: too many requests from this device */
+"Rate limited. Try again later." = "Rate limited. Try again later.";
 
 /* Accessibility label for an entry's rating, read as a number out of 10. */
 "Rating %@ out of 10" = "Rating %@ out of 10";
@@ -2954,6 +3011,7 @@ Manual replacement confirmation title */
 
 "Requires v%@" = "Requires v%@";
 
+/* Button that resets the subtitle delay to zero */
 "Reset" = "Reset";
 
 "Reset Filters" = "Reset Filters";
@@ -2963,9 +3021,6 @@ Manual replacement confirmation title */
 
 /* Confirmation of scoped settings reset */
 "Reset Network and Prefetch Settings?" = "Reset Network and Prefetch Settings?";
-
-/* Button that resets the subtitle delay to zero */
-"Reset to 0.0 s" = "Reset to 0.0 s";
 
 /* Button that restores the default subtitle appearance */
 "Reset to Default" = "Reset to Default";
@@ -3141,8 +3196,8 @@ Subtitle font option that uses a rounded system design */
 
 "Saved credentials will be checked when protected data is available." = "Saved credentials will be checked when protected data is available.";
 
-/* Footer explaining where the subtitle delay is saved */
-"Saved for this series and used for this subtitle track only." = "Saved for this series and used for this subtitle track only.";
+/* Footer when the subtitle delay is stored for the series */
+"Saved for this series" = "Saved for this series";
 
 /* Caption on a chapter row: this saved copy is not in the source's current chapter list, but it can still be read from this device. */
 "Saved only · not in current list" = "Saved only · not in current list";
@@ -3201,9 +3256,6 @@ Subtitle font option that uses a rounded system design */
 /* Button that starts the subtitle search */
 "Search Subtitles" = "Search Subtitles";
 
-/* Subtitle menu item that opens the subtitle search sheet */
-"Search Subtitles…" = "Search Subtitles…";
-
 "Search anime..." = "Search anime...";
 
 "Search cancelled." = "Search cancelled.";
@@ -3240,6 +3292,9 @@ Subtitle font option that uses a rounded system design */
 
 "Search was cancelled." = "Search was cancelled.";
 
+/* Auto-find subtitles mode description: search when the video has no subtitles */
+"Searches only when the video has no subtitle track." = "Searches only when the video has no subtitle track.";
+
 /* VoiceOver value for the Find Subtitles button while a search runs */
 "Searching" = "Searching";
 
@@ -3255,7 +3310,8 @@ Subtitle font option that uses a rounded system design */
 
 "Searching..." = "Searching...";
 
-/* Status while subtitle providers are being searched */
+/* Status while subtitle providers are being searched
+Status while the series search is running */
 "Searching…" = "Searching…";
 
 "Season" = "Season";
@@ -3279,8 +3335,6 @@ Subtitle font option that uses a rounded system design */
 "Select Quality" = "Select Quality";
 
 "Select Series" = "Select Series";
-
-"Select Subtitles" = "Select Subtitles";
 
 "Select Tracker" = "Select Tracker";
 
@@ -3339,6 +3393,9 @@ Subtitle font option that uses a rounded system design */
 Placeholder in the series search field */
 "Series title" = "Series title";
 
+/* Caption under the series name when the user picked the series */
+"Series you picked" = "Series you picked";
+
 /* Reading font: generic serif face
 Subtitle font option that uses a serif system design */
 "Serif" = "Serif";
@@ -3395,8 +3452,8 @@ Title for the current server connection status */
 
 "Set" = "Set";
 
-/* Subtitle menu item shown when no subtitle provider key is set; opens the search sheet, which explains setup */
-"Set Up Subtitle Search…" = "Set Up Subtitle Search…";
+/* Button that opens the key or sign-in setup for one subtitle provider */
+"Set Up…" = "Set Up…";
 
 "Set the maximum amount of disk space Ito is allowed to use for caching images and network responses." = "Set the maximum amount of disk space Ito is allowed to use for caching images and network responses.";
 
@@ -3415,7 +3472,8 @@ Title for the current server connection status */
 
 "Share…" = "Share…";
 
-/* History: which kinds of media to list */
+/* Button that opens the subtitle search sheet to choose from found subtitles.
+History: which kinds of media to list */
 "Show" = "Show";
 
 /* Toolbar button that reveals the detail column beside the list. */
@@ -3441,7 +3499,8 @@ Title for the current server connection status */
 
 "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address." = "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address.";
 
-/* Button that checks OpenSubtitles credentials and saves them */
+/* Button that checks OpenSubtitles credentials and saves them
+OpenSubtitles.com status when no account is saved */
 "Sign In" = "Sign In";
 
 "Sign In to %@" = "Sign In to %@";
@@ -3454,6 +3513,9 @@ Title for the current server connection status */
 "Sign in to Bangumi with a personal access token." = "Sign in to Bangumi with a personal access token.";
 
 "Sign in to MangaBaka again." = "Sign in to MangaBaka again.";
+
+/* Download failure: the provider requires a signed-in account */
+"Sign in to this provider to download." = "Sign in to this provider to download.";
 
 /* Capability: sign in to this server */
 "Sign in to this server" = "Sign in to this server";
@@ -3584,7 +3646,8 @@ History: the source a series was read on was removed */
 /* Country of origin */
 "South Korea" = "South Korea";
 
-/* Anime format: special episode or release */
+/* AniList format: a special or one-off episode
+Anime format: special episode or release */
 "Special" = "Special";
 
 /* Anime season */
@@ -3641,25 +3704,36 @@ Subtitle provider key status row title */
 /* Label for the subtitle text edge style picker */
 "Style" = "Style";
 
+/* Footer explaining the SubDL daily download limit and the automatic search setting */
+"SubDL has a daily download limit. Off means automatic search skips SubDL downloads; you can still pick SubDL results yourself." = "SubDL has a daily download limit. Off means automatic search skips SubDL downloads; you can still pick SubDL results yourself.";
+
 /* Navigation title for the subtitle appearance editor
 Settings row that opens the subtitle appearance editor */
 "Subtitle Appearance" = "Subtitle Appearance";
 
+/* Subtitles menu item that opens the subtitle appearance editor */
+"Subtitle Appearance…" = "Subtitle Appearance…";
+
 /* Row label for the cached subtitle size */
 "Subtitle Cache" = "Subtitle Cache";
 
-/* Accessibility label for the subtitle delay slider
-Title of the subtitle delay sheet */
+/* Title of the subtitle delay controls shown over the video */
 "Subtitle Delay" = "Subtitle Delay";
 
-/* Subtitle menu item that opens the subtitle delay sheet */
+/* Subtitles menu item that opens the subtitle delay controls over the player */
 "Subtitle Delay…" = "Subtitle Delay…";
 
-/* Settings section header for subtitle search accounts */
-"Subtitle Search" = "Subtitle Search";
+/* Settings section header for subtitle providers */
+"Subtitle Providers" = "Subtitle Providers";
 
 /* Section header for the subtitle styling toggle */
 "Subtitle Styling" = "Subtitle Styling";
+
+/* Label for the subtitle track picker inside the Subtitles menu */
+"Subtitle Track" = "Subtitle Track";
+
+/* VoiceOver label for the current subtitle delay value */
+"Subtitle delay" = "Subtitle delay";
 
 /* Error shown when subtitle provider keys cannot be read from the Keychain */
 "Subtitle keys couldn't be read from the Keychain." = "Subtitle keys couldn't be read from the Keychain.";
@@ -3667,14 +3741,15 @@ Title of the subtitle delay sheet */
 /* Backup restore report: subtitle series picks and per-series delays. */
 "Subtitle series choices" = "Subtitle series choices";
 
-/* Subtitle button when no subtitle is selected
+/* Player HUD button that opens the Subtitles menu
 Title of the alert shown when a Player setting fails */
 "Subtitles" = "Subtitles";
 
-/* VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture */
+/* VoiceOver hint on the Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture; activating the button shows the same explanation */
 "Subtitles can't be shown in Picture in Picture for this video." = "Subtitles can't be shown in Picture in Picture for this video.";
 
-/* VoiceOver value for the Find Subtitles button when subtitles are found */
+/* Banner shown when subtitles were found for this episode but none is selected yet.
+VoiceOver value for the Find Subtitles button when subtitles are found */
 "Subtitles found" = "Subtitles found";
 
 /* Sample spoken line shown in the subtitle appearance preview */
@@ -3738,7 +3813,8 @@ Subtitle font option that uses the system font */
 /* Anime format: TV series */
 "TV" = "TV";
 
-/* Anime format: short TV series */
+/* AniList format: a short television series
+Anime format: short TV series */
 "TV Short" = "TV Short";
 
 "Tags" = "Tags";
@@ -3959,7 +4035,7 @@ Section header for subtitle text settings */
 "The saved item and extension types do not match." = "The saved item and extension types do not match.";
 
 /* Provider error: the saved API key is no longer accepted */
-"The saved key was rejected. Check it in Player settings." = "The saved key was rejected. Check it in Player settings.";
+"The saved key was rejected. Update it to search this provider." = "The saved key was rejected. Update it to search this provider.";
 
 "The saved media data is invalid or incompatible." = "The saved media data is invalid or incompatible.";
 
@@ -4323,6 +4399,9 @@ Automatic downloads: why unread chapters cannot be listed */
 /* Downloaded versions sheet: the source's configuration changed after the list was read */
 "This source's settings changed. Close this and choose again." = "This source's settings changed. Close this and choose again.";
 
+/* Download failure: the downloaded subtitle file could not be read */
+"This subtitle couldn't be read. Try another result." = "This subtitle couldn't be read. Try another result.";
+
 "This tracker does not support manual scoring." = "This tracker does not support manual scoring.";
 
 /* Automatic downloads: chosen chapters are no longer part of the event, so nothing was done */
@@ -4339,10 +4418,16 @@ Automatic downloads: why unread chapters cannot be listed */
 /* Provider error: the daily download quota is spent */
 "Today's download limit is used up." = "Today's download limit is used up.";
 
+/* Download failure: the provider's daily download limit is spent; the user should pick another result */
+"Today's download limit is used up. Try another result." = "Today's download limit is used up. Try another result.";
+
 "Too many attempts failed." = "Too many attempts failed.";
 
 /* Automatic downloads review: why new chapters need a decision */
 "Too many chapters showed up at once to decide automatically." = "Too many chapters showed up at once to decide automatically.";
+
+/* Download failure: the provider is rate limiting requests */
+"Too many requests. Try another result or wait a moment." = "Too many requests. Try another result or wait a moment.";
 
 /* Subtitle placement option at the top of the screen */
 "Top" = "Top";
@@ -4468,6 +4553,9 @@ Series details: detail asking the user to retry a read-state change that was not
 
 "Uncategorized" = "Uncategorized";
 
+/* Button that undoes an automatic subtitle choice and returns to the previous subtitle track. */
+"Undo" = "Undo";
+
 "Unexpected response" = "Unexpected response";
 
 "Unknown" = "Unknown";
@@ -4564,6 +4652,9 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 /* Downloaded versions sheet: the source's exact key for one upload. The placeholder is that key, shown as the source wrote it. */
 "Upload %@" = "Upload %@";
 
+/* Toggle that lets automatic subtitle search use providers with download limits */
+"Use Download Limits Automatically" = "Use Download Limits Automatically";
+
 /* Grants cellular permission only to this exact download batch */
 "Use Metered Data for This Batch" = "Use Metered Data for This Batch";
 
@@ -4592,8 +4683,14 @@ Rule sheet: the space automatic downloads may fill. The placeholder is a size su
 /* Placeholder for the OpenSubtitles username field */
 "Username" = "Username";
 
+/* Auto-find subtitles mode description: search for every video when its subtitles don't match the first language */
+"Uses found subtitles when the video's own subtitles aren't in your first language." = "Uses found subtitles when the video's own subtitles aren't in your first language.";
+
 /* Footer explaining the use system style toggle */
 "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning." = "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning.";
+
+/* Banner after an automatic subtitle choice. First placeholder is the subtitle language name, second is the subtitle provider name. */
+"Using %@ subtitles from %@" = "Using %1$@ subtitles from %2$@";
 
 "Validating plugin settings…" = "Validating plugin settings…";
 
@@ -4737,12 +4834,12 @@ Download state: an automatic download is queued, but the space for automatic dow
 
 "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated." = "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated.";
 
-/* Auto-find subtitles mode: search only when the video has no subtitle track */
-"When Source Has None" = "When Source Has None";
-
 "When on, Ito checks your library for new chapters while the app is closed. iOS decides the exact timing." = "When on, Ito checks your library for new chapters while the app is closed. iOS decides the exact timing.";
 
 "When on, saving a new series opens the list picker instead of saving to Uncategorized. Only applies when you have at least one list of your own." = "When on, saving a new series opens the list picker instead of saving to Uncategorized. Only applies when you have at least one list of your own.";
+
+/* Footer explaining what is sent to subtitle providers and that API keys are optional */
+"When subtitles are searched, the show's title and episode number are sent to the providers that are on. Keys are optional." = "When subtitles are searched, the show's title and episode number are sent to the providers that are on. Keys are optional.";
 
 /* Fallback policy for a missing preferred edition. */
 "When unavailable" = "When unavailable";
@@ -4752,7 +4849,8 @@ Download state: an automatic download is queued, but the space for automatic dow
 /* Rule sheet: accessibility label of the choice of which chapters the rule downloads; it is not shown */
 "Which chapters to download" = "Which chapters to download";
 
-/* Reader background theme */
+/* Name of the white subtitle color swatch
+Reader background theme */
 "White" = "White";
 
 /* Label for the subtitle outline width slider */
@@ -4774,6 +4872,9 @@ Download state: an automatic download is queued, but the space for automatic dow
 "Year" = "Year";
 
 "Year & Season" = "Year & Season";
+
+/* Name of the yellow subtitle color swatch */
+"Yellow" = "Yellow";
 
 /* History section */
 "Yesterday" = "Yesterday";

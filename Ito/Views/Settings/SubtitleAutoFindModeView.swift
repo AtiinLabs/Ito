@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Chooses when Ito searches for subtitles without being asked.
+/// Picks when Ito searches for subtitles on its own. Pure view: the host owns persistence.
 struct SubtitleAutoFindModeView: View {
     @Binding var mode: SubtitleAutoFindModePreference
 
@@ -11,27 +11,34 @@ struct SubtitleAutoFindModeView: View {
                     Button {
                         mode = option
                     } label: {
-                        HStack {
-                            Text(option.settingsTitle)
-                                .foregroundColor(.primary)
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: option.settingsTitle)
+                                    .foregroundColor(Color(UIColor.label))
+                                Text(verbatim: option.settingsDescription)
+                                    .font(.footnote)
+                                    .foregroundColor(Color(UIColor.secondaryLabel))
+                            }
                             Spacer()
                             if option == mode {
                                 Image(systemName: "checkmark")
+                                    .foregroundStyle(.tint)
                                     .accessibilityHidden(true)
                             }
                         }
-                        .frame(minHeight: 44)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .accessibilityAddTraits(option == mode ? .isSelected : [])
                     .accessibilityIdentifier("subtitleAutoFind-\(option.rawValue)")
                 }
             } footer: {
                 Text(
-                    "Ito searches your configured providers when a video opens, using your preferred languages.",
-                    comment: "Footer explaining automatic subtitle search modes"
+                    "Ito searches the providers that are on when a video opens, using your preferred languages.",
+                    comment: "Footer explaining when automatic subtitle search runs"
                 )
             }
         }
-        .navigationTitle(String(localized: "Automatically Find Subtitles", comment: "Navigation title for the auto-find subtitles mode picker"))
+        .navigationTitle(Text("Automatically Find Subtitles", comment: "Title of the auto-find subtitles mode screen"))
     }
 }

@@ -93,7 +93,7 @@
     "other": "%lld episode updates"
   },
   "%lld episodes": {
-    "description": "Featured carousel metadata: how many episodes the source lists.",
+    "description": "Episode count for a series in the match picker; the number is the count\nFeatured carousel metadata: how many episodes the source lists.",
     "one": "%lld episode",
     "other": "%lld episodes"
   },

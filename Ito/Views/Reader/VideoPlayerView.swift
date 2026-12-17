@@ -8,9 +8,12 @@ struct VideoPlayerView: View {
 
     @State private var showQualitySelector = false
     @State private var showAudioSelector = false
-    @State var showSubtitleSelector = false
-    @State var pendingSubtitleSheet: VideoSubtitleSheet?
-    @State var subtitleSheet: VideoSubtitleSheet?
+    @State var showSubtitleSearch = false
+    @State var showSubtitleDelay = false
+    @State var subtitleMenuOpen = false
+    @State var pipSubtitleNoticeVisible = false
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    @Environment(\.verticalSizeClass) var verticalSizeClass
     @State var subtitleStyle = VideoSubtitleStyle.current()
     @State var subtitleAppearanceValue = VideoSubtitleAppearance.systemDefault
     @State var resolvedSubtitleStyle: VideoSubtitleStyle?
@@ -52,7 +55,6 @@ struct VideoPlayerView: View {
     @State var videoPictureRect: CGRect?
     @State private var surfaceSize: CGSize = .zero
     @State var showSubtitleAppearance = false
-    @State var subtitleAppearanceRequested = false
     @State private var gesture: SurfaceInteraction?
     @State private var brightnessAdjustment: VideoBrightnessAdjustment?
     @State private var seekFeedback: SeekFeedback?
@@ -117,7 +119,7 @@ struct VideoPlayerView: View {
         .statusBar(hidden: true)
         .sheet(isPresented: $showPlaybackSettings) { playbackSettings }
         .sheet(isPresented: $showSubtitleAppearance) { subtitleAppearanceSheet }
-        .sheet(item: $subtitleSheet) { subtitleSheetContent($0) }
+        .sheet(isPresented: $showSubtitleSearch) { SubtitleSearchView(viewModel: viewModel) }
         .onChange(of: showSubtitleAppearance) { presented in
             if !presented { persistSubtitleAppearance() }
         }
@@ -150,31 +152,6 @@ struct VideoPlayerView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Select Subtitles", isPresented: $showSubtitleSelector) {
-            Button("Off") {
-                viewModel.selectSubtitle(nil)
-            }
-            if let subtitles = viewModel.selectedVideo?.subtitles {
-                ForEach(Array(subtitles.enumerated()), id: \.offset) { _, subtitle in
-                    let title = subtitle.isHardsub
-                        ? String(localized: "\(subtitle.language) (Hardsub)", comment: "Subtitle track: language, burned into the video")
-                        : String(localized: "\(subtitle.language) (Softsub)", comment: "Subtitle track: language, separate track")
-                    Button(title) {
-                        viewModel.selectSubtitle(subtitle)
-                    }
-                }
-            }
-            subtitleFindingButtons
-            Button("Subtitle Appearance") {
-                subtitleAppearanceRequested = true
-            }
-            Button("Cancel", role: .cancel) {}
-        }
-        .onChange(of: showSubtitleSelector) { _ in
-            presentPendingSubtitleAppearance()
-            presentPendingSubtitleSheet()
-        }
-        .onChange(of: subtitleAppearanceRequested) { _ in presentPendingSubtitleAppearance() }
         .alert(
             "Continue Watching?",
             // The buttons answer the offer; closing the alert by itself never closes the player.
@@ -354,6 +331,9 @@ struct VideoPlayerView: View {
                         handleSurfaceEvent($0, surface: surface)
                     }
                     subtitleOverlay
+                    subtitleBannerOverlay { showSubtitleSearch = true }
+                    pipSubtitleNotice
+                    subtitleDelayPanel
                     if screenLocked {
                         unlockOverlay
                     } else if controlsVisible {
@@ -400,7 +380,8 @@ struct VideoPlayerView: View {
 
     private var autoHideKey: UInt? {
         guard controlsVisible, !screenLocked, gesture == nil, viewModel.transport.status == .playing,
-              scrubPosition == nil, !showQualitySelector, !showAudioSelector, !showSubtitleSelector,
+              scrubPosition == nil, !showQualitySelector, !showAudioSelector, !subtitleMenuOpen,
+              !showSubtitleSearch, !showSubtitleDelay,
               viewModel.resumeOffer == nil, !showPlaybackSettings, !showEpisodes,
               !voiceOverEnabled, !switchControlEnabled, scenePhase == .active else { return nil }
         return controlInteraction
@@ -410,6 +391,7 @@ struct VideoPlayerView: View {
         guard !screenLocked, scenePhase == .active else { return }
         switch event {
         case .tap:
+            subtitleMenuOpen = false
             if controlsVisible {
                 setControlsVisible(false)
             } else {
@@ -663,23 +645,11 @@ struct VideoPlayerView: View {
                     .contentShape(Rectangle())
                 }
             }
-            // Shown without source tracks too, so subtitles can still be searched for.
+            // Subtitles menu; the Find Subtitles button sits beside it only where the top bar has room.
             if video.subtitles?.isEmpty == false || viewModel.canSearchSubtitles {
-                Button {
-                    revealControls()
-                    showSubtitleSelector = true
-                } label: {
-                    Label(
-                        selectedSubtitleLabel ?? String(localized: "Subtitles", comment: "Subtitle button when no subtitle is selected"),
-                        systemImage: "captions.bubble"
-                    )
-                    .labelStyle(.iconOnly)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                }
-                .accessibilityIdentifier("videoSubtitles")
+                subtitlesMenu(video: video)
             }
-            if viewModel.canSearchSubtitles {
+            if viewModel.canSearchSubtitles, findSubtitlesFitsTopBar {
                 findSubtitlesButton
             }
             if viewModel.videos.count > 1 {
@@ -704,7 +674,11 @@ struct VideoPlayerView: View {
         let state = viewModel.pictureInPictureState
         return Button {
             revealControls()
-            viewModel.startPictureInPicture()
+            if state.subtitlesUnavailable {
+                pipSubtitleNoticeVisible = true
+            } else {
+                viewModel.startPictureInPicture()
+            }
         } label: {
             Label(
                 String(localized: "Picture in Picture", comment: "Toolbar button that moves the playing video into a Picture in Picture window"),
@@ -714,10 +688,10 @@ struct VideoPlayerView: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        .disabled(state.isTransitioning || !state.isPossible || state.subtitlesUnavailable)
+        .disabled(state.isTransitioning || !state.isPossible)
         .accessibilityIdentifier("videoPictureInPicture")
         .accessibilityHint(state.subtitlesUnavailable
-            ? Text("Subtitles can't be shown in Picture in Picture for this video.", comment: "VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture")
+            ? Text("Subtitles can't be shown in Picture in Picture for this video.", comment: "VoiceOver hint on the Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture; activating the button shows the same explanation")
             : Text(verbatim: ""))
     }
 

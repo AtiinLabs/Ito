@@ -74,7 +74,7 @@ struct OpenSubtitlesAccountView: View {
                 }
             }
         }
-        .navigationTitle(Text(verbatim: "OpenSubtitles"))
+        .navigationTitle(Text(verbatim: SubtitleProviderID.opensubtitles.displayName))
         .task { await viewModel.load() }
     }
 
