@@ -680,7 +680,8 @@ func makeVideoPlayerSubject(
     progressOverride: (any VideoPlayerProgressTracking)? = nil,
     aniSkip: (any AniSkipLoading)? = nil,
     malID: Int? = nil,
-    resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)? = nil
+    resolveAniSkipMALID: (@Sendable (String) async throws -> Int?)? = nil,
+    autoplayNextEpisode: @escaping @MainActor () -> Bool = { false }
 ) -> VideoPlayerTestSubject {
     let events = VideoPlayerEventRecorder()
     let streamLoader = VideoStreamLoaderFake(events: events)
@@ -692,7 +693,7 @@ func makeVideoPlayerSubject(
     let presence = VideoPlayerPresenceFake()
     let metadata = VideoPlayerPluginMetadataFake()
     let logger = PresentationEventCaptureSpy()
-    let dependencies = PreparedVideoPlayerDependencies(
+    var dependencies = PreparedVideoPlayerDependencies(
         progress: progressOverride ?? progress,
         history: history,
         tracker: tracker,
@@ -702,6 +703,7 @@ func makeVideoPlayerSubject(
         makePlaybackCoordinator: { playback },
         presentationLogger: logger
     )
+    dependencies.autoplayNextEpisode = autoplayNextEpisode
     let viewModel = VideoPlayerViewModel(
         streamLoader: streamLoader,
         pluginID: pluginID,

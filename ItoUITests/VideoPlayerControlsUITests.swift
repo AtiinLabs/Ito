@@ -72,7 +72,14 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(waitForPosition(timeline, atLeast: 4))
         XCTAssertTrue(waitUntilGone(skip, timeout: 5))
 
+        // With a next episode, the outro offers Next Episode and Watch Credits in Skip Outro's place; Watch Credits
+        // hands the spot back to Skip Outro.
         timeline.adjust(toNormalizedSliderPosition: 0.85)
+        let watchCredits = app.buttons["videoUpNextWatchCredits"]
+        XCTAssertTrue(watchCredits.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["videoUpNextPlay"].exists)
+        XCTAssertFalse(skip.exists)
+        watchCredits.tap()
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
         XCTAssertEqual(skip.label, "Skip Outro")
         skip.tap()
@@ -474,6 +481,19 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 10), "The search sheet showed no results")
         result.tap()
         XCTAssertTrue(waitForDisappearance(of: result), "The sheet did not close after the subtitle was applied")
+    }
+
+    func testUpNextCardAppearsDuringTheOutroAndPlaysTheNextEpisode() {
+        let app = openFixture()
+        let card = app.descendants(matching: .any)["videoUpNext"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "The Up Next card did not appear during the outro")
+        let play = app.buttons["videoUpNextPlay"]
+        XCTAssertTrue(play.exists)
+        XCTAssertTrue(app.buttons["videoUpNextWatchCredits"].exists)
+        XCTAssertFalse(app.buttons["videoSkipSegment"].exists, "Skip Outro should give way to the Up Next card")
+        play.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "The card stayed after starting the next episode")
     }
 
     private func openFinderFixture(_ mode: String) -> XCUIApplication {

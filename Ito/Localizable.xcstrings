@@ -1658,6 +1658,9 @@
     "Automatically fetch and append the next chapter as you approach the end of the current one." : {
 
     },
+    "Autoplay Next Episode" : {
+      "comment" : "Toggle that plays the next episode automatically when the current one ends"
+    },
     "Available Plugins" : {
 
     },
@@ -2865,7 +2868,18 @@
       "comment" : "Series details: every chapter of the series is saved on this device, and the source confirmed its chapter list is complete."
     },
     "Episode %@" : {
-      "comment" : "Discord status: episode number\nHistory: an episode without a title\nLatest updated episode number in a source home shelf.\nSeries page 'Up next' card: an episode number, such as Episode 3.\nSubtitle naming the currently watched episode"
+      "comment" : "Discord status: episode number\nHistory: an episode without a title\nLatest updated episode number in a source home shelf.\nSeries page 'Up next' card: an episode number, such as Episode 3.\nSubtitle naming the currently watched episode\nVoiceOver hint of the next episode button with only the episode number"
+    },
+    "Episode %@ · %@" : {
+      "comment" : "VoiceOver hint of the next episode button with the episode number and title; the · separates them",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Episode %1$@ · %2$@"
+          }
+        }
+      }
     },
     "Episode %lld" : {
       "comment" : "Header line showing which episode the subtitle search is for; the number is the episode"
@@ -4056,7 +4070,10 @@
       "comment" : "Download preset editor: the Next type."
     },
     "Next Episode" : {
-
+      "comment" : "Button that plays the next episode now"
+    },
+    "Next Episode in %lld" : {
+      "comment" : "VoiceOver label of the next episode button while the countdown runs; the number is the seconds remaining"
     },
     "Next Page" : {
 
@@ -4081,6 +4098,9 @@
     },
     "Next chapter opens in the text reader. Tap to continue" : {
       "comment" : "Reader boundary: the next chapter is text; tapping opens it in the text reader without leaving the series"
+    },
+    "Next episode" : {
+      "comment" : "VoiceOver hint of the next episode button when the episode has neither a number nor a title"
     },
     "Next try %@" : {
       "comment" : "When a queued change is next attempted. The placeholder is a relative time such as “in 1 min”."
@@ -4638,7 +4658,7 @@
       "comment" : "Starts or resumes video playback"
     },
     "Playback" : {
-      "comment" : "Video player settings section."
+      "comment" : "Settings section header for video playback behavior"
     },
     "Playback Position" : {
       "comment" : "Accessibility label for the video timeline slider"
@@ -4660,6 +4680,9 @@
     },
     "Playing in Picture in Picture" : {
       "comment" : "Placeholder shown in the player while its video plays in a Picture in Picture window"
+    },
+    "Plays the next episode when one ends. Tap Watch Credits to stay." : {
+      "comment" : "Footer explaining autoplay of the next episode and the Watch Credits button on the next episode card"
     },
     "Please drop a valid .ito plugin file." : {
 
@@ -7259,7 +7282,24 @@
       "comment" : "Heading for other featured titles available in this carousel."
     },
     "Up next" : {
-      "comment" : "Accessibility value of the chapter row on the series page that Resume opens.\nHeading of the series page card for the unit that Resume opens."
+      "comment" : "Accessibility value of the chapter row on the series page that Resume opens.\nHeading of the series page card for the unit that Resume opens.\nVoiceOver announcement when the next episode card appears for an episode with no number or title"
+    },
+    "Up next: %@" : {
+      "comment" : "VoiceOver announcement when the next episode card appears, with only the episode title"
+    },
+    "Up next: Episode %@" : {
+      "comment" : "VoiceOver announcement when the next episode card appears, with only the episode number"
+    },
+    "Up next: Episode %@ · %@" : {
+      "comment" : "VoiceOver announcement when the next episode card appears, with episode number and title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Up next: Episode %1$@ · %2$@"
+          }
+        }
+      }
     },
     "Up to %@ of space for automatic downloads" : {
       "comment" : "Automatic downloads screen: the space automatic downloads may fill. The placeholder is a size such as 5 GB.\nRule sheet: the space automatic downloads may fill. The placeholder is a size such as 5 GB."
@@ -7568,6 +7608,9 @@
     },
     "Watch Again" : {
 
+    },
+    "Watch Credits" : {
+      "comment" : "Button that hides the next episode button for this episode and cancels autoplay for it"
     },
     "Watched to the End" : {
       "comment" : "History: the episode was watched to the end"

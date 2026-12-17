@@ -141,6 +141,7 @@ nonisolated public enum AppPreferenceKeys {
     public static let subtitlePreferSDH = "Ito.SubtitlePreferSDH"
     public static let subtitleUseQuotaAutomatically = "Ito.SubtitleUseQuotaAutomatically"
     public static let subtitleAllowTitleMatching = "Ito.SubtitleAllowTitleMatching"
+    public static let autoplayNextEpisode = "Ito.AutoplayNextEpisode"
     public static let subtitleProviderOrder = "Ito.SubtitleProviderOrder"
     public static let subtitleProviderEnabled = "Ito.SubtitleProviderEnabled"
 }
@@ -198,6 +199,7 @@ nonisolated public enum AppPreferenceCatalog {
     public static let subtitlePreferSDH = boolean(AppPreferenceKeys.subtitlePreferSDH, defaultValue: false)
     public static let subtitleUseQuotaAutomatically = boolean(AppPreferenceKeys.subtitleUseQuotaAutomatically, defaultValue: false)
     public static let subtitleAllowTitleMatching = boolean(AppPreferenceKeys.subtitleAllowTitleMatching, defaultValue: false)
+    public static let autoplayNextEpisode = boolean(AppPreferenceKeys.autoplayNextEpisode, defaultValue: true)
     /// JSON array of provider raw values in search order.
     public static let subtitleProviderOrder = AppPreferenceKey<String>(
         name: AppPreferenceKeys.subtitleProviderOrder, defaultValue: "[\"jimaku\",\"subdl\"]"
@@ -260,6 +262,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
     case subtitlePreferSDH = "Ito.SubtitlePreferSDH"
     case subtitleUseQuotaAutomatically = "Ito.SubtitleUseQuotaAutomatically"
     case subtitleAllowTitleMatching = "Ito.SubtitleAllowTitleMatching"
+    case autoplayNextEpisode = "Ito.AutoplayNextEpisode"
     case subtitleProviderOrder = "Ito.SubtitleProviderOrder"
     case subtitleProviderEnabled = "Ito.SubtitleProviderEnabled"
     /// Schema-only tombstone: old complete backups may carry this exact key.
@@ -272,7 +275,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
              .novelIsPaging, .novelPrefetchChapters, .incognitoMode,
              .autoSyncTrackersToLocal, .askBeforeSwitchingGroups, .subscriptionAttentionNotifications:
             return .booleanNSNumber
-        case .subtitlePreferSDH, .subtitleUseQuotaAutomatically, .subtitleAllowTitleMatching:
+        case .subtitlePreferSDH, .subtitleUseQuotaAutomatically, .subtitleAllowTitleMatching, .autoplayNextEpisode:
             return .booleanNSNumber
         case .libraryLayoutStyle, .updateInterval, .preloadImageCount, .adjacentChapterPrefetchCount,
              .automaticDownloadQueueLimit, .automaticDownloadQuotaGiB:
@@ -294,7 +297,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
              .subscriptionAttentionNotifications:
             encode(false)
         case .updateInterval: encode(4)
-        case .updateNotifications, .novelPrefetchChapters, .autoSyncTrackersToLocal:
+        case .updateNotifications, .novelPrefetchChapters, .autoSyncTrackersToLocal, .autoplayNextEpisode:
             encode(true)
         case .discordRPCURL: encode("ws://127.0.0.1:3000")
         case .appTheme, .novelFontFamily, .novelTheme: encode("System")
@@ -335,6 +338,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
              .automaticDownloadQueueLimit, .automaticDownloadQuotaGiB, .subscriptionAttentionNotifications,
              .subtitlePreferSDH, .subtitleUseQuotaAutomatically, .subtitleAllowTitleMatching, .subtitleSearchLanguages,
              .subtitleAutoFindMode, .subtitleProviderOrder, .subtitleProviderEnabled,
+             .autoplayNextEpisode,
              .retiredSourceHomeWideLayout, .videoSubtitleAppearance: false
         default: true
         }
@@ -348,6 +352,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
              .automaticDownloadQueueLimit, .automaticDownloadQuotaGiB, .subscriptionAttentionNotifications,
              .subtitlePreferSDH, .subtitleUseQuotaAutomatically, .subtitleAllowTitleMatching, .subtitleSearchLanguages,
              .subtitleAutoFindMode, .subtitleProviderOrder, .subtitleProviderEnabled,
+             .autoplayNextEpisode,
              .retiredSourceHomeWideLayout, .videoSubtitleAppearance: true
         default: false
         }
@@ -441,7 +446,7 @@ nonisolated public enum AppPreferenceCatalogEntry: String, CaseIterable, Sendabl
             return (value as? Int).map { AppPreferenceCatalog.automaticDownloadQuotaGiB.isValid($0) } ?? false
         case .videoSubtitleAppearance:
             return value is String
-        case .subtitlePreferSDH, .subtitleUseQuotaAutomatically, .subtitleAllowTitleMatching:
+        case .subtitlePreferSDH, .subtitleUseQuotaAutomatically, .subtitleAllowTitleMatching, .autoplayNextEpisode:
             return value is Bool
         case .subtitleSearchLanguages, .subtitleProviderOrder:
             return (value as? String).map { AppPreferenceCatalog.isJSONArrayOfStrings($0) } ?? false

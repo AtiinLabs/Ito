@@ -54,6 +54,10 @@ struct PlayerSettingsScreen: View {
                 get: { viewModel.useQuotaAutomatically },
                 set: { viewModel.setUseQuotaAutomatically($0) }
             ),
+            autoplayNextEpisode: Binding(
+                get: { viewModel.autoplayNextEpisode },
+                set: { viewModel.setAutoplayNextEpisode($0) }
+            ),
             onOpenProvider: { provider in route = Self.accountRoute(for: provider) },
             onSetProviderEnabled: { viewModel.setProviderEnabled($0, $1) },
             onEditLanguages: { route = .languages },

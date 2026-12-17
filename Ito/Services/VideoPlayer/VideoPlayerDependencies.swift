@@ -895,6 +895,8 @@ struct PreparedVideoPlayerDependencies {
     var subtitleFinderPreferences: @MainActor () -> SubtitleFinderPreferences = { SubtitleFinderPreferences() }
     /// True when a provider holds a usable credential, so automatic and manual search can run. Nil where no credential store is composed (tests, previews).
     var subtitleProviderConfigured: (@Sendable () async -> Bool)?
+    /// Reads Autoplay Next Episode when playback ends. Defaults to off (tests, previews).
+    var autoplayNextEpisode: @MainActor () -> Bool = { false }
 
     static func production(
         readProgressManager: ReadProgressManager,
@@ -936,7 +938,8 @@ struct PreparedVideoPlayerDependencies {
             subtitleSeriesChoices: subtitles.choices,
             subtitleSeriesSearch: subtitles.seriesSearch,
             subtitleFinderPreferences: subtitles.preferences,
-            subtitleProviderConfigured: subtitles.providerConfigured
+            subtitleProviderConfigured: subtitles.providerConfigured,
+            autoplayNextEpisode: { settingsStore.autoplayNextEpisode }
         )
     }
 

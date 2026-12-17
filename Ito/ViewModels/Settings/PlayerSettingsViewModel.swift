@@ -59,6 +59,7 @@ final class PlayerSettingsViewModel: ObservableObject {
     @Published private(set) var allowTitleMatching = false
     @Published private(set) var preferHearingImpaired = false
     @Published private(set) var useQuotaAutomatically = false
+    @Published private(set) var autoplayNextEpisode = true
     @Published private(set) var disabledProviders: Set<SubtitleProviderID> = []
     @Published private(set) var cacheBytes: Int?
     @Published private(set) var failureMessage: String?
@@ -98,6 +99,9 @@ final class PlayerSettingsViewModel: ObservableObject {
             .store(in: &cancellables)
         settingsStore.$subtitleUseQuotaAutomatically
             .sink { [weak self] in self?.useQuotaAutomatically = $0 }
+            .store(in: &cancellables)
+        settingsStore.$autoplayNextEpisode
+            .sink { [weak self] in self?.autoplayNextEpisode = $0 }
             .store(in: &cancellables)
         settingsStore.$subtitleProviderEnabled
             .sink { [weak self] in self?.disabledProviders = SubtitleFinderPreferences.disabledProviders(fromJSON: $0) }
@@ -209,6 +213,10 @@ final class PlayerSettingsViewModel: ObservableObject {
 
     func setUseQuotaAutomatically(_ value: Bool) {
         save(value, for: AppPreferenceCatalog.subtitleUseQuotaAutomatically)
+    }
+
+    func setAutoplayNextEpisode(_ value: Bool) {
+        save(value, for: AppPreferenceCatalog.autoplayNextEpisode)
     }
 
     func setProviderEnabled(_ provider: SubtitleProviderID, _ enabled: Bool) {
