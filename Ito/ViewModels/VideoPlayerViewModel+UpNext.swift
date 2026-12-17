@@ -24,7 +24,7 @@ private enum UpNextTiming {
 extension VideoPlayerViewModel {
     var upNextOffer: UpNextOffer? {
         guard isActive, loadPhase == .content, !pictureInPictureState.isActive,
-              !upNextWatchCreditsDismissed,
+              !upNextDismissed,
               let nextIndex = nextEpisodeIndex,
               episodeCatalog.episodes.indices.contains(nextIndex),
               let duration = transport.duration, duration.isFinite, duration > 0 else { return nil }
@@ -61,10 +61,10 @@ extension VideoPlayerViewModel {
         selectEpisode(at: nextIndex)
     }
 
-    /// The Watch Credits action: hides the card and cancels autoplay for the current episode.
-    func watchCredits() {
+    /// Closing the Next Episode button: hides it and cancels autoplay for the current episode.
+    func dismissUpNext() {
         guard isActive else { return }
-        upNextWatchCreditsDismissed = true
+        upNextDismissed = true
     }
 
     /// Advances when playback ends with autoplay on and the card has not been dismissed. The switch happens on the

@@ -117,14 +117,14 @@ final class VideoPlayerUpNextTests: XCTestCase {
         XCTAssertEqual(subject.viewModel.selectedEpisodeIndex, 1)
     }
 
-    func testWatchCreditsHidesTheOfferAndPreventsAutoAdvance() async {
+    func testDismissingHidesTheOfferAndPreventsAutoAdvance() async {
         let subject = makeSubject(episodes: Self.twoEpisodes, autoplay: true)
         await startPlayback(subject)
         subject.playback.emitTransport(Self.transport(position: 995))
         await subject.viewModel.waitForAllOperationsForTesting()
         XCTAssertNotNil(subject.viewModel.upNextOffer)
 
-        subject.viewModel.watchCredits()
+        subject.viewModel.dismissUpNext()
         XCTAssertNil(subject.viewModel.upNextOffer)
 
         subject.playback.emitTransport(Self.transport(position: 1000, ended: true))

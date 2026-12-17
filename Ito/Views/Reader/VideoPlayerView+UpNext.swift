@@ -18,9 +18,8 @@ extension VideoPlayerView {
                 if let offer = visibleOffer {
                     VideoUpNextCard(
                         offer: offer,
-                        showsWatchCredits: offer.duringCredits || viewModel.transport.status != .ended,
                         onPlay: { viewModel.playUpNext() },
-                        onWatchCredits: { viewModel.watchCredits() }
+                        onDismiss: { viewModel.dismissUpNext() }
                     )
                     .transition(reduceMotion ? AnyTransition.opacity : .move(edge: .trailing).combined(with: .opacity))
                 }

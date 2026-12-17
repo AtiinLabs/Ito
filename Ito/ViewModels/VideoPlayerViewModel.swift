@@ -69,8 +69,8 @@ final class VideoPlayerViewModel: ObservableObject {
     let episodeCatalog: VideoEpisodeCatalog
     private(set) var selectedEpisodeIndex: Int?
     private(set) var nextEpisodeIndex: Int?
-    /// Set when the person chooses Watch Credits for this episode; cleared when the episode changes.
-    @Published var upNextWatchCreditsDismissed = false
+    /// Set when the person closes the Next Episode button for this episode; cleared when the episode changes.
+    @Published var upNextDismissed = false
 
     let streamLoader: any VideoStreamLoading
     let pluginID: String
@@ -236,7 +236,7 @@ final class VideoPlayerViewModel: ObservableObject {
         transport = .idle
         resetVisitProgress()
         selectedEpisodeIndex = index
-        upNextWatchCreditsDismissed = false
+        upNextDismissed = false
         nextEpisodeIndex = episodeCatalog.next(after: index)
         episode = next
         bindPlaybackHandlers()

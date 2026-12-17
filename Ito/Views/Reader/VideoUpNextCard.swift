@@ -2,36 +2,54 @@ import SwiftUI
 import ito_runner
 
 /// Minimal next-episode control shown over the video in the Skip button's place: a "Next Episode" pill whose fill
-/// tracks the autoplay countdown, plus a plain "Watch Credits" button during the credits. Presentation only: the view
-/// model owns the offer and both actions.
+/// tracks the autoplay countdown, with a small close button. Closing it, or swiping it right, hides it and cancels
+/// autoplay for this episode. Presentation only: the view model owns the offer and both actions.
 struct VideoUpNextCard: View {
     let offer: UpNextOffer
-    let showsWatchCredits: Bool
     let onPlay: () -> Void
-    let onWatchCredits: () -> Void
+    let onDismiss: () -> Void
+
+    @State private var dragOffset: CGFloat = 0
+    private static let swipeDismissDistance: CGFloat = 60
 
     var body: some View {
-        HStack(spacing: 16) {
-            if showsWatchCredits {
-                Button(action: onWatchCredits) {
-                    Text("Watch Credits", comment: "Button that hides the next episode button for this episode and cancels autoplay for it")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.6), radius: 3)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("videoUpNextWatchCredits")
-            }
-            Button(action: onPlay) {
-                playLabel
+        HStack(spacing: 4) {
+            // A tap gesture rather than a Button: a Button still fires when a swipe lifts over it, which would start
+            // the next episode instead of dismissing.
+            playLabel
+                .onTapGesture(perform: onPlay)
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(playAccessibilityLabel)
+                .accessibilityHint(Text(verbatim: Self.episodeLine(offer)))
+                .accessibilityAction(.default, onPlay)
+                .accessibilityIdentifier("videoUpNextPlay")
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(.black.opacity(0.6), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(playAccessibilityLabel)
-            .accessibilityHint(Text(verbatim: Self.episodeLine(offer)))
-            .accessibilityIdentifier("videoUpNextPlay")
+            .accessibilityLabel(Text("Hide Next Episode", comment: "VoiceOver label of the small close button beside the next episode button; hiding it also cancels autoplay for this episode"))
+            .accessibilityIdentifier("videoUpNextDismiss")
         }
+        .offset(x: dragOffset)
+        .opacity(1 - min(dragOffset / (Self.swipeDismissDistance * 2), 0.6))
+        .gesture(
+            DragGesture(minimumDistance: 12)
+                .onChanged { dragOffset = max(0, $0.translation.width) }
+                .onEnded { value in
+                    if value.translation.width > Self.swipeDismissDistance {
+                        onDismiss()
+                    } else {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { dragOffset = 0 }
+                    }
+                }
+        )
         .environment(\.colorScheme, .dark)
         // Keep the buttons as their own elements; an identifier on a plain container would replace theirs.
         .accessibilityElement(children: .contain)

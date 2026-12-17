@@ -72,14 +72,13 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(waitForPosition(timeline, atLeast: 4))
         XCTAssertTrue(waitUntilGone(skip, timeout: 5))
 
-        // With a next episode, the outro offers Next Episode and Watch Credits in Skip Outro's place; Watch Credits
-        // hands the spot back to Skip Outro.
+        // With a next episode, the outro offers Next Episode in Skip Outro's place; closing it hands the spot back.
         timeline.adjust(toNormalizedSliderPosition: 0.85)
-        let watchCredits = app.buttons["videoUpNextWatchCredits"]
-        XCTAssertTrue(watchCredits.waitForExistence(timeout: 5))
+        let dismissUpNext = app.buttons["videoUpNextDismiss"]
+        XCTAssertTrue(dismissUpNext.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["videoUpNextPlay"].exists)
         XCTAssertFalse(skip.exists)
-        watchCredits.tap()
+        dismissUpNext.tap()
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
         XCTAssertEqual(skip.label, "Skip Outro")
         skip.tap()
@@ -489,11 +488,25 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 20), "The Up Next card did not appear during the outro")
         let play = app.buttons["videoUpNextPlay"]
         XCTAssertTrue(play.exists)
-        XCTAssertTrue(app.buttons["videoUpNextWatchCredits"].exists)
+        XCTAssertTrue(app.buttons["videoUpNextDismiss"].exists)
         XCTAssertFalse(app.buttons["videoSkipSegment"].exists, "Skip Outro should give way to the Up Next card")
         play.tap()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: card)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "The card stayed after starting the next episode")
+    }
+
+    func testSwipingTheUpNextButtonAwayHandsBackSkipOutro() {
+        let app = openFixture()
+        app.buttons["videoPlayPause"].tap()
+        app.sliders["videoTimeline"].adjust(toNormalizedSliderPosition: 0.85)
+        let play = app.buttons["videoUpNextPlay"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        let start = play.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 160, dy: 0)))
+        XCTAssertTrue(waitUntilGone(play, timeout: 5), "A right swipe should hide the Next Episode button")
+        let skip = app.buttons["videoSkipSegment"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        XCTAssertEqual(skip.label, "Skip Outro", "The swipe must dismiss, not start the next episode")
     }
 
     private func openFinderFixture(_ mode: String) -> XCUIApplication {

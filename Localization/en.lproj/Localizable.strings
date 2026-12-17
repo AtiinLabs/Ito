@@ -1471,6 +1471,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 /* Toolbar button that hides the list column so the detail fills the width. */
 "Hide List" = "Hide List";
 
+/* VoiceOver label of the small close button beside the next episode button; hiding it also cancels autoplay for this episode */
+"Hide Next Episode" = "Hide Next Episode";
+
 /* Accessibility action on the video surface */
 "Hide Playback Controls" = "Hide Playback Controls";
 
@@ -2672,8 +2675,8 @@ Sync status row: changes that stopped and need review */
 /* Placeholder shown in the player while its video plays in a Picture in Picture window */
 "Playing in Picture in Picture" = "Playing in Picture in Picture";
 
-/* Footer explaining autoplay of the next episode and the Watch Credits button on the next episode card */
-"Plays the next episode when one ends. Tap Watch Credits to stay." = "Plays the next episode when one ends. Tap Watch Credits to stay.";
+/* Footer explaining autoplay of the next episode, and that closing the next episode button in the player cancels it */
+"Plays the next episode when one ends. Close the Next Episode button to keep watching the credits." = "Plays the next episode when one ends. Close the Next Episode button to keep watching the credits.";
 
 "Please drop a valid .ito plugin file." = "Please drop a valid .ito plugin file.";
 
@@ -4837,9 +4840,6 @@ Download state: an automatic download is queued, but the space for automatic dow
 "Warnings" = "Warnings";
 
 "Watch Again" = "Watch Again";
-
-/* Button that hides the next episode button for this episode and cancels autoplay for it */
-"Watch Credits" = "Watch Credits";
 
 /* History: the episode was watched to the end */
 "Watched to the End" = "Watched to the End";
