@@ -49,14 +49,17 @@ final class ASSParserTests: XCTestCase {
         XCTAssertEqual(anchor.line, 25)
     }
 
-    func testPositionWithoutPlayResolutionHasNoAnchor() {
+    func testPositionWithoutPlayResolutionUsesTheDefaultScriptResolution() throws {
         let document = assDocument(
             info: [],
-            events: [dialogue(start: "0:00:01.00", end: "0:00:02.00", text: "{\\pos(960,270)}Center")]
+            events: [dialogue(start: "0:00:01.00", end: "0:00:02.00", text: "{\\pos(192,72)}Center")]
         )
 
-        XCTAssertNil(document.playResolution)
-        XCTAssertNil(document.vttCues.first?.anchor)
+        // ASS scripts without PlayResX/Y are authored against 384x288.
+        XCTAssertEqual(document.playResolution, CGSize(width: 384, height: 288))
+        let anchor = try XCTUnwrap(document.vttCues.first?.anchor)
+        XCTAssertEqual(anchor.position, 50)
+        XCTAssertEqual(anchor.line, 25)
     }
 
     func testAlignmentOverrideTopPlacesCueAtTop() {
@@ -148,15 +151,18 @@ final class ASSParserTests: XCTestCase {
         XCTAssertEqual(run.color, VTTColor(red: 1, green: 0, blue: 0, alpha: 1))
     }
 
-    func testDrawingDialogueIsFlaggedAndExcludedFromRenderedCues() throws {
+    func testDrawingDialogueProducesDrawingCueWithoutText() throws {
         let document = assDocument(events: [
             dialogue(start: "0:00:01.00", end: "0:00:02.00", text: "{\\p1}m 0 0 l 100 0{\\p0}")
         ])
 
         let cue = try XCTUnwrap(document.cues.first)
-        XCTAssertTrue(cue.isDrawing)
+        XCTAssertNotNil(cue.drawing)
         XCTAssertTrue(cue.runs.isEmpty)
-        XCTAssertTrue(document.vttCues.isEmpty)
+        let rendered = document.vttCues
+        XCTAssertEqual(rendered.count, 1)
+        XCTAssertNotNil(rendered.first?.drawing)
+        XCTAssertTrue(rendered.first?.runs.isEmpty ?? false)
     }
 
     func testMalformedDialogueLinesAreDropped() {

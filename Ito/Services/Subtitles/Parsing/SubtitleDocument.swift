@@ -21,8 +21,8 @@ nonisolated struct SubtitleDocumentCue: Sendable {
     let layer: Int
     /// Explicit position in `SubtitleDocument.playResolution` units, or nil when the cue is not positioned.
     let position: CGPoint?
-    /// True when the cue draws vector shapes instead of text. Such cues carry no readable text.
-    let isDrawing: Bool
+    /// Vector drawing from a `\p` drawing-mode cue. Drawing cues carry no text runs.
+    let drawing: SubtitleDrawing?
     /// Box geometry already in percent of frame, set by the WebVTT path. Takes precedence over `position`.
     var presetAnchor: VTTCueAnchor?
     /// The first `<v>` speaker of a WebVTT cue.
@@ -36,7 +36,7 @@ nonisolated struct SubtitleDocumentCue: Sendable {
         styleName: String?,
         layer: Int,
         position: CGPoint?,
-        isDrawing: Bool,
+        drawing: SubtitleDrawing?,
         presetAnchor: VTTCueAnchor? = nil,
         voice: String? = nil
     ) {
@@ -47,7 +47,7 @@ nonisolated struct SubtitleDocumentCue: Sendable {
         self.styleName = styleName
         self.layer = layer
         self.position = position
-        self.isDrawing = isDrawing
+        self.drawing = drawing
         self.presetAnchor = presetAnchor
         self.voice = voice
     }
@@ -65,22 +65,49 @@ nonisolated struct SubtitleAuthorStyle: Sendable, Equatable {
     let outlineColor: VTTColor?
     let backColor: VTTColor?
     let alignment: Int
+    /// Outline and shadow distances in PlayRes px.
+    let outlineWidth: Double
+    let shadowDistance: Double
+    /// Scale in percent, rotation in degrees, and margins in PlayRes px.
+    let scaleX: Double
+    let scaleY: Double
+    let angle: Double
+    let marginLeft: Double
+    let marginRight: Double
+    let marginVertical: Double
 }
 
 extension SubtitleDocument {
-    /// Cues for the existing renderer. Drawing cues are dropped. Alignment 7...9 places a cue at the top.
+    /// Cues for the existing renderer. Alignment 7...9 places a cue at the top.
+    /// A cue with both text and a drawing yields a text cue and a drawing cue that share timing.
     /// A `\pos` position becomes a percent-of-frame anchor when `playResolution` is known.
     nonisolated var vttCues: [VTTCue] {
-        cues.compactMap { cue in
-            guard !cue.isDrawing else { return nil }
-            return VTTCue(
-                start: cue.start,
-                end: cue.end,
-                runs: cue.runs,
-                placement: (7...9).contains(cue.alignment) ? .top : .bottom,
-                anchor: cue.presetAnchor ?? anchor(for: cue),
-                voice: cue.voice
-            )
+        cues.flatMap { cue -> [VTTCue] in
+            let cueAnchor = cue.presetAnchor ?? anchor(for: cue)
+            let placement: VTTCuePlacement = (7...9).contains(cue.alignment) ? .top : .bottom
+            var result: [VTTCue] = []
+            if cue.drawing == nil || !cue.runs.isEmpty {
+                result.append(VTTCue(
+                    start: cue.start,
+                    end: cue.end,
+                    runs: cue.runs,
+                    placement: placement,
+                    anchor: cueAnchor,
+                    voice: cue.voice
+                ))
+            }
+            if let drawing = cue.drawing {
+                result.append(VTTCue(
+                    start: cue.start,
+                    end: cue.end,
+                    runs: [],
+                    placement: placement,
+                    anchor: cueAnchor,
+                    voice: cue.voice,
+                    drawing: drawing
+                ))
+            }
+            return result
         }
     }
 

@@ -11,10 +11,10 @@ struct VideoPlayerView: View {
     @State var showSubtitleSelector = false
     @State var pendingSubtitleSheet: VideoSubtitleSheet?
     @State var subtitleSheet: VideoSubtitleSheet?
-    @State private var subtitleStyle = VideoSubtitleStyle.current()
-    @State private var subtitleAppearanceValue = VideoSubtitleAppearance.systemDefault
-    @State private var resolvedSubtitleStyle: VideoSubtitleStyle?
-    @State private var subtitleAppearanceDirty = false
+    @State var subtitleStyle = VideoSubtitleStyle.current()
+    @State var subtitleAppearanceValue = VideoSubtitleAppearance.systemDefault
+    @State var resolvedSubtitleStyle: VideoSubtitleStyle?
+    @State var subtitleAppearanceDirty = false
     @State private var showPlaybackSettings = false
     @State private var showEpisodes = false
     @State private var sceneGeometry = VideoPlayerSceneGeometry()
@@ -22,7 +22,7 @@ struct VideoPlayerView: View {
     @State private var rotationUnavailable = false
     @State private var thumbnail: CGImage?
 
-    private var subtitleAppearance: Binding<VideoSubtitleAppearance> {
+    var subtitleAppearance: Binding<VideoSubtitleAppearance> {
         Binding(
             get: { subtitleAppearanceValue },
             set: {
@@ -42,16 +42,17 @@ struct VideoPlayerView: View {
         guard let visit = viewModel.resumeOfferVisit, let time = viewModel.resumeOffer else { return nil }
         return ResumePrompt(visit: visit, time: time)
     }
-    @State private var controlsVisible = true
+    @State var controlsVisible = true
     @State private var controlInteraction: UInt = 0
-    @State private var scrubPosition: Double?
-    @State private var screenLocked = false
+    @State var scrubPosition: Double?
+    @State var screenLocked = false
     @State private var videoZoom: CGFloat = 1
     @State private var fillsVideo = false
     @State private var videoPresentationSize: CGSize = .zero
+    @State var videoPictureRect: CGRect?
     @State private var surfaceSize: CGSize = .zero
-    @State private var showSubtitleAppearance = false
-    @State private var subtitleAppearanceRequested = false
+    @State var showSubtitleAppearance = false
+    @State var subtitleAppearanceRequested = false
     @State private var gesture: SurfaceInteraction?
     @State private var brightnessAdjustment: VideoBrightnessAdjustment?
     @State private var seekFeedback: SeekFeedback?
@@ -100,6 +101,7 @@ struct VideoPlayerView: View {
             }
         }
         .onPreferenceChange(SurfaceSizeKey.self) { surfaceSize = $0 }
+        .onPreferenceChange(VideoPictureRectKey.self) { videoPictureRect = $0 }
         .onChange(of: surfaceSize) { _ in refitFilledVideo() }
         .onChange(of: videoPresentationSize) { _ in refitFilledVideo() }
         .overlay(alignment: .top) {
@@ -389,27 +391,12 @@ struct VideoPlayerView: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .preference(key: SurfaceSizeKey.self, value: proxy.size)
+                .preference(key: VideoPictureRectKey.self, value: Self.pictureRect(frame: proxy.frame(in: .global), presentation: videoPresentationSize, zoom: videoZoom))
         }
         .ignoresSafeArea()
     }
 
-    private var effectiveSubtitleStyle: VideoSubtitleStyle { resolvedSubtitleStyle ?? subtitleStyle }
-
-    private var subtitleOverlay: some View {
-        VideoSubtitleOverlay(
-            cues: viewModel.currentSubtitleCues,
-            style: effectiveSubtitleStyle,
-            controlsVisible: controlsVisible,
-            bottomClearance: skipButtonVisible ? skipButtonBottomPadding + 44 + 8 : 0
-        )
-        .allowsHitTesting(false)
-    }
-
-    private var skipButtonVisible: Bool {
-        !screenLocked && viewModel.activeSkipSegment != nil && scrubPosition == nil
-    }
-
-    private var skipButtonBottomPadding: CGFloat { controlsVisible ? 86 : 24 }
+    var skipButtonBottomPadding: CGFloat { controlsVisible ? 86 : 24 }
 
     private var autoHideKey: UInt? {
         guard controlsVisible, !screenLocked, gesture == nil, viewModel.transport.status == .playing,
@@ -519,12 +506,6 @@ struct VideoPlayerView: View {
 
     /// Keeps a filled picture covering the surface when the surface or video size changes.
     private func refitFilledVideo() { if fillsVideo { videoZoom = fillZoom } }
-
-    private func presentPendingSubtitleAppearance() {
-        guard subtitleAppearanceRequested, !showSubtitleSelector else { return }
-        subtitleAppearanceRequested = false
-        showSubtitleAppearance = true
-    }
 
     private func endSurfaceInteraction(restoreBrightness: Bool = false) {
         if case .boost = gesture { viewModel.setPlaybackBoost(false) }
@@ -649,18 +630,6 @@ struct VideoPlayerView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityIdentifier("videoEpisodes")
-        }
-    }
-
-    /// Short label for the selected subtitle track: the source language or the found candidate's language.
-    private var selectedSubtitleLabel: String? {
-        switch viewModel.selectedSubtitleTrack {
-        case let .source(subtitle)?:
-            return subtitle.language
-        case let .found(found)?:
-            return found.candidate.language.map { SubtitleLanguagePicker.displayName(for: $0) }
-        case nil:
-            return nil
         }
     }
 
@@ -872,17 +841,6 @@ struct VideoPlayerView: View {
         return ThumbnailRequest(generation: viewModel.transport.itemGeneration, time: floor(position * 2) / 2)
     }
 
-    private func persistSubtitleAppearance() {
-        guard subtitleAppearanceDirty else { return }
-        viewModel.saveSubtitleAppearance(subtitleAppearanceValue.rawValue)
-    }
-
-    private func refreshSubtitleStyle() {
-        let style = VideoSubtitleStyle.current()
-        subtitleStyle = style
-        resolvedSubtitleStyle = style.applying(subtitleAppearanceValue)
-    }
-
     private var playbackSettings: some View {
         NavigationView {
             Form {
@@ -989,18 +947,6 @@ struct VideoPlayerView: View {
                     Button("Done") { showPlaybackSettings = false }
                 }
             }
-        }
-        .navigationViewStyle(.stack)
-    }
-
-    private var subtitleAppearanceSheet: some View {
-        NavigationView {
-            VideoSubtitleAppearanceView(appearance: subtitleAppearance)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showSubtitleAppearance = false }
-                    }
-                }
         }
         .navigationViewStyle(.stack)
     }

@@ -53,7 +53,7 @@ nonisolated enum SubtitleDecoder {
                 styleName: nil,
                 layer: 0,
                 position: nil,
-                isDrawing: false,
+                drawing: nil,
                 presetAnchor: cue.anchor,
                 voice: cue.voice
             )

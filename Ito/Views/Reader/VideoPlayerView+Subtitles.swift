@@ -1,0 +1,84 @@
+import SwiftUI
+import ito_runner
+
+/// The aspect-fit picture rect of the video surface in global coordinates; nil until the video size is known.
+struct VideoPictureRectKey: PreferenceKey {
+    static let defaultValue: CGRect? = nil
+
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
+extension VideoPlayerView {
+    /// The aspect-fit picture of a video of `presentation` size, centred in `frame` and scaled by `zoom` about its centre.
+    static func pictureRect(frame: CGRect, presentation: CGSize, zoom: CGFloat) -> CGRect? {
+        guard presentation.width > 0, presentation.height > 0, frame.width > 0, frame.height > 0 else { return nil }
+        let fitScale = min(frame.width / presentation.width, frame.height / presentation.height)
+        let width = presentation.width * fitScale * zoom
+        let height = presentation.height * fitScale * zoom
+        return CGRect(x: frame.midX - width / 2, y: frame.midY - height / 2, width: width, height: height)
+    }
+
+    var effectiveSubtitleStyle: VideoSubtitleStyle { resolvedSubtitleStyle ?? subtitleStyle }
+
+    /// Cues are positioned on the aspect-fit picture, which the surface reports in global coordinates.
+    var subtitleOverlay: some View {
+        GeometryReader { proxy in
+            let origin = proxy.frame(in: .global).origin
+            VideoSubtitleOverlay(
+                cues: viewModel.currentSubtitleCues,
+                style: effectiveSubtitleStyle,
+                controlsVisible: controlsVisible,
+                bottomClearance: skipButtonVisible ? skipButtonBottomPadding + 44 + 8 : 0,
+                videoRect: videoPictureRect?.offsetBy(dx: -origin.x, dy: -origin.y)
+            )
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var skipButtonVisible: Bool {
+        !screenLocked && viewModel.activeSkipSegment != nil && scrubPosition == nil
+    }
+
+    /// Short label for the selected subtitle track: the source language or the found candidate's language.
+    var selectedSubtitleLabel: String? {
+        switch viewModel.selectedSubtitleTrack {
+        case let .source(subtitle)?:
+            return subtitle.language
+        case let .found(found)?:
+            return found.candidate.language.map { SubtitleLanguagePicker.displayName(for: $0) }
+        case nil:
+            return nil
+        }
+    }
+
+    func presentPendingSubtitleAppearance() {
+        guard subtitleAppearanceRequested, !showSubtitleSelector else { return }
+        subtitleAppearanceRequested = false
+        showSubtitleAppearance = true
+    }
+
+    func persistSubtitleAppearance() {
+        guard subtitleAppearanceDirty else { return }
+        viewModel.saveSubtitleAppearance(subtitleAppearanceValue.rawValue)
+    }
+
+    func refreshSubtitleStyle() {
+        let style = VideoSubtitleStyle.current()
+        subtitleStyle = style
+        resolvedSubtitleStyle = style.applying(subtitleAppearanceValue)
+    }
+
+    var subtitleAppearanceSheet: some View {
+        NavigationView {
+            VideoSubtitleAppearanceView(appearance: subtitleAppearance)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showSubtitleAppearance = false }
+                    }
+                }
+        }
+        .navigationViewStyle(.stack)
+    }
+}

@@ -72,6 +72,8 @@ nonisolated struct VTTCue: Hashable, Sendable {
     var anchor: VTTCueAnchor?
     /// The first `<v>` speaker of the cue.
     var voice: String?
+    /// Vector drawing from an ASS `\p` cue, or nil. Drawing cues carry empty `runs`.
+    var drawing: SubtitleDrawing?
 
     /// Plain cue text with lines separated by "\n".
     var text: String { runs.map(\.text).joined() }

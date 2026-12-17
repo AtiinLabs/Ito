@@ -189,3 +189,49 @@ nonisolated enum VideoFrameCompositor {
         return target
     }
 }
+
+nonisolated enum VideoSubtitleDrawingRasterizer {
+    /// Rasterizes every drawing onto a transparent frame-sized image, in video pixels with a top-left origin.
+    /// Each drawing draws its shadow, then its outline, then its fill, so the outline sits under the fill.
+    static func image(drawings: [SubtitleDrawing], width: Int, height: Int) -> CGImage? {
+        guard width > 0, height > 0, !drawings.isEmpty else { return nil }
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        let frame = CGRect(x: 0, y: 0, width: width, height: height)
+        // Drawing paths use a top-left origin, as the overlay does; flip the bitmap context to match.
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: 1, y: -1)
+        context.setLineJoin(.round)
+        for drawing in drawings {
+            guard let path = drawing.path(in: frame) else { continue }
+            if let shadow = drawing.shadow {
+                let offset = drawing.shadowOffset(in: frame)
+                context.saveGState()
+                context.translateBy(x: offset, y: offset)
+                context.addPath(path)
+                context.setFillColor(shadow.cgColor)
+                context.fillPath()
+                context.restoreGState()
+            }
+            if let outline = drawing.outline {
+                context.addPath(path)
+                context.setStrokeColor(outline.cgColor)
+                context.setLineWidth(2 * drawing.outlineWidth(in: frame))
+                context.strokePath()
+            }
+            if let fill = drawing.fill {
+                context.addPath(path)
+                context.setFillColor(fill.cgColor)
+                context.fillPath()
+            }
+        }
+        return context.makeImage()
+    }
+}
