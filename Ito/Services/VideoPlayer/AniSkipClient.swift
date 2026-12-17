@@ -23,7 +23,9 @@ nonisolated protocol AniSkipLoading: Sendable {
 
 nonisolated struct AniSkipClient: AniSkipLoading {
     private static let endpoint = URL(string: "https://api.aniskip.com/v2/skip-times")!
-    private static let durationTolerance = 20.0
+    /// Streams often run longer or shorter than the release AniSkip timed (added end cards, trimmed previews), so a
+    /// submission is still used within this many seconds of the stream's length.
+    private static let durationTolerance = 60.0
 
     private let requestData: @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
@@ -52,10 +54,12 @@ nonisolated struct AniSkipClient: AniSkipLoading {
         }
 
         components.path += "/\(episode.malID)/\(episode.number)"
+        // episodeLength=0 returns every submission; the closest length per type is chosen below. Passing the stream
+        // length instead makes AniSkip drop submissions timed against a slightly different release.
         components.queryItems = [
             URLQueryItem(name: "types", value: AniSkipSegment.Kind.intro.rawValue),
             URLQueryItem(name: "types", value: AniSkipSegment.Kind.outro.rawValue),
-            URLQueryItem(name: "episodeLength", value: String(duration))
+            URLQueryItem(name: "episodeLength", value: "0")
         ]
         guard let url = components.url else { throw AniSkipClientError.invalidRequest }
 
@@ -76,22 +80,26 @@ nonisolated struct AniSkipClient: AniSkipLoading {
         let envelope = try JSONDecoder().decode(AniSkipEnvelope.self, from: data)
         guard envelope.found else { return [] }
 
-        return envelope.results.compactMap { result in
+        var closest: [AniSkipSegment.Kind: (difference: Double, segment: AniSkipSegment)] = [:]
+        for result in envelope.results {
             guard let kind = result.kind,
                   let start = result.start,
                   let end = result.end,
                   let episodeLength = result.episodeLength,
                   episodeLength.isFinite,
-                  abs(episodeLength - duration) <= Self.durationTolerance,
                   start.isFinite,
                   end.isFinite,
                   start >= 0,
                   start < end,
                   end <= duration else {
-                return nil
+                continue
             }
-            return AniSkipSegment(kind: kind, start: start, end: end)
+            let difference = abs(episodeLength - duration)
+            guard difference <= Self.durationTolerance else { continue }
+            if let current = closest[kind], current.difference <= difference { continue }
+            closest[kind] = (difference, AniSkipSegment(kind: kind, start: start, end: end))
         }
+        return [AniSkipSegment.Kind.intro, .outro].compactMap { closest[$0]?.segment }
     }
 }
 
