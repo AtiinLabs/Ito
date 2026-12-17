@@ -28,6 +28,10 @@ enum SubtitleFinderFactory {
         let openSubtitles = OpenSubtitlesSession(credentials: subtitleCredentials, requestData: subtitleRequestData)
         let subtitleFinder = SubtitleFinder(
             providers: [
+                StremioOpenSubtitlesProvider(
+                    requestData: subtitleRequestData,
+                    offsetFileURL: StremioOpenSubtitlesProvider.defaultOffsetFileURL
+                ),
                 OpenSubtitlesProvider(session: openSubtitles),
                 JimakuProvider(requestData: subtitleRequestData),
                 SubDLProvider(requestData: subtitleRequestData)
@@ -70,14 +74,8 @@ enum SubtitleFinderFactory {
                     useQuotaAutomatically: settingsStore.subtitleUseQuotaAutomatically
                 )
             },
-            providerConfigured: {
-                for provider in SubtitleProviderID.allCases {
-                    if await subtitleCredentials.credential(for: provider) != nil {
-                        return true
-                    }
-                }
-                return false
-            }
+            // The keyless OpenSubtitles route needs no setup, so searching is always possible.
+            providerConfigured: { true }
         )
     }
 }

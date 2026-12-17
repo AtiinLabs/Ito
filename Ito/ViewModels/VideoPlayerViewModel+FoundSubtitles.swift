@@ -23,8 +23,9 @@ extension VideoPlayerViewModel {
     /// Subtitle delays are stored in milliseconds and limited to one minute either way.
     static let subtitleDelayRange: ClosedRange<Double> = -60...60
 
-    /// The providers Ito searches, in preference order. OpenSubtitles is built in; the others need the person's key.
-    private static let searchedProviders: [SubtitleProviderID] = [.opensubtitles, .jimaku, .subdl]
+    /// The providers Ito searches, in preference order. Both OpenSubtitles routes are built in; the others need the
+    /// person's key.
+    private static let searchedProviders: [SubtitleProviderID] = [.openSubtitlesStremio, .opensubtitles, .jimaku, .subdl]
 
     var subtitleSeriesTitle: String? {
         subtitleSeries?.identity.titles.first ?? anime.title
