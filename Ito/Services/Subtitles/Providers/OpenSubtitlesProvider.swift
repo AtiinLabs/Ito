@@ -167,6 +167,7 @@ nonisolated struct OpenSubtitlesProvider: SubtitleProvider {
                 providerScore: nil
             )
             candidate.featureTitle = showTitle
+            candidate.duplicateKey = attributes.legacySubtitleID.map { "opensubtitles:\($0)" }
             return candidate
         }
     }
@@ -224,6 +225,7 @@ private nonisolated struct OpenSubtitlesSearchAttributes: Decodable {
     let release: String?
     let files: [OpenSubtitlesSearchFile]?
     let featureDetails: OpenSubtitlesFeatureDetails?
+    let legacySubtitleID: Int?
 
     enum CodingKeys: String, CodingKey {
         case language
@@ -233,6 +235,7 @@ private nonisolated struct OpenSubtitlesSearchAttributes: Decodable {
         case release
         case files
         case featureDetails = "feature_details"
+        case legacySubtitleID = "legacy_subtitle_id"
     }
 }
 

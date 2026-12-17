@@ -204,6 +204,160 @@ final class VideoPlayerSubtitleChoiceTests: XCTestCase {
         XCTAssertEqual(finder.requests.count, 1)
     }
 
+    func test_chosenSourceTrackIsReselectedOnNextEpisodeWithoutAutomaticSearch() async throws {
+        let first = Anime.Episode(key: "first", title: "Episode 1", episode: 1)
+        let second = Anime.Episode(key: "second", title: "Episode 2", episode: 2)
+        let finder = ChoiceSubtitleFinder(
+            outcomes: [.candidates(.opensubtitles, [candidate("frieren-match", featureTitle: "Frieren")])],
+            downloadError: nil
+        )
+        let english = subtitle("https://example.com/en.vtt", language: "en")
+        let spanish = subtitle("https://example.com/es.vtt", language: "es")
+        let viewModel = makeViewModel(
+            finder: finder,
+            preferences: automaticPreferences,
+            anime: Anime(key: "frieren", title: "Frieren", episodes: [first, second]),
+            episode: first,
+            streamResponses: [
+                .success([video("first", subtitles: [english, spanish])]),
+                .success([video("second", subtitles: [english, spanish])])
+            ]
+        )
+
+        viewModel.start()
+        await settle(viewModel)
+        viewModel.selectSourceSubtitle(spanish)
+        await settle(viewModel)
+        viewModel.selectEpisode(at: 1)
+        await settle(viewModel)
+
+        XCTAssertEqual(viewModel.selectedEpisodeIndex, 1)
+        XCTAssertEqual(selectedSource(viewModel)?.url, spanish.url)
+        XCTAssertEqual(finder.requests.count, 1)
+        XCTAssertTrue(finder.downloads.isEmpty)
+    }
+
+    func test_chosenHardsubTrackIsReselectedInsteadOfSoftVariant() async throws {
+        let first = Anime.Episode(key: "first", title: "Episode 1", episode: 1)
+        let second = Anime.Episode(key: "second", title: "Episode 2", episode: 2)
+        let finder = ChoiceSubtitleFinder(outcomes: [], downloadError: nil)
+        let softSpanish = subtitle("https://example.com/es.vtt", language: "es")
+        let hardsubSpanish = subtitle("https://example.com/es-hard.vtt", language: "es", isHardsub: true)
+        let viewModel = makeViewModel(
+            finder: finder,
+            preferences: automaticPreferences,
+            anime: Anime(key: "frieren", title: "Frieren", episodes: [first, second]),
+            episode: first,
+            streamResponses: [
+                .success([video("first", subtitles: [softSpanish, hardsubSpanish])]),
+                .success([video("second", subtitles: [softSpanish, hardsubSpanish])])
+            ]
+        )
+
+        viewModel.start()
+        await settle(viewModel)
+        viewModel.selectSourceSubtitle(hardsubSpanish)
+        await settle(viewModel)
+        viewModel.selectEpisode(at: 1)
+        await settle(viewModel)
+
+        XCTAssertEqual(viewModel.selectedEpisodeIndex, 1)
+        XCTAssertEqual(selectedSource(viewModel)?.url, hardsubSpanish.url)
+        XCTAssertEqual(finder.requests.count, 1)
+    }
+
+    func test_chosenSourceTrackFallsBackToDefaultWhenNextEpisodeLacksIt() async throws {
+        let first = Anime.Episode(key: "first", title: "Episode 1", episode: 1)
+        let second = Anime.Episode(key: "second", title: "Episode 2", episode: 2)
+        let finder = ChoiceSubtitleFinder(outcomes: [], downloadError: nil)
+        let english = subtitle("https://example.com/en.vtt", language: "en")
+        let spanish = subtitle("https://example.com/es.vtt", language: "es")
+        let viewModel = makeViewModel(
+            finder: finder,
+            preferences: automaticPreferences,
+            anime: Anime(key: "frieren", title: "Frieren", episodes: [first, second]),
+            episode: first,
+            streamResponses: [
+                .success([video("first", subtitles: [english, spanish])]),
+                .success([video("second", subtitles: [english])])
+            ]
+        )
+
+        viewModel.start()
+        await settle(viewModel)
+        viewModel.selectSourceSubtitle(spanish)
+        await settle(viewModel)
+        viewModel.selectEpisode(at: 1)
+        await settle(viewModel)
+
+        XCTAssertEqual(viewModel.selectedEpisodeIndex, 1)
+        XCTAssertEqual(selectedSource(viewModel)?.url, english.url)
+        XCTAssertEqual(finder.requests.count, 1)
+    }
+
+    func test_foundSubtitleLanguageLeadsNextEpisodeSearchAndAutoPicksOnlyThatLanguage() async throws {
+        let first = Anime.Episode(key: "first", title: "Episode 1", episode: 1)
+        let second = Anime.Episode(key: "second", title: "Episode 2", episode: 2)
+        let french = candidate("fr-match", featureTitle: "Frieren", language: SubtitleLanguage(code: "fr"))
+        let english = candidate("en-match", featureTitle: "Frieren")
+        let finder = ChoiceSubtitleFinder(
+            outcomes: [.candidates(.opensubtitles, [english, french])],
+            downloadError: nil
+        )
+        // A hardsub source keeps episode one from auto-picking, so the found pick is the only manual choice.
+        let hardsubEnglish = subtitle("https://example.com/en-hard.vtt", language: "en", isHardsub: true)
+        let viewModel = makeViewModel(
+            finder: finder,
+            preferences: automaticPreferences,
+            anime: Anime(key: "frieren", title: "Frieren", episodes: [first, second]),
+            episode: first,
+            streamResponses: [
+                .success([video("first", subtitles: [hardsubEnglish])]),
+                .success([video("second")])
+            ]
+        )
+
+        viewModel.start()
+        await settle(viewModel)
+        viewModel.selectFoundSubtitle(french)
+        await settle(viewModel)
+        viewModel.selectEpisode(at: 1)
+        await settle(viewModel)
+
+        XCTAssertEqual(viewModel.selectedEpisodeIndex, 1)
+        XCTAssertEqual(finder.requests.count, 2)
+        XCTAssertEqual(finder.requests.last?.languages.first, SubtitleLanguage(code: "fr"))
+        XCTAssertEqual(finder.downloads.map(\.id), [french.id, french.id])
+    }
+
+    func test_foundSubtitleWithUnknownLanguageSkipsNextEpisodeSearch() async throws {
+        let first = Anime.Episode(key: "first", title: "Episode 1", episode: 1)
+        let second = Anime.Episode(key: "second", title: "Episode 2", episode: 2)
+        let finder = ChoiceSubtitleFinder(outcomes: [], downloadError: nil)
+        let hardsubEnglish = subtitle("https://example.com/en-hard.vtt", language: "en", isHardsub: true)
+        let unknownLanguage = candidate("unknown-language", featureTitle: "Frieren", language: nil)
+        let viewModel = makeViewModel(
+            finder: finder,
+            preferences: automaticPreferences,
+            anime: Anime(key: "frieren", title: "Frieren", episodes: [first, second]),
+            episode: first,
+            streamResponses: [
+                .success([video("first", subtitles: [hardsubEnglish])]),
+                .success([video("second")])
+            ]
+        )
+
+        viewModel.start()
+        await settle(viewModel)
+        viewModel.selectFoundSubtitle(unknownLanguage)
+        await settle(viewModel)
+        viewModel.selectEpisode(at: 1)
+        await settle(viewModel)
+
+        XCTAssertEqual(viewModel.selectedEpisodeIndex, 1)
+        XCTAssertEqual(finder.requests.count, 1)
+    }
+
     // MARK: - Helpers
 
     private func makeViewModel(
@@ -266,12 +420,21 @@ final class VideoPlayerSubtitleChoiceTests: XCTestCase {
         return false
     }
 
-    private func candidate(_ value: String, featureTitle: String?) -> SubtitleCandidate {
+    private func selectedSource(_ viewModel: VideoPlayerViewModel) -> Anime.Subtitle? {
+        guard case let .source(track)? = viewModel.selectedSubtitleTrack else { return nil }
+        return track
+    }
+
+    private func candidate(
+        _ value: String,
+        featureTitle: String?,
+        language: SubtitleLanguage? = SubtitleLanguage.english
+    ) -> SubtitleCandidate {
         var candidate = SubtitleCandidate(
             id: SubtitleCandidateID(provider: .opensubtitles, value: value),
             provider: .opensubtitles,
             displayName: value,
-            language: .english,
+            language: language,
             languageEvidence: .provider,
             format: .srt,
             episode: .exact,

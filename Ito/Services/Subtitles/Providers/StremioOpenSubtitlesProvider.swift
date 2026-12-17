@@ -271,6 +271,7 @@ nonisolated struct StremioOpenSubtitlesProvider: SubtitleProvider {
             providerScore: nil
         )
         candidate.featureTitle = featureTitle
+        candidate.duplicateKey = "opensubtitles:\(rowID)"
         return candidate
     }
 

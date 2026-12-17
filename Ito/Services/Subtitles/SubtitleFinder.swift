@@ -70,7 +70,8 @@ nonisolated struct SubtitleFinder: SubtitleFinding {
             for await outcome in group {
                 outcomes.append(outcome)
             }
-            return request.providers.compactMap { id in outcomes.first { $0.provider == id } }
+        let ordered = request.providers.compactMap { id in outcomes.first { $0.provider == id } }
+        return Self.droppingOfficialDuplicates(ordered)
         }
     }
 
@@ -140,6 +141,23 @@ nonisolated struct SubtitleFinder: SubtitleFinding {
                 await searchCache.store(candidates, for: cacheKey)
             }
             return first
+        }
+    }
+
+    /// Drops official-API candidates whose subtitle the keyless route already returned, so the keyless copy (which
+    /// needs no download quota) is kept.
+    private static func droppingOfficialDuplicates(_ outcomes: [SubtitleProviderOutcome]) -> [SubtitleProviderOutcome] {
+        let keylessKeys = Set(outcomes.flatMap { outcome -> [String] in
+            guard case let .candidates(id, candidates) = outcome, id == .openSubtitlesStremio else { return [] }
+            return candidates.compactMap(\.duplicateKey)
+        })
+        guard !keylessKeys.isEmpty else { return outcomes }
+        return outcomes.map { outcome in
+            guard case let .candidates(id, candidates) = outcome, id == .opensubtitles else { return outcome }
+            let kept = candidates.filter { candidate in
+                candidate.duplicateKey.map { !keylessKeys.contains($0) } ?? true
+            }
+            return .candidates(id, kept)
         }
     }
 }

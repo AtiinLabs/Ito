@@ -36,10 +36,13 @@ nonisolated enum SubtitleDownloadPhase: Equatable, Sendable {
     case failed(SubtitleCandidateID, SubtitleDownloadFailure)
 }
 
-/// An explicit subtitle choice in this player session. Automatic search does not override it, even on the next episode.
+/// The subtitle choice made in this player session. The next episode honors it: Off stays off, a chosen source track
+/// is matched by language and hardsub flag, and a found subtitle's language leads that episode's automatic search.
 nonisolated enum SubtitleSessionChoice: Equatable, Sendable {
     case off
-    case chosen
+    case source(language: String, isHardsub: Bool)
+    /// `language` is nil when the found subtitle's language is unknown; the next episode then skips automatic search.
+    case found(language: SubtitleLanguage?)
 }
 
 extension VideoPlayerViewModel {
@@ -121,7 +124,7 @@ extension VideoPlayerViewModel {
     func selectFoundSubtitle(_ candidate: SubtitleCandidate) {
         guard isActive else { return }
         subtitleUserChoseTrack = true
-        subtitleSessionChoice = SubtitleSessionChoice.chosen
+        subtitleSessionChoice = SubtitleSessionChoice.found(language: candidate.language)
         subtitleFinderState = .hidden
         downloadAndShow(candidate, automatic: false)
     }
@@ -130,7 +133,7 @@ extension VideoPlayerViewModel {
     func selectFoundSubtitle(_ found: FoundSubtitle) {
         guard isActive else { return }
         subtitleUserChoseTrack = true
-        subtitleSessionChoice = SubtitleSessionChoice.chosen
+        subtitleSessionChoice = SubtitleSessionChoice.found(language: found.candidate.language)
         pendingSubtitleSelection = nil
         setSubtitleDownloadPhase(.idle)
         subtitleFinderState = .hidden
@@ -144,7 +147,11 @@ extension VideoPlayerViewModel {
     func selectSubtitle(_ subtitle: Anime.Subtitle?) {
         guard isActive else { return }
         subtitleUserChoseTrack = true
-        subtitleSessionChoice = subtitle == nil ? SubtitleSessionChoice.off : SubtitleSessionChoice.chosen
+        if let subtitle {
+            subtitleSessionChoice = SubtitleSessionChoice.source(language: subtitle.language, isHardsub: subtitle.isHardsub)
+        } else {
+            subtitleSessionChoice = SubtitleSessionChoice.off
+        }
         pendingSubtitleSelection = nil
         setSubtitleDownloadPhase(.idle)
         subtitleFinderState = .hidden
@@ -160,9 +167,14 @@ extension VideoPlayerViewModel {
         beginSubtitleLoad(subtitle)
     }
 
-    /// The source track a new episode starts with. An explicit Off from this player session is kept.
+    /// The source track a new episode starts with. An explicit Off is kept. A chosen source track is matched by
+    /// language and hardsub flag, falling back to the default track.
     func initialSourceSubtitle(in video: Anime.Video) -> Anime.Subtitle? {
         guard subtitleSessionChoice != SubtitleSessionChoice.off else { return nil }
+        if case let .source(language, isHardsub)? = subtitleSessionChoice,
+           let match = video.subtitles?.first(where: { $0.language == language && $0.isHardsub == isHardsub }) {
+            return match
+        }
         return video.subtitles?.first(where: { !$0.isHardsub }) ?? video.subtitles?.first
     }
 
@@ -270,10 +282,27 @@ extension VideoPlayerViewModel {
         refreshSubtitleProviderStatus()
         restoreSavedSubtitleDelay()
         let preferences = dependencies.subtitleFinderPreferences()
-        guard preferences.autoFindMode != .off, subtitleSessionChoice == nil, dependencies.subtitleFinder != nil,
+        guard preferences.autoFindMode != .off, allowsAutomaticSearch, dependencies.subtitleFinder != nil,
               Self.searchEpisode(for: episode)?.isSpecial == false else { return }
         if preferences.autoFindMode == .whenSourceHasNone, selectedVideo?.subtitles?.isEmpty == false { return }
         runSubtitleSearch(automatic: true)
+    }
+
+    /// Automatic search runs for a new episode unless the session chose a source track or Off. A found subtitle still
+    /// allows it when its language is known, so that language leads the search.
+    private var allowsAutomaticSearch: Bool {
+        switch subtitleSessionChoice {
+        case nil: return true
+        case let .found(language)?: return language != nil
+        case .source?, .off?: return false
+        }
+    }
+
+    /// Languages for an automatic search. A found subtitle chosen this session goes first, and automatic pick uses only
+    /// the first language, so it picks only that language.
+    private func automaticLanguages(_ languages: [SubtitleLanguage]) -> [SubtitleLanguage] {
+        guard case let .found(language?)? = subtitleSessionChoice else { return languages }
+        return [language] + languages.filter { $0 != language }
     }
 
     private func refreshSubtitleProviderStatus() {
@@ -320,6 +349,7 @@ extension VideoPlayerViewModel {
         subtitleSearchGeneration &+= 1
         let generation = subtitleSearchGeneration
         let preferences = dependencies.subtitleFinderPreferences()
+        let searchLanguages = automatic ? automaticLanguages(preferences.languages) : preferences.languages
         let media = mediaIdentity
         let title = anime.title
         let episodeKey = episode.key
@@ -361,12 +391,12 @@ extension VideoPlayerViewModel {
                 episodeKey: episodeKey,
                 series: series,
                 episode: EpisodeTarget(number: target.number, season: nil, evidence: .metadata),
-                languages: preferences.languages,
+                languages: searchLanguages,
                 providers: providers,
                 title: titles.first ?? title,
                 alternateTitles: Array(titles.dropFirst())
             )
-            let outcomes = await finder.search(request).map { Self.ranked($0, languages: preferences.languages) }
+            let outcomes = await finder.search(request).map { Self.ranked($0, languages: searchLanguages) }
             guard self.isCurrentSubtitleSearch(generation) else { return }
             let found = outcomes.contains { if case let .candidates(_, list) = $0 { !list.isEmpty } else { false } }
             self.subtitleSearchState = !found && series == nil ? .needsMatch : .results(outcomes)
@@ -388,7 +418,7 @@ extension VideoPlayerViewModel {
                 return
             }
             // In Always mode, a soft track already in the first preferred language is kept.
-            if preferences.autoFindMode == .always, let primary = preferences.languages.first,
+            if preferences.autoFindMode == .always, let primary = automaticLanguages(preferences.languages).first,
                SubtitleLanguage(tag: current.language)?.matches(primary) == true {
                 return
             }
@@ -415,7 +445,7 @@ extension VideoPlayerViewModel {
             sourceHasSubtitles: selectedVideo?.subtitles?.isEmpty == false,
             seriesIsTrusted: true,
             candidates: trustedCandidates,
-            languages: preferences.languages,
+            languages: automaticLanguages(preferences.languages),
             isPictureInPicture: false
         )
         guard let pick else {

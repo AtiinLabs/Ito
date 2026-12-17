@@ -434,6 +434,18 @@ final class OpenSubtitlesSearchTests: XCTestCase {
         XCTAssertEqual(osMatchName(other.episode), "unknown")
     }
 
+    func testLegacySubtitleIDBecomesDuplicateKey() async throws {
+        let body = #"""
+        {"data":[{"attributes":{"language":"en","legacy_subtitle_id":987654,"files":[{"file_id":901,"file_name":"legacy.srt"}],"feature_details":{"episode_number":5,"season_number":1}}},
+        {"attributes":{"language":"en","files":[{"file_id":902,"file_name":"noLegacy.srt"}],"feature_details":{"episode_number":5,"season_number":1}}}]}
+        """#
+        let h = osMakeHarness(routes: ["GET /api/v1/subtitles": [.json(200, body)]])
+        let candidates = try await h.provider.search(osQuery(), credential: nil)
+        XCTAssertEqual(candidates.map { osFileID($0) }, ["901", "902"])
+        XCTAssertEqual(candidates.first?.duplicateKey, "opensubtitles:987654")
+        XCTAssertNil(candidates.last?.duplicateKey)
+    }
+
     func testEpisodeMatchClassifiesNumberSeasonAndMissingNumber() async throws {
         let body = osSearchBody(
             osEpisodeResult(fileID: 701, details: #"{"episode_number":5,"season_number":1}"#),

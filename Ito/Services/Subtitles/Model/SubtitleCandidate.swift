@@ -62,4 +62,6 @@ nonisolated struct SubtitleCandidate: Hashable, Sendable {
     let providerScore: Double?
     /// The show or movie title the provider files this subtitle under; nil when unknown. Used to trust title-based results.
     var featureTitle: String?
+    /// Cross-provider identity of the same subtitle (e.g. `opensubtitles:<id>`); nil when none is given.
+    var duplicateKey: String?
 }

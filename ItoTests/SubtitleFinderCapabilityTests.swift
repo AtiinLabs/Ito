@@ -115,6 +115,39 @@ final class SubtitleFinderCapabilityTests: XCTestCase {
         XCTAssertEqual(reason, .notConfigured)
     }
 
+    func testOfficialCandidateDuplicatingAKeylessResultIsDropped() async {
+        let keyless = RecordingSubtitleProvider(
+            id: .openSubtitlesStremio,
+            capabilities: [.search, .searchesByTitle],
+            result: .success([duplicateCandidate("stremio-1", provider: .openSubtitlesStremio, key: "opensubtitles:77")])
+        )
+        let official = RecordingSubtitleProvider(
+            id: .opensubtitles,
+            capabilities: [.search, .searchesByTitle],
+            result: .success([
+                duplicateCandidate("os-77", provider: .opensubtitles, key: "opensubtitles:77"),
+                duplicateCandidate("os-78", provider: .opensubtitles, key: "opensubtitles:78"),
+                candidate("os-no-key", provider: .opensubtitles)
+            ])
+        )
+        let finder = makeFinder(providers: [keyless, official], credentials: StaticCredentials())
+
+        let outcomes = await finder.search(
+            request(providers: [.openSubtitlesStremio, .opensubtitles], series: nil, title: "Show")
+        )
+
+        let officialValues = outcomes.compactMap { outcome -> [String]? in
+            guard case let .candidates(.opensubtitles, candidates) = outcome else { return nil }
+            return candidates.map(\.id.value)
+        }
+        XCTAssertEqual(officialValues, [["os-78", "os-no-key"]],
+                       "the official copy of a keyless result must be dropped, the keyless copy kept")
+        guard case let .candidates(_, keylessKept) = outcomes.first else {
+            return XCTFail("the keyless route must keep its results, got \(outcomes)")
+        }
+        XCTAssertEqual(keylessKept.map(\.id.value), ["stremio-1"])
+    }
+
     func testTitleIsPartOfTheSearchCacheIdentity() async {
         let provider = RecordingSubtitleProvider(
             id: .opensubtitles,
@@ -175,6 +208,12 @@ final class SubtitleFinderCapabilityTests: XCTestCase {
             fetch: .url(URL(fileURLWithPath: "/tmp/\(value).srt")),
             providerScore: nil
         )
+    }
+
+    private func duplicateCandidate(_ value: String, provider: SubtitleProviderID, key: String) -> SubtitleCandidate {
+        var result = candidate(value, provider: provider)
+        result.duplicateKey = key
+        return result
     }
 }
 
