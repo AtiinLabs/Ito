@@ -30,15 +30,15 @@ extension VideoPlayerView {
                 cues: viewModel.currentSubtitleCues,
                 style: effectiveSubtitleStyle,
                 controlsVisible: controlsVisible,
-                bottomClearance: skipButtonVisible ? skipButtonBottomPadding + 44 + 8 : 0,
+                bottomClearance: bottomButtonVisible ? skipButtonBottomPadding + 44 + 8 : 0,
                 videoRect: videoPictureRect?.offsetBy(dx: -origin.x, dy: -origin.y)
             )
         }
         .allowsHitTesting(false)
     }
 
-    private var skipButtonVisible: Bool {
-        !screenLocked && viewModel.activeSkipSegment != nil && scrubPosition == nil
+    private var bottomButtonVisible: Bool {
+        !screenLocked && scrubPosition == nil && (viewModel.activeSkipSegment != nil || viewModel.upNextOffer != nil)
     }
 
     func persistSubtitleAppearance() {

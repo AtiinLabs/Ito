@@ -41,7 +41,7 @@ struct PlayerSettingsView: View {
                 Text("Playback", comment: "Settings section header for video playback behavior")
             } footer: {
                 Text(
-                    "Plays the next episode when one ends. Close the Next Episode button to keep watching the credits.",
+                    "Plays the next episode when one ends. Close or swipe away Next Episode to stay on the current one.",
                     comment: "Footer explaining autoplay of the next episode, and that closing the next episode button in the player cancels it"
                 )
             }

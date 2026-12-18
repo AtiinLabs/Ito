@@ -72,18 +72,16 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(waitForPosition(timeline, atLeast: 4))
         XCTAssertTrue(waitUntilGone(skip, timeout: 5))
 
-        // With a next episode, the outro offers Next Episode in Skip Outro's place; closing it hands the spot back.
+        // With a next episode, the outro offers Next Episode in Skip Outro's place. Closing it means staying for the
+        // credits, so Skip Outro does not take its place.
         timeline.adjust(toNormalizedSliderPosition: 0.85)
         let dismissUpNext = app.buttons["videoUpNextDismiss"]
         XCTAssertTrue(dismissUpNext.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["videoUpNextPlay"].exists)
         XCTAssertFalse(skip.exists)
         dismissUpNext.tap()
-        XCTAssertTrue(skip.waitForExistence(timeout: 5))
-        XCTAssertEqual(skip.label, "Skip Outro")
-        skip.tap()
-        XCTAssertTrue(waitForPosition(timeline, atLeast: 12))
-        XCTAssertTrue(waitUntilGone(skip, timeout: 5))
+        XCTAssertTrue(waitUntilGone(dismissUpNext, timeout: 5))
+        XCTAssertFalse(skip.waitForExistence(timeout: 2), "Skip Outro must not appear under the finger after closing")
     }
 
     func testDoubleTapRightClampsNearEndWhilePausedWithoutHidingControls() {
@@ -130,7 +128,7 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertEqual(playPause.label, "Play")
 
         app.buttons["videoPlaybackSettings"].tap()
-        app.buttons["videoLock"].tap()
+        revealSettingsRow(app.buttons["videoLock"], in: app).tap()
         let unlock = app.buttons["videoUnlock"]
         XCTAssertTrue(unlock.waitForExistence(timeout: 5), "The locked screen must show its unlock control")
         XCTAssertFalse(timeline.exists, "The transport must be hidden while locked")
@@ -220,7 +218,7 @@ final class VideoPlayerControlsUITests: XCTestCase {
         pausePlayback(app)
         XCTAssertTrue(app.buttons["videoNextEpisode"].waitForExistence(timeout: 5))
         app.buttons["videoPlaybackSettings"].tap()
-        app.buttons["Subtitle Appearance"].tap()
+        revealSettingsRow(app.buttons["Subtitle Appearance"], in: app).tap()
         let systemStyle = app.switches["Use System Style"]
         XCTAssertTrue(
             scrollUntilHittable(systemStyle, in: app, upward: true),
@@ -436,6 +434,16 @@ final class VideoPlayerControlsUITests: XCTestCase {
         return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
     }
 
+    /// The Playback Settings form only creates rows on screen; in landscape on a phone, lower rows need a scroll.
+    private func revealSettingsRow(_ row: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        let form = app.collectionViews.firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !row.isHittable {
+            form.swipeUp()
+        }
+        return row
+    }
+
     private func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
@@ -449,14 +457,18 @@ final class VideoPlayerControlsUITests: XCTestCase {
         _ element: XCUIElement,
         in app: XCUIApplication,
         upward: Bool,
-        maxSwipes: Int = 6
+        maxSwipes: Int = 12
     ) -> Bool {
+        // Swipe the scrolling form when there is one: in a short landscape sheet a swipe across the whole app can
+        // land outside it.
         for _ in 0..<maxSwipes {
             if element.exists && element.isHittable { return true }
+            let form = app.collectionViews.firstMatch
+            let scroller: XCUIElement = form.exists ? form : app
             if upward {
-                app.swipeUp()
+                scroller.swipeUp()
             } else {
-                app.swipeDown()
+                scroller.swipeDown()
             }
         }
         return element.exists && element.isHittable
@@ -495,7 +507,7 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "The card stayed after starting the next episode")
     }
 
-    func testSwipingTheUpNextButtonAwayHandsBackSkipOutro() {
+    func testSwipingTheUpNextButtonAwayDismissesWithoutPlaying() {
         let app = openFixture()
         app.buttons["videoPlayPause"].tap()
         app.sliders["videoTimeline"].adjust(toNormalizedSliderPosition: 0.85)
@@ -504,9 +516,8 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let start = play.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 160, dy: 0)))
         XCTAssertTrue(waitUntilGone(play, timeout: 5), "A right swipe should hide the Next Episode button")
-        let skip = app.buttons["videoSkipSegment"]
-        XCTAssertTrue(skip.waitForExistence(timeout: 5))
-        XCTAssertEqual(skip.label, "Skip Outro", "The swipe must dismiss, not start the next episode")
+        // Starting the next episode would show its Skip Intro; a dismissal shows no skip button at all.
+        XCTAssertFalse(app.buttons["videoSkipSegment"].waitForExistence(timeout: 2), "The swipe must dismiss, not start the next episode")
     }
 
     private func openFinderFixture(_ mode: String) -> XCUIApplication {

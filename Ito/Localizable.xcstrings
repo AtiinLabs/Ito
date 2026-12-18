@@ -1849,6 +1849,9 @@
     "Cancelled" : {
       "comment" : "Series status"
     },
+    "Cancels autoplay for this episode." : {
+      "comment" : "VoiceOver hint of the small close button beside the next episode button"
+    },
     "Categories" : {
       "comment" : "Sync topic: whether library categories are sent to the server."
     },
@@ -4075,9 +4078,6 @@
     "Next Episode" : {
       "comment" : "Button that plays the next episode now"
     },
-    "Next Episode in %lld" : {
-      "comment" : "VoiceOver label of the next episode button while the countdown runs; the number is the seconds remaining"
-    },
     "Next Page" : {
 
     },
@@ -4684,7 +4684,7 @@
     "Playing in Picture in Picture" : {
       "comment" : "Placeholder shown in the player while its video plays in a Picture in Picture window"
     },
-    "Plays the next episode when one ends. Close the Next Episode button to keep watching the credits." : {
+    "Plays the next episode when one ends. Close or swipe away Next Episode to stay on the current one." : {
       "comment" : "Footer explaining autoplay of the next episode, and that closing the next episode button in the player cancels it"
     },
     "Please drop a valid .ito plugin file." : {

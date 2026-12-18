@@ -536,6 +536,9 @@ Downloads queue: cancel one job */
 /* Series status */
 "Cancelled" = "Cancelled";
 
+/* VoiceOver hint of the small close button beside the next episode button */
+"Cancels autoplay for this episode." = "Cancels autoplay for this episode.";
+
 /* Sync topic: whether library categories are sent to the server. */
 "Categories" = "Categories";
 
@@ -2133,9 +2136,6 @@ Anime format: music video */
 /* Button that plays the next episode now */
 "Next Episode" = "Next Episode";
 
-/* VoiceOver label of the next episode button while the countdown runs; the number is the seconds remaining */
-"Next Episode in %lld" = "Next Episode in %lld";
-
 "Next Page" = "Next Page";
 
 /* Download menu item: download the next unread chapter. */
@@ -2676,7 +2676,7 @@ Sync status row: changes that stopped and need review */
 "Playing in Picture in Picture" = "Playing in Picture in Picture";
 
 /* Footer explaining autoplay of the next episode, and that closing the next episode button in the player cancels it */
-"Plays the next episode when one ends. Close the Next Episode button to keep watching the credits." = "Plays the next episode when one ends. Close the Next Episode button to keep watching the credits.";
+"Plays the next episode when one ends. Close or swipe away Next Episode to stay on the current one." = "Plays the next episode when one ends. Close or swipe away Next Episode to stay on the current one.";
 
 "Please drop a valid .ito plugin file." = "Please drop a valid .ito plugin file.";
 
