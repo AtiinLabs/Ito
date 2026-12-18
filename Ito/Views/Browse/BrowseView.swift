@@ -371,15 +371,26 @@ struct PluginRowView: View {
 
 // MARK: - PluginTypeBadge
 
+extension MediaKind {
+    /// The translated name of the kind ("Manga"), shared by the badges and the onboarding plugin rows.
+    var localizedKindTitle: String {
+        switch self {
+        case .anime: return String(localized: "Anime")
+        case .manga: return String(localized: "Manga")
+        case .novel: return String(localized: "Novel")
+        }
+    }
+}
+
 struct PluginTypeBadge: View {
     let type: MediaKind
     var showsTitle = true
 
     private var style: (title: String, icon: String, color: Color) {
         switch type {
-        case .anime: return (String(localized: "Anime"), "play.tv", .purple)
-        case .manga: return (String(localized: "Manga"), "book.closed", .orange)
-        case .novel: return (String(localized: "Novel"), "text.book.closed", .green)
+        case .anime: return (type.localizedKindTitle, "play.tv", .purple)
+        case .manga: return (type.localizedKindTitle, "book.closed", .orange)
+        case .novel: return (type.localizedKindTitle, "text.book.closed", .green)
         }
     }
 

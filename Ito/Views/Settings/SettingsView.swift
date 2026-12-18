@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SettingsDestination: CaseIterable, Hashable {
     case appearance
+    case language
     case library
     case privacy
     case trackers
@@ -39,6 +40,10 @@ struct SettingsView: View {
         List {
             Section(header: Text("General")) {
                 categoryRow(.appearance, title: "Appearance", systemImage: "paintpalette")
+                categoryRow(.language, title: "Language", systemImage: "globe") {
+                    viewFactory.makeLanguageSettingsRowDetail()
+                }
+                .accessibilityIdentifier("settingsLanguageRow")
                 categoryRow(.library, title: "Library", systemImage: "books.vertical")
                 categoryRow(.privacy, title: "Privacy", systemImage: "hand.raised")
             }
@@ -96,6 +101,30 @@ struct SettingsView: View {
                 Text(title).foregroundStyle(.primary)
             } icon: {
                 Image(systemName: systemImage)
+            }
+        }
+    }
+
+    /// A category row with a secondary value before the disclosure chevron, such as the current language.
+    private func categoryRow<Detail: View>(
+        _ destination: SettingsDestination,
+        title: LocalizedStringKey,
+        systemImage: String,
+        @ViewBuilder detail: () -> Detail
+    ) -> some View {
+        let detailView = detail()
+        return PaneSelectionButton(
+            isSelected: navigator.selection == destination,
+            action: { navigator.select(destination) }
+        ) {
+            HStack {
+                Label {
+                    Text(title).foregroundStyle(.primary)
+                } icon: {
+                    Image(systemName: systemImage)
+                }
+                Spacer(minLength: ItoSpacing.sm)
+                detailView
             }
         }
     }

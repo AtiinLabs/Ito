@@ -14,8 +14,8 @@ struct MainTabView: View {
     }
 }
 
-/// Attaches the runtime's single action presenter once, above every tab's navigation.
-private struct PluginActionPresentationAttachment: ViewModifier {
+/// Attaches the runtime's single action presenter once, above every tab's navigation, and above first-run onboarding.
+struct PluginActionPresentationAttachment: ViewModifier {
     let presenter: PluginActionNativePresenter?
 
     @ViewBuilder
@@ -32,6 +32,7 @@ private struct MainTabContentView: View {
     let appScope: AppScope
     @ObservedObject var router: AppRouter
     @ObservedObject var messageCenter: AppMessageCenter
+    @EnvironmentObject private var language: AppLanguageController
 
     var body: some View {
         ZStack {
@@ -89,6 +90,10 @@ private struct MainTabContentView: View {
                 .padding(.top, 8)
             }
             #endif
+        }
+        .onChange(of: router.selectedTab) { _ in
+            // A language chosen in Settings applies when the person leaves it, so Settings isn't rebuilt under them.
+            language.flushPendingRefresh()
         }
     }
 }

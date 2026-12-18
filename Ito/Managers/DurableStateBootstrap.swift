@@ -663,6 +663,7 @@ public final class DurableStateBootstrap: ObservableObject {
         completionCoordinator = runtime.completionCoordinator
         downloadCoordinator = runtime.downloads?.coordinator
         subscriptionScheduler = runtime.subscriptionScheduler
+        let connectivity = NetworkPathConnectivity(observer: networkPath)
         appScope = AppScope.prepared(
             pluginManager: runtime.pluginManager,
             repoManager: runtime.repoManager,
@@ -689,8 +690,15 @@ public final class DurableStateBootstrap: ObservableObject {
             platform: runtime.platform,
             downloads: runtime.downloads,
             automaticDownloads: runtime.automaticDownloads,
-            connectivity: NetworkPathConnectivity(observer: networkPath),
-            coverThumbnails: runtime.coverThumbnails
+            connectivity: connectivity,
+            coverThumbnails: runtime.coverThumbnails,
+            onboarding: .production(
+                stateStore: OnboardingStateStore(dbPool: dbPool),
+                repoManager: runtime.repoManager,
+                pluginManager: runtime.pluginManager,
+                connectivity: connectivity,
+                platform: runtime.platform
+            )
         )
     }
 
@@ -845,9 +853,10 @@ public final class DurableStateBootstrap: ObservableObject {
                 isDirectory: true
             )
             installedPluginsDirectory = pluginsDirectory
-            extensions = [InstalledPluginSuiteBootstrapExtension(
-                pluginsDirectory: pluginsDirectory
-            )]
+            extensions = [
+                InstalledPluginSuiteBootstrapExtension(pluginsDirectory: pluginsDirectory),
+                UITestOnboardingBootstrapExtension(forced: launchConfiguration.onboardingEnabled)
+            ]
         } else {
             domainName = Bundle.main.bundleIdentifier ?? "moe.itoapp.ito"
             defaults = .standard
@@ -862,7 +871,8 @@ public final class DurableStateBootstrap: ObservableObject {
                 InstalledPluginSuiteBootstrapExtension(),
                 FirstRunSetupBootstrapExtension(
                     secrets: pluginSecrets, cookies: pluginCookies, tokens: pluginTokens, trust: pluginTrust
-                )
+                ),
+                OnboardingGateBootstrapExtension()
             ]
         }
         #else
@@ -879,7 +889,8 @@ public final class DurableStateBootstrap: ObservableObject {
             InstalledPluginSuiteBootstrapExtension(),
             FirstRunSetupBootstrapExtension(
                 secrets: pluginSecrets, cookies: pluginCookies, tokens: pluginTokens, trust: pluginTrust
-            )
+            ),
+            OnboardingGateBootstrapExtension()
         ]
         #endif
         let dbPool = AppDatabase.shared.dbPool

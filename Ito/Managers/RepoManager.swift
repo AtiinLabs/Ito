@@ -27,6 +27,8 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
     public let kinds: [String]?
     /// Pre-download hints only. Installed binary features, never manifest hints, authorize calls.
     public let features: [String]?
+    /// A one-line description of the plugin as its index publishes it, shown as written. Absent in older indexes.
+    public let summary: String?
 
     public var supportedKinds: [MediaKind] {
         if let kinds {
@@ -56,7 +58,7 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         case archived
         case archivedReason = "archived_reason"
         case archivedDate = "archived_date"
-        case abi, sdk, imports, kinds, features
+        case abi, sdk, imports, kinds, features, summary
     }
 
     public init(
@@ -65,7 +67,8 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         archivedReason: String?, archivedDate: String?,
         abi: Int? = nil, sdk: String? = nil, imports: [String]? = nil,
         kinds: [String]? = nil,
-        features: [String]? = nil
+        features: [String]? = nil,
+        summary: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -83,6 +86,7 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         self.imports = imports
         self.kinds = kinds
         self.features = features
+        self.summary = Self.normalizedSummary(summary)
     }
 
     public init(from decoder: Decoder) throws {
@@ -103,11 +107,19 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         self.imports = try container.decodeIfPresent([String].self, forKey: .imports)
         self.kinds = try? container.decodeIfPresent([String].self, forKey: .kinds)
         self.features = try? container.decodeIfPresent([String].self, forKey: .features)
+        // A malformed summary must not make the whole index undecodable, like `kinds` and `features`.
+        self.summary = Self.normalizedSummary(try? container.decodeIfPresent(String.self, forKey: .summary))
     }
 }
 
 extension RepoPackage {
     nonisolated public var isArchived: Bool { archived ?? false }
+
+    /// A summary as it is shown: trimmed, and absent when nothing is left.
+    fileprivate nonisolated static func normalizedSummary(_ summary: String?) -> String? {
+        guard let trimmed = summary?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed
+    }
 
     /// Why this package can't run in an Ito at `currentAppVersion` reading `supported` ABIs, or nil when it can.
     /// The index entry's ABI and imports are all a package not yet downloaded can be judged by.
@@ -254,7 +266,7 @@ public class RepoManager: ObservableObject {
         )
     }
 
-    public init(
+    public convenience init(
         dbPool: DatabasePool,
         pluginManager: PluginManager? = nil,
         pluginsDirectory: URL?,
@@ -263,10 +275,34 @@ public class RepoManager: ObservableObject {
         scratchDirectory: URL? = nil,
         supportedABI: ClosedRange<Int>? = nil
     ) {
+        self.init(
+            dbPool: dbPool,
+            pluginManager: pluginManager,
+            pluginsDirectory: pluginsDirectory,
+            packageFetcher: packageFetcher,
+            indexFetcher: indexFetcher,
+            scratchDirectory: scratchDirectory,
+            supportedABI: supportedABI,
+            pluginStatePublisher: nil
+        )
+    }
+
+    /// `pluginStatePublisher` stands in for the plugin manager's publish step after an install; the manager is it
+    /// when none is given. Tests use it to observe what an install does once its file is written.
+    init(
+        dbPool: DatabasePool,
+        pluginManager: PluginManager? = nil,
+        pluginsDirectory: URL?,
+        packageFetcher: (@Sendable (URLRequest) async throws -> Data)? = nil,
+        indexFetcher: (@Sendable (URL) async throws -> Data)? = nil,
+        scratchDirectory: URL? = nil,
+        supportedABI: ClosedRange<Int>? = nil,
+        pluginStatePublisher: (any RepositoryPluginStatePublishing)?
+    ) {
         let policy = AppNetworkAuthorityProvider()
         self.policy = policy
         self.dbPool = dbPool
-        self.pluginStatePublisher = pluginManager
+        self.pluginStatePublisher = pluginStatePublisher ?? pluginManager
         self.directoryGate = pluginManager?.directoryGate ?? PluginDirectoryGate()
         self.scratchDirectory = scratchDirectory ?? FileManager.default.temporaryDirectory
         // The same range the plugin manager judges installed files by, so a feed and its installed file never disagree.
@@ -292,7 +328,8 @@ public class RepoManager: ObservableObject {
             self.indexFetcher = indexFetcher
         } else {
             #if DEBUG
-            if UITestLaunchConfiguration.current.repositoryDeepLinkEnabled {
+            if UITestLaunchConfiguration.current.repositoryDeepLinkEnabled
+                || UITestLaunchConfiguration.current.onboardingEnabled {
                 self.indexFetcher = { url in
                     try UITestLaunchConfiguration.repositoryIndexData(for: url)
                 }
@@ -366,21 +403,8 @@ public class RepoManager: ObservableObject {
                 return .alreadyPresent
             }
 
-            var repo = Repository(url: normalizedUrl)
             do {
-                let fetchedIndex = try await fetchIndex(for: normalizedUrl)
-                try Task.checkCancellation()
-                repo.index = fetchedIndex
-                repo.lastFetched = Date()
-
-                let record = RepositoryRecord(
-                    url: repo.url,
-                    lastFetched: repo.lastFetched,
-                    indexPayload: try JSONEncoder().encode(fetchedIndex)
-                )
-                try await dbPool.write { db in try record.insert(db) }
-                repositories.append(repo)
-                repositories.sort { $0.url < $1.url }
+                try await fetchAndStoreNewRepository(normalizedUrl, replacingStoredRow: false)
                 return .added
             } catch {
                 AppLogger.database.error(
@@ -389,6 +413,34 @@ public class RepoManager: ObservableObject {
                 throw error
             }
         }
+    }
+
+    /// Fetches the index of a repository this manager doesn't hold, stores it and lists it. With
+    /// `replacingStoredRow` a row the manager hasn't loaded yet is overwritten instead of conflicting. Requires the
+    /// mutation gate.
+    @discardableResult
+    private func fetchAndStoreNewRepository(_ url: String, replacingStoredRow: Bool) async throws -> RepoIndex {
+        var repo = Repository(url: url)
+        let fetchedIndex = try await fetchIndex(for: url)
+        try Task.checkCancellation()
+        repo.index = fetchedIndex
+        repo.lastFetched = Date()
+
+        let record = RepositoryRecord(
+            url: repo.url,
+            lastFetched: repo.lastFetched,
+            indexPayload: try JSONEncoder().encode(fetchedIndex)
+        )
+        try await dbPool.write { db in
+            if replacingStoredRow {
+                try record.save(db)
+            } else {
+                try record.insert(db)
+            }
+        }
+        repositories.append(repo)
+        repositories.sort { $0.url < $1.url }
+        return fetchedIndex
     }
 
     public func removeRepository(url: String) async throws {
@@ -502,6 +554,33 @@ public class RepoManager: ObservableObject {
         }
     }
 
+    /// The repository's current index, fetched from the network. A repository this manager doesn't hold yet is added
+    /// first; one it holds has its stored index replaced. Unlike `refreshAllReportingFailures`, the underlying error
+    /// reaches the caller, so it can tell an offline device from an unreadable index.
+    func loadIndex(forRepository url: String) async throws -> RepoIndex {
+        let normalizedUrl = try normalizedURL(url)
+        return try await withRepositoryMutation {
+            do {
+                if repositories.contains(where: { $0.url == normalizedUrl }) {
+                    return try await storeFreshIndex(for: normalizedUrl)
+                }
+                return try await fetchAndStoreNewRepository(normalizedUrl, replacingStoredRow: true)
+            } catch {
+                AppLogger.database.error(
+                    "Repository index load failed; category=\(Self.logCategory(error), privacy: .public)"
+                )
+                throw error
+            }
+        }
+    }
+
+    /// Stops the install of `packageID` that is running, if any. An install that already wrote its file can't be
+    /// stopped and still ends installed; one stopped earlier throws `CancellationError` having changed nothing. A
+    /// later `installPackage` for the same package starts a new install.
+    func cancelPackageInstallation(packageID: String) {
+        activePackageInstallations[packageID]?.task.cancel()
+    }
+
     /// Why `package` can't run in this app, or nil when it can.
     func compatibilityRefusal(for package: RepoPackage) -> PluginIncompatibility? {
         package.compatibilityRefusal(currentAppVersion: currentAppVersion, supported: supportedABI)
@@ -519,7 +598,7 @@ public class RepoManager: ObservableObject {
             sha256: pkg.sha256
         )
         if let activeInstallation = activePackageInstallations[pkg.id] {
-            if activeInstallation.request == request {
+            if activeInstallation.request == request, !activeInstallation.task.isCancelled {
                 try await activeInstallation.task.value
                 return
             }
@@ -590,6 +669,7 @@ public class RepoManager: ObservableObject {
         request.cachePolicy = .reloadIgnoringLocalCacheData
 
         let data = try await packageFetcher(request)
+        try Task.checkCancellation()
 
         // Verify Hash
         let digest = SHA256.hash(data: data)
@@ -626,6 +706,10 @@ public class RepoManager: ObservableObject {
             AppLogger.database.error("Package install refused; downloaded module is damaged or unsupported")
             throw PluginPackageInspectionError.unreadablePackage
         }
+
+        // The last point a cancel stops the install with nothing installed: once the file is written below, the
+        // install is committed and runs to its publish or its rollback.
+        try Task.checkCancellation()
 
         // From the write to the publish, or to the rollback, this install is the only change to the plugin
         // directory, so it runs holding the directory gate. Every rollback is followed by a republish of
@@ -717,3 +801,20 @@ public class RepoManager: ObservableObject {
         }
     }
 }
+
+/// What first-run onboarding needs of the repository manager: the default repository's fresh index, one install it
+/// can cancel, and the compatibility verdict the row status is judged by.
+@MainActor
+protocol OnboardingRepositoryManaging: AnyObject {
+    var repositories: [Repository] { get }
+    var repositoriesPublisher: AnyPublisher<[Repository], Never> { get }
+    /// Adds the repository when absent (fetch + insert), otherwise refreshes it. Returns the fresh index; throws the
+    /// underlying error.
+    func loadIndex(forRepository url: String) async throws -> RepoIndex
+    func installPackage(_ package: RepoPackage, repositoryURL: String) async throws
+    /// Cancels the in-flight install of `packageID`, if any. Safe when none.
+    func cancelPackageInstallation(packageID: String)
+    func compatibilityRefusal(for package: RepoPackage) -> PluginIncompatibility?
+}
+
+extension RepoManager: OnboardingRepositoryManaging {}

@@ -12,7 +12,8 @@ Commands:
   sync     Add strings found by a build to Localizable.xcstrings, then export.
   export   Write the English base files from the catalogs.
   check    Fail if the base files are stale or a translation is unsafe to ship.
-  install  Write every translated language into a built app (Xcode build phase).
+  install  Write every translated language, and TranslationProgress.json, into a built app (Xcode build phase).
+  stats    Print the translation progress `install` writes.
 """
 
 from __future__ import annotations
@@ -424,7 +425,7 @@ def languages(root: Path) -> list[Path]:
     )
 
 
-def merged_tables(root: Path, language: Path, problems: list[str]) -> dict[str, dict]:
+def merged_tables(root: Path, language: Path, problems: list[str], translated_keys: set[str] | None = None) -> dict[str, dict]:
     """Every table of `language`, completed with English where it has no usable translation.
 
     Translations that would read arguments English does not pass are left out (and
@@ -444,6 +445,8 @@ def merged_tables(root: Path, language: Path, problems: list[str]) -> dict[str, 
                         continue
                     if compatible(english[key], value):
                         merged[key] = value
+                        if table == "Localizable" and translated_keys is not None:
+                            translated_keys.add(key)
                     else:
                         problems.append(f"{translated_path.relative_to(root)}: '{key}' has placeholders that do not match English")
             tables[f"{table}.strings"] = merged
@@ -464,6 +467,8 @@ def merged_tables(root: Path, language: Path, problems: list[str]) -> dict[str, 
                         forms["other"] = forms.get("many") or list(forms.values())[-1]
                     if all(compatible(source["other"], text) for text in forms.values()):
                         merged_dict[key] = stringsdict_entry(forms, source["other"])
+                        if table == "Localizable" and translated_keys is not None:
+                            translated_keys.add(key)
                     else:
                         problems.append(f"{translated_plurals_path.relative_to(root)}: '{key}' has placeholders that do not match English")
             tables[f"{table}.stringsdict"] = merged_dict
@@ -500,16 +505,52 @@ def check(root: Path) -> list[str]:
     return problems
 
 
+PROGRESS_FILE = "TranslationProgress.json"
+PROGRESS_VERSION = 1
+
+
+def progress(root: Path, counts: dict[str, dict[str, int]] | None = None) -> dict:
+    """Translation coverage of Localizable message keys, including one key per plural.
+
+    English `.strings` and plural JSON keys form the denominator. A translation counts
+    only when the same compatibility pass that installs it accepts it; empty, unknown
+    and placeholder-mismatched entries never count. InfoPlist is excluded because its
+    messages belong to system presentation. English is implicitly complete.
+    """
+    base = root / LOCALIZATION_DIR / f"{SOURCE_LANGUAGE}.lproj"
+    english_path = base / "Localizable.strings"
+    english = set(read_strings(english_path)) if english_path.exists() else set()
+    plural_path = base / "Localizable.json"
+    if plural_path.exists():
+        english.update(read_plurals(plural_path))
+    if counts is None:
+        counts = {}
+        for language in languages(root):
+            translated_keys: set[str] = set()
+            merged_tables(root, language, [], translated_keys)
+            counts[language.stem] = {"translated": len(translated_keys)}
+    return {"version": PROGRESS_VERSION, "sourceLanguage": SOURCE_LANGUAGE, "total": len(english), "languages": counts}
+
+
+def progress_json(root: Path, counts: dict[str, dict[str, int]] | None = None) -> bytes:
+    return (json.dumps(progress(root, counts), ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
 def install(root: Path, output: Path) -> None:
+    output.mkdir(parents=True, exist_ok=True)
+    counts: dict[str, dict[str, int]] = {}
     for language in languages(root):
         problems: list[str] = []
-        tables = merged_tables(root, language, problems)
+        translated_keys: set[str] = set()
+        tables = merged_tables(root, language, problems, translated_keys)
+        counts[language.stem] = {"translated": len(translated_keys)}
         for problem in problems:
             print(f"warning: {problem}; English is used instead", file=sys.stderr)
         destination = output / language.name
         destination.mkdir(parents=True, exist_ok=True)
         for name, table in tables.items():
             (destination / name).write_bytes(plistlib.dumps(table, fmt=plistlib.FMT_BINARY, sort_keys=True))
+    (output / PROGRESS_FILE).write_bytes(progress_json(root, counts))
 
 
 def app_stringsdata(derived_data: Path) -> list[Path]:
@@ -557,6 +598,7 @@ def main(argv: list[str]) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("export")
     commands.add_parser("check")
+    commands.add_parser("stats")
     install_parser = commands.add_parser("install")
     install_parser.add_argument("--output", type=Path, required=True, help="the app's resources directory")
     sync_parser = commands.add_parser("sync")
@@ -572,6 +614,8 @@ def main(argv: list[str]) -> int:
             for problem in problems:
                 print(f"error: {problem}", file=sys.stderr)
             return 1 if problems else 0
+        elif arguments.command == "stats":
+            sys.stdout.write(progress_json(root).decode("utf-8"))
         elif arguments.command == "install":
             install(root, arguments.output)
         elif arguments.command == "sync":

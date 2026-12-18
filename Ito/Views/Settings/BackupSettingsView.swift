@@ -1,19 +1,29 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// How much of the backup screen is shown. Onboarding offers only the restore, so a first launch is never asked to
+/// export a backup of an empty library.
+enum BackupSettingsLayout: Equatable {
+    case full
+    case restoreOnly
+}
+
 struct BackupSettingsView: View {
     @StateObject private var viewModel: BackupSettingsViewModel
     private let makeMigrationReportViewModel: (MigrationReport) -> MigrationReportViewModel
+    private let layout: BackupSettingsLayout
     #if DEBUG
     @ObservedObject private var uiTestFixtures = UITestLaunchFixtureCoordinator.shared
     #endif
 
     init(
         viewModel: BackupSettingsViewModel,
-        makeMigrationReportViewModel: @escaping (MigrationReport) -> MigrationReportViewModel
+        makeMigrationReportViewModel: @escaping (MigrationReport) -> MigrationReportViewModel,
+        layout: BackupSettingsLayout = .full
     ) {
         _viewModel = StateObject(wrappedValue: viewModel)
         self.makeMigrationReportViewModel = makeMigrationReportViewModel
+        self.layout = layout
     }
 
     var body: some View {
@@ -27,17 +37,19 @@ struct BackupSettingsView: View {
             }
             #endif
 
-            Section(header: Text("Export")) {
-                Button(action: { _ = viewModel.beginExport() }) {
-                    HStack {
-                        Label("Create Backup", systemImage: "square.and.arrow.up")
-                        Spacer()
-                        if viewModel.managerSnapshot.isExporting {
-                            ProgressView()
+            if layout == .full {
+                Section(header: Text("Export")) {
+                    Button(action: { _ = viewModel.beginExport() }) {
+                        HStack {
+                            Label("Create Backup", systemImage: "square.and.arrow.up")
+                            Spacer()
+                            if viewModel.managerSnapshot.isExporting {
+                                ProgressView()
+                            }
                         }
                     }
+                    .disabled(viewModel.isExportDisabled)
                 }
-                .disabled(viewModel.isExportDisabled)
             }
 
             Section(
@@ -59,7 +71,7 @@ struct BackupSettingsView: View {
                 .disabled(uiTestRestoreUnavailable)
             }
         }
-        .navigationTitle("Backup & Restore")
+        .navigationTitle(layout == .full ? Text("Backup & Restore") : Text("Restore from Backup"))
         .paneHold(
             viewModel.isFileExporterPresented
                 || viewModel.isFileImporterPresented

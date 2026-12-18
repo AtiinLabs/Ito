@@ -71,18 +71,28 @@ public final class AppDatabase: Sendable {
         dbPool = try DatabasePool(path: databaseURL.path, configuration: configuration)
     }
 
-    /// Runs every pending migration on a short-lived connection of its own.
+    /// Runs every pending migration on a short-lived connection of its own. Returns whether the file held no
+    /// migration before this call: the database was created by this launch, the one moment first-run onboarding is
+    /// decided (see `registerOnboardingStateMigration`).
     ///
     /// SQLite 3.37.0, the system library of iOS 15.4, verifies existing rows after `ALTER TABLE … ADD COLUMN` on a
     /// table with a CHECK constraint with an internal query that quotes the table name in double quotes. With
     /// double-quoted string literals disabled, as GRDB sets every connection, that query fails with "no such column"
     /// and the migration with SQLITE_ERROR. Only this connection accepts them; the app's own connections never do.
-    nonisolated static func migrate(databaseAt path: String) throws {
+    @discardableResult
+    nonisolated static func migrate(databaseAt path: String) throws -> Bool {
         var configuration = Configuration()
         configuration.acceptsDoubleQuotedStringLiterals = true
         let queue = try DatabaseQueue(path: path, configuration: configuration)
-        try makeMigrator().migrate(queue)
+        let migrator = makeMigrator()
+        // GRDB reports no applied identifiers when its bookkeeping table doesn't exist yet.
+        let createdFromEmpty = try queue.read { db in try migrator.appliedIdentifiers(db).isEmpty }
+        try migrator.migrate(queue)
+        if createdFromEmpty {
+            try OnboardingStateSchema.markFreshInstall(in: queue)
+        }
         try queue.close()
+        return createdFromEmpty
     }
 
     nonisolated static func makeMigrator() -> DatabaseMigrator {

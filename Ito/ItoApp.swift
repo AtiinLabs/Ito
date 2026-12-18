@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 struct ItoApp: App {
     @StateObject private var bootstrap = DurableStateBootstrap.shared
+    @StateObject private var language = AppLanguageController.shared
     @Environment(\.scenePhase) private var scenePhase
 
     private static let refreshTaskIdentifier = "moe.itoapp.ito.refresh"
@@ -22,6 +23,8 @@ struct ItoApp: App {
     var body: some Scene {
         WindowGroup {
             BootstrapGateView(bootstrap: bootstrap)
+                .environment(\.locale, language.locale)
+                .environmentObject(language)
         }
         .onChange(of: scenePhase) { phase in
             switch phase {
@@ -201,6 +204,8 @@ private struct DurableApplicationView: View {
     let backupManager: BackupManager
     let appScope: AppScope
     private let trackerCredentialLifecycle: TrackerCredentialLifecycle
+    @ObservedObject private var onboarding: OnboardingFlowModel
+    @EnvironmentObject private var language: AppLanguageController
     @Environment(\.scenePhase) private var scenePhase
 #if DEBUG
     @State private var videoUITestURL: URL?
@@ -218,6 +223,8 @@ private struct DurableApplicationView: View {
         self.libraryManager = libraryManager
         self.backupManager = backupManager
         self.appScope = appScope
+        // The one flow every window of this app mirrors.
+        _onboarding = ObservedObject(wrappedValue: appScope.rootModels.onboardingModel)
         trackerCredentialLifecycle = TrackerCredentialLifecycle(manager: trackerManager)
     }
 
@@ -239,7 +246,14 @@ private struct DurableApplicationView: View {
     }
 
     var body: some View {
-        applicationContent
+        Group {
+            if onboarding.isActive {
+                OnboardingRootView(model: onboarding, appScope: appScope, language: language)
+            } else {
+                applicationContent
+                    .id(language.contentRevision)
+            }
+        }
             .preferredColorScheme(settingsStore.appTheme.colorScheme)
             .onOpenURL { url in
                 appScope.router.handleRepositoryDeepLink(url)

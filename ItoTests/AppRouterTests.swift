@@ -12,6 +12,20 @@ final class AppRouterTests: XCTestCase {
         XCTAssertNil(router.repositoryIntentDelivery)
     }
 
+    func testOnboardingShowsSourceInBrowse() {
+        let router = AppRouter()
+        router.showSource(pluginID: "fixture")
+        XCTAssertEqual(router.panes.browse.selection, .source(pluginID: "fixture"))
+        XCTAssertEqual(router.selectedTab, .browse)
+    }
+
+    func testOnboardingSkipShowsLibrary() {
+        let router = AppRouter()
+        router.selectedTab = .settings
+        router.showLibrary()
+        XCTAssertEqual(router.selectedTab, .library)
+    }
+
     func testValidRepositoryDeepLinkSelectsBrowseAndCreatesPendingIntent() throws {
         let router = AppRouter()
         let repositoryURL = URL(string: "https://example.com/repository")!

@@ -102,6 +102,14 @@ public struct FirstRunSetupRecord: Codable, Hashable, Sendable, FetchableRecord,
     public let completedAt: Date
 }
 
+/// This installation's first-run onboarding state (see `OnboardingStateStore`). Installation-local; never exported.
+nonisolated struct OnboardingStateRecord: Codable, Hashable, Sendable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "onboardingState"
+    var id = 1
+    var state: OnboardingPersistedState
+    var updatedAt: Date
+}
+
 public struct PluginMigrationAliasRecord: Codable, Identifiable, Hashable, Sendable, FetchableRecord, PersistableRecord {
     public static let databaseTableName = "pluginMigrationAlias"
     public var id: String { foreignId }

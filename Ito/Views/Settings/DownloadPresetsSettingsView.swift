@@ -200,10 +200,12 @@ final class DownloadPresetsSettingsModel: ObservableObject {
         }
     }
 
-    static let saveFailure = String(
-        localized: "Couldn't save the preset. Try again.",
-        comment: "Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept."
-    )
+    static var saveFailure: String {
+        String(
+            localized: "Couldn't save the preset. Try again.",
+            comment: "Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept."
+        )
+    }
 }
 
 /// The editor's state. It exists only while the sheet is open; a save reads it once.

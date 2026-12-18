@@ -95,6 +95,7 @@ struct DurableStateSchemaTests {
             "backupCapability": .init(columns: ["component", "representation"], primaryKey: ["component"], nullable: []),
             "backupRestoreJournal": .init(columns: ["operationId", "status", "reportPayload", "updatedAt"], primaryKey: ["operationId"], nullable: []),
             "firstRunSetup": .init(columns: ["id", "completedAt"], primaryKey: ["id"], nullable: []),
+            "onboardingState": .init(columns: ["id", "state", "updatedAt"], primaryKey: ["id"], nullable: []),
             "pluginImageCacheEpoch": .init(columns: ["id", "epoch"], primaryKey: ["id"], nullable: []),
             "pluginCompletionScope": .init(
                 columns: ["pluginId", "epoch", "serverScopeId", "serverIdentity", "accountGeneration"],

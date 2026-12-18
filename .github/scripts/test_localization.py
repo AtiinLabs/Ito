@@ -151,6 +151,35 @@ class LocalizationTests(unittest.TestCase):
         with self.assertRaises(localization.LocalizationError):
             localization.english_plurals({"%lld items in %@": localization.Entry(None, forms, None)})
 
+    def test_progress_counts_usable_plain_and_plural_translations(self):
+        self.language(
+            "fr",
+            strings={
+                "Library": "Bibliothèque",
+                "Close": "",
+                "Read %@ by %@": "Lu %lld par %@",
+                "Gone": "Parti",
+            },
+            plurals={"%lld chapters": {"one": "%lld chapitre", "other": "%lld chapitres"}},
+        )
+        self.language("de")
+        progress = localization.progress(self.root)
+        # Three English plain strings plus one plural message key.
+        self.assertEqual(progress["total"], 4)
+        self.assertEqual(progress["sourceLanguage"], "en")
+        # "Library" and the plural count; empty, mismatched and unknown keys do not.
+        self.assertEqual(progress["languages"]["fr"], {"translated": 2})
+        self.assertEqual(progress["languages"]["de"], {"translated": 0})
+        self.assertNotIn("en", progress["languages"])
+
+    def test_install_writes_the_translation_progress_next_to_the_lprojs(self):
+        self.language("fr", strings={"Library": "Bibliothèque", "Close": "Fermer"})
+        output = self.root / "build"
+        localization.install(self.root, output)
+        written = json.loads((output / "TranslationProgress.json").read_text(encoding="utf-8"))
+        self.assertEqual(written, {"version": 1, "sourceLanguage": "en", "total": 4, "languages": {"fr": {"translated": 2}}})
+        self.assertEqual(written, localization.progress(self.root))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -38,6 +38,28 @@ flowchart LR
   JSON into `.stringsdict`, adding the `other` form Apple needs where a language only
   uses it for fractions.
 
+### Choosing a language in the app
+
+*Settings › Language* (and the language button on the first-run welcome screen) changes
+app-owned text without relaunching. The app-owned `appLanguageOverride` preference is
+device-local and excluded from backups. *Automatic* uses `Locale.preferredLanguages`.
+This control is independent of iOS Settings' per-app language control; it does not
+modify system language preferences.
+
+Stored strings use `String(localized:…, bundle: AppLocalization.bundle,
+locale: AppLocalization.locale)` with public `.lproj` bundles. SwiftUI receives the
+selected locale through its environment. Capture `AppLocalization.snapshot()` once
+when a background operation needs a coherent bundle/locale pair. The app does not
+replace `Bundle.main` or intercept system lookups. System-owned text, including file
+pickers and share sheets, keeps its native language. Formatters using `Locale.current`
+rather than the explicit context keep their native formatting locale.
+
+The language list shows each language's translated share. The *Install translations*
+build phase computes it from `Localization/` and writes `TranslationProgress.json` into
+the app (`localization.py stats` prints the same data). It counts usable,
+placeholder-compatible translations of `Localizable.strings` messages and plural
+message keys in `Localizable.json`. `Info.plist` strings are excluded. Nothing is committed for it.
+
 ## Writing strings in code
 
 - SwiftUI literals are localized as they are: `Text("Library")`, `Button("Cancel")`,

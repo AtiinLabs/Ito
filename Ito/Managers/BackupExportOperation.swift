@@ -56,6 +56,7 @@ nonisolated public struct BackupExportOperation: Sendable {
         BackupRestoreJournalRecord.databaseTableName,
         ThemeCacheRecord.databaseTableName,
         FirstRunSetupRecord.databaseTableName,
+        OnboardingStateRecord.databaseTableName,
         PluginImageCacheEpoch.tableName,
         PluginCompletionScope.outboxTableName,
         PluginCompletionScope.tableName,
@@ -97,6 +98,8 @@ nonisolated public struct BackupExportOperation: Sendable {
             "Backup envelope capabilities recomputed from exported durable rows.",
         FirstRunSetupRecord.databaseTableName:
             "Installation-local marker that this device's one-time setup has run.",
+        OnboardingStateRecord.databaseTableName:
+            "Installation-local marker that this device's first-run onboarding has finished; never exported or restored.",
         PluginImageCacheEpoch.tableName:
             "Installation-local cache invalidation epoch; never exported in backups.",
         PluginCompletionScope.outboxTableName:
