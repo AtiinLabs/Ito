@@ -10,9 +10,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its run. Pushes to main each finish, so one push
+# never cancels another's dev build.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   PROJECT: Ito.xcodeproj
@@ -147,16 +149,15 @@ jobs:
           restore-keys: |
             spm-${{ runner.os }}-
 
-      - name: Resolve Swift packages
-        working-directory: Ito
-        run: |
-          set -o pipefail
-          xcodebuild -resolvePackageDependencies \
-            -project "$PROJECT" \
-            -scheme "$SCHEME" \
-            -clonedSourcePackagesDirPath "$GITHUB_WORKSPACE/SourcePackages" \
-            -skipPackagePluginValidation \
-            | tee resolve-packages.log
+      # Xcode's compilation cache is keyed by file contents, so a fresh checkout reuses what an
+      # earlier build compiled. Pull requests read their own earlier runs and main's caches.
+      - name: Restore the compilation cache
+        uses: actions/cache/restore@v6
+        with:
+          path: CompilationCache
+          key: cas-${{ runner.os }}-xcode-27.1-${{ github.sha }}
+          restore-keys: |
+            cas-${{ runner.os }}-xcode-27.1-
 
       - name: Select an available iPhone simulator
         id: simulator
@@ -167,7 +168,9 @@ jobs:
       # Build once for the simulator that runs the tests. A generic simulator
       # destination also compiles x86_64, which no test ever executes. Coverage
       # instrumented every target, packages included, and nothing reads it.
+      # build-for-testing resolves the pinned packages into the cached checkout directory.
       - name: Build for testing
+        id: build
         working-directory: Ito
         env:
           SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
@@ -184,7 +187,18 @@ jobs:
             -skipPackagePluginValidation \
             DEVELOPMENT_TEAM= \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$GITHUB_WORKSPACE/CompilationCache" \
+            COMPILATION_CACHE_KEEP_CAS_DIRECTORY=YES \
             | tee build.log
+
+      - name: Save the compilation cache
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: CompilationCache
+          key: cas-${{ runner.os }}-xcode-27.1-${{ github.sha }}
 
       # Every string the build extracted must already be in the String Catalog,
       # so Weblate offers it for translation.
@@ -198,6 +212,9 @@ jobs:
       # Testing honor these options). A test that cannot unwind, such as a deadlock,
       # silences the run: the watchdog samples the test host's stacks into
       # stall-samples/ and stops it, instead of the job timing out without evidence.
+      # Before the first suite starts, silence may last longer: on the December runner image
+      # xcodebuild printed nothing for five minutes before any test ran. xcodebuild and the
+      # test daemon are sampled too, so a stall before any test runs still leaves stacks.
       - name: Run unit tests
         working-directory: Ito
         timeout-minutes: 25
@@ -218,8 +235,12 @@ jobs:
           fi
           python3 .github/scripts/run_with_stall_watchdog.py \
             --stall-seconds 300 \
+            --startup-seconds 900 \
+            --ready-pattern "Test Suite '.*' started" \
             --log test.log \
             --sample-pattern "/Devices/${SIMULATOR_ID}/.*/Ito\.app/Ito( |\$)" \
+            --sample-pattern "xcodebuild test-without-building" \
+            --sample-pattern "testmanagerd" \
             --samples-dir stall-samples \
             -- xcodebuild test-without-building \
             -xctestrun "${xctestrun[0]}" \

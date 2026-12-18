@@ -49,6 +49,43 @@ class RunWithStallWatchdogTests(unittest.TestCase):
         self.assertIn(b"started\n", self.log.read_bytes())
         self.assertIn(b"::error::No output for", console.getvalue())
 
+    def test_a_slow_start_gets_the_startup_grace_before_the_ready_line(self):
+        stalls = []
+        status = watchdog.run(
+            [sys.executable, "-c",
+             "import time; print('header', flush=True); time.sleep(1.5); "
+             "print(\"Test Suite 'All tests' started\", flush=True)"],
+            stall_seconds=0.5, log_path=self.log, on_stall=lambda: stalls.append(1), stdout=io.BytesIO(),
+            poll_seconds=0.05, startup_seconds=10, ready_pattern=r"Test Suite '.*' started",
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(stalls, [])
+
+    def test_silence_after_the_ready_line_stalls_at_the_normal_limit(self):
+        stalls = []
+        started = time.monotonic()
+        status = watchdog.run(
+            [sys.executable, "-c",
+             "import time; print(\"Test Suite 'All tests' started\", flush=True); time.sleep(60)"],
+            stall_seconds=1, log_path=self.log, on_stall=lambda: stalls.append(1), stdout=io.BytesIO(),
+            poll_seconds=0.05, startup_seconds=30, ready_pattern=r"Test Suite '.*' started",
+        )
+        self.assertEqual(status, watchdog.STALL_EXIT_CODE)
+        self.assertEqual(stalls, [1])
+        self.assertLess(time.monotonic() - started, 20)
+
+    def test_a_start_that_never_becomes_ready_stalls_after_the_startup_grace(self):
+        stalls = []
+        started = time.monotonic()
+        status = watchdog.run(
+            [sys.executable, "-c", "import time; print('header', flush=True); time.sleep(60)"],
+            stall_seconds=0.5, log_path=self.log, on_stall=lambda: stalls.append(1), stdout=io.BytesIO(),
+            poll_seconds=0.05, startup_seconds=2, ready_pattern=r"Test Suite '.*' started",
+        )
+        self.assertEqual(status, watchdog.STALL_EXIT_CODE)
+        self.assertEqual(stalls, [1])
+        self.assertGreaterEqual(time.monotonic() - started, 2)
+
     def test_steady_output_is_not_a_stall(self):
         stalls = []
         status = watchdog.run(
