@@ -124,7 +124,7 @@ jobs:
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
-    timeout-minutes: 45
+    timeout-minutes: 55
 
     steps:
       - name: Checkout Ito
@@ -215,9 +215,12 @@ jobs:
       # Before the first suite starts, silence may last longer: on the December runner image
       # xcodebuild printed nothing for five minutes before any test ran. xcodebuild and the
       # test daemon are sampled too, so a stall before any test runs still leaves stacks.
+      # On the December runner image the booted simulator sometimes drops out of the device
+      # list ("Unable to find a device matching the provided destination specifier", exit
+      # 70). Only that error restarts the simulator for one more run; test failures never do.
       - name: Run unit tests
         working-directory: Ito
-        timeout-minutes: 25
+        timeout-minutes: 35
         env:
           SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
         run: |
@@ -230,32 +233,46 @@ jobs:
           started=$SECONDS
           xcrun simctl bootstatus "$SIMULATOR_ID" -b > /dev/null
           echo "Booted the simulator in $((SECONDS - started))s."
-          rm -rf TestResults.xcresult stall-samples
+          rm -rf stall-samples
           # The build's .xctestrun runs the tests without resolving the package graph again.
           xctestrun=(DerivedData/Build/Products/*.xctestrun)
           if [[ ${#xctestrun[@]} -ne 1 || ! -f "${xctestrun[0]}" ]]; then
             echo "::error::Expected one .xctestrun in DerivedData/Build/Products, found: ${xctestrun[*]}"
             exit 1
           fi
-          python3 .github/scripts/run_with_stall_watchdog.py \
-            --stall-seconds 300 \
-            --startup-seconds 900 \
-            --ready-pattern "Test Suite '.*' started" \
-            --log test.log \
-            --sample-pattern "/Devices/${SIMULATOR_ID}/.*/Ito\.app/Ito( |\$)" \
-            --sample-pattern "xcodebuild test-without-building" \
-            --sample-pattern "testmanagerd" \
-            --samples-dir stall-samples \
-            -- xcodebuild test-without-building \
-            -xctestrun "${xctestrun[0]}" \
-            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-            -only-testing:ItoTests \
-            -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 60 \
-            -maximum-test-execution-time-allowance 120 \
-            -enableCodeCoverage NO \
-            -resultBundlePath TestResults.xcresult
+          run_tests() {
+            rm -rf TestResults.xcresult
+            python3 .github/scripts/run_with_stall_watchdog.py \
+              --stall-seconds 300 \
+              --startup-seconds 900 \
+              --ready-pattern "Test Suite '.*' started" \
+              --log test.log \
+              --sample-pattern "/Devices/${SIMULATOR_ID}/.*/Ito\.app/Ito( |\$)" \
+              --sample-pattern "xcodebuild test-without-building" \
+              --sample-pattern "testmanagerd" \
+              --samples-dir stall-samples \
+              -- xcodebuild test-without-building \
+              -xctestrun "${xctestrun[0]}" \
+              -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+              -only-testing:ItoTests \
+              -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 60 \
+              -maximum-test-execution-time-allowance 120 \
+              -enableCodeCoverage NO \
+              -resultBundlePath TestResults.xcresult
+          }
+          status=0
+          run_tests || status=$?
+          if [[ $status -eq 70 ]] && grep -q 'Unable to find a device matching the provided destination specifier' test.log; then
+            echo "::warning::The simulator left the device list; restarting it and running the tests once more."
+            mv test.log test-first-attempt.log
+            xcrun simctl shutdown "$SIMULATOR_ID" || true
+            xcrun simctl bootstatus "$SIMULATOR_ID" -b > /dev/null
+            status=0
+            run_tests || status=$?
+          fi
+          exit "$status"
 
       # The push to main compares its tree with this record (see tested-tree). Best effort:
       # a missing record only means the push builds and tests again.
