@@ -65,6 +65,8 @@ struct DownloadMorePromptView: View {
             }
             .navigationTitle(String(
                 localized: "Download More",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download More prompt: title of the count prompt."
             ))
             .navigationBarTitleDisplayMode(.inline)

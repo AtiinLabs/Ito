@@ -44,27 +44,27 @@ struct VideoSubtitleColorRow: View {
     static var palette: [Swatch] {
         [
             Swatch(
-                name: String(localized: "White", comment: "Name of the white subtitle color swatch"),
+                name: String(localized: "White", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Name of the white subtitle color swatch"),
                 color: VideoSubtitleColor(red: 1, green: 1, blue: 1)
             ),
             Swatch(
-                name: String(localized: "Yellow", comment: "Name of the yellow subtitle color swatch"),
+                name: String(localized: "Yellow", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Name of the yellow subtitle color swatch"),
                 color: VideoSubtitleColor(red: 1, green: 0.92, blue: 0.23)
             ),
             Swatch(
-                name: String(localized: "Light Blue", comment: "Name of the light blue subtitle color swatch"),
+                name: String(localized: "Light Blue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Name of the light blue subtitle color swatch"),
                 color: VideoSubtitleColor(red: 0.4, green: 0.9, blue: 1)
             ),
             Swatch(
-                name: String(localized: "Light Green", comment: "Name of the light green subtitle color swatch"),
+                name: String(localized: "Light Green", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Name of the light green subtitle color swatch"),
                 color: VideoSubtitleColor(red: 0.55, green: 1, blue: 0.55)
             ),
             Swatch(
-                name: String(localized: "Gray", comment: "Name of the gray subtitle color swatch"),
+                name: String(localized: "Gray", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Name of the gray subtitle color swatch"),
                 color: VideoSubtitleColor(red: 0.5, green: 0.5, blue: 0.5)
             ),
             Swatch(
-                name: String(localized: "Black", comment: "Name of the black subtitle color swatch"),
+                name: String(localized: "Black", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Name of the black subtitle color swatch"),
                 color: VideoSubtitleColor(red: 0, green: 0, blue: 0)
             )
         ]

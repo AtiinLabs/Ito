@@ -17,7 +17,7 @@ final class StorageSettingsViewModel: ObservableObject {
     var hasDownloads: Bool { downloads != nil }
     var formattedDownloadUsage: String {
         downloadBytes.map { DownloadsViewModel.bytes($0) }
-            ?? String(localized: "Calculating…", comment: "Offline storage total is being measured")
+            ?? String(localized: "Calculating…", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Offline storage total is being measured")
     }
 
     let cacheLimitChoices = (1...50).map(Double.init)
@@ -74,7 +74,7 @@ final class StorageSettingsViewModel: ObservableObject {
         } catch {
             guard downloadsRevision == revision else { return }
             downloadBytes = nil
-            measurementMessage = String(localized: "Download storage couldn't be measured. Try opening Storage again.",
+            measurementMessage = String(localized: "Download storage couldn't be measured. Try opening Storage again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                                         comment: "Storage settings failed to read offline inventory totals")
         }
     }
@@ -95,7 +95,7 @@ final class StorageSettingsViewModel: ObservableObject {
             let queued = try await downloads.queuedMedia()
             identities = Set(try await downloads.inventorySummary().map(\.media)).union(queued)
         } catch {
-            downloadsMessage = String(localized: "Downloads couldn't be deleted. Open Manage Downloads to review them.",
+            downloadsMessage = String(localized: "Downloads couldn't be deleted. Open Manage Downloads to review them.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                                       comment: "Storage settings could not read downloads before deletion")
             return
         }
@@ -106,6 +106,8 @@ final class StorageSettingsViewModel: ObservableObject {
         if failed > 0 {
             downloadsMessage = String(
                 localized: "Downloads couldn't be fully deleted for \(failed) series. Other deletions were kept. Review the remaining downloads in Manage Downloads.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Storage settings reports partial download deletion, never rollback"
             )
         }
@@ -129,6 +131,6 @@ final class StorageSettingsViewModel: ObservableObject {
     }
 
     private static func formattedUsage(_ storageAccess: any SettingsStorageAccessing) -> String {
-        storageAccess.currentCacheSizeBytes.map { storageAccess.formatBytes($0) } ?? String(localized: "Calculating…")
+        storageAccess.currentCacheSizeBytes.map { storageAccess.formatBytes($0) } ?? String(localized: "Calculating…", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }

@@ -95,11 +95,11 @@ nonisolated enum NovelPaginationEngine {
     static func formattedTitle(for chapter: Novel.Chapter) -> String {
         if let number = chapter.chapterNumber {
             if let title = chapter.title, !title.isEmpty {
-                return String(localized: "Chapter \(number.formatted()) - \(title)", comment: "Novel chapter heading: number, then chapter title")
+                return String(localized: "Chapter \(number.formatted()) - \(title)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Novel chapter heading: number, then chapter title")
             }
-            return String(localized: "Chapter \(number.formatted())")
+            return String(localized: "Chapter \(number.formatted())", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
-        return chapter.title ?? String(localized: "Unknown Chapter")
+        return chapter.title ?? String(localized: "Unknown Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     /// Lays out one chapter. Text between images flows across pages; each image is a page of

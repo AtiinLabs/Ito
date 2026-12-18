@@ -25,6 +25,8 @@ struct VideoTimelineSlider: UIViewRepresentable {
         slider.isContinuous = true
         slider.accessibilityLabel = String(
             localized: "Playback Position",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Accessibility label for the video timeline slider"
         )
         slider.accessibilityIdentifier = "videoTimeline"

@@ -107,8 +107,8 @@ struct OptionSelectionView: View {
     private func label(for value: String) -> String {
         let identity = Data(value.utf8)
         if let label = inlineOptions.first(where: { $0.identity == identity })?.label ?? resolution?.labels[identity] { return label }
-        if unavailable.contains(identity) { return String(localized: "Unavailable option") }
-        return resolution?.error != nil || catalog == nil ? String(localized: "Labels unavailable") : String(localized: "Loading label…")
+        if unavailable.contains(identity) { return String(localized: "Unavailable option", bundle: AppLocalization.bundle, locale: AppLocalization.locale) }
+        return resolution?.error != nil || catalog == nil ? String(localized: "Labels unavailable", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Loading label…", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     private func toggle(_ option: String) {

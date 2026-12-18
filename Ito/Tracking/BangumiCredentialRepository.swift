@@ -31,11 +31,11 @@ actor BangumiCredentialRepository: BangumiCredentialProviding {
         var userMessage: String {
             switch self {
             case .notSignedIn:
-                String(localized: "Not signed in to Bangumi.")
+                String(localized: "Not signed in to Bangumi.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .persistenceFailed:
-                String(localized: "Bangumi sign-in could not be saved securely. Try again.")
+                String(localized: "Bangumi sign-in could not be saved securely. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .invalidStoredCredential:
-                String(localized: "The saved Bangumi credential could not be read. Sign in again.")
+                String(localized: "The saved Bangumi credential could not be read. Sign in again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
         }
     }

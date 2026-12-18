@@ -13,26 +13,26 @@ enum AutomaticDownloadsAlert: Identifiable, Equatable {
     var title: String {
         switch self {
         case .saveFailed:
-            String(localized: "Unable to Save", comment: "Automatic downloads: title of the alert when a limit or setting could not be saved")
+            String(localized: "Unable to Save", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: title of the alert when a limit or setting could not be saved")
         case .notificationsDenied:
-            String(localized: "Notifications Are Off", comment: "Automatic downloads: title of the alert when the system does not allow notifications")
+            String(localized: "Notifications Are Off", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: title of the alert when the system does not allow notifications")
         case .notificationRollbackFailed:
-            String(localized: "Unable to Turn Off Alerts", comment: "Automatic downloads: title of the alert when the alert setting could not be turned off after notifications were refused")
+            String(localized: "Unable to Turn Off Alerts", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: title of the alert when the alert setting could not be turned off after notifications were refused")
         case .applicationSettingsOpenFailed:
-            String(localized: "Unable to Open Settings", comment: "Automatic downloads: title of the alert when the device Settings app could not be opened")
+            String(localized: "Unable to Open Settings", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: title of the alert when the device Settings app could not be opened")
         }
     }
 
     var message: String {
         switch self {
         case .saveFailed:
-            String(localized: "Your change could not be saved. Try again.", comment: "Automatic downloads: the alert when a limit or setting could not be saved")
+            String(localized: "Your change could not be saved. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the alert when a limit or setting could not be saved")
         case .notificationsDenied:
-            String(localized: "Allow notifications for Ito in your device Settings to hear when new chapters need your decision.", comment: "Automatic downloads: the alert when notifications are not allowed")
+            String(localized: "Allow notifications for Ito in your device Settings to hear when new chapters need your decision.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the alert when notifications are not allowed")
         case .notificationRollbackFailed:
-            String(localized: "Notifications were refused, but the setting could not be turned off. Try again.", comment: "Automatic downloads: the alert when the alert setting stays on after notifications were refused")
+            String(localized: "Notifications were refused, but the setting could not be turned off. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the alert when the alert setting stays on after notifications were refused")
         case .applicationSettingsOpenFailed:
-            String(localized: "Ito could not open the device Settings app. Open it yourself and allow notifications for Ito.", comment: "Automatic downloads: the alert when the device Settings app could not be opened")
+            String(localized: "Ito could not open the device Settings app. Open it yourself and allow notifications for Ito.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the alert when the device Settings app could not be opened")
         }
     }
 }

@@ -6,9 +6,9 @@ extension PluginInfo {
 
     public var archiveNotice: String {
         if let reason = archivedReason {
-            return String(localized: "This plugin is no longer maintained.\nReason: \(reason)")
+            return String(localized: "This plugin is no longer maintained.\nReason: \(reason)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
-        return String(localized: "This plugin is no longer maintained.")
+        return String(localized: "This plugin is no longer maintained.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }
 
@@ -73,7 +73,7 @@ struct SourceView: View {
                                 showsServerAccess = true
                             } label: {
                                 Label(
-                                    String(localized: "Server Access", comment: "Source menu item that reviews or changes the source's server connection."),
+                                    String(localized: "Server Access", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source menu item that reviews or changes the source's server connection."),
                                     systemImage: "server.rack"
                                 )
                             }
@@ -83,7 +83,7 @@ struct SourceView: View {
                                 showsManagement = true
                             } label: {
                                 Label(
-                                    String(localized: "Manage Server", comment: "Source menu item that opens the source's server management pages."),
+                                    String(localized: "Manage Server", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source menu item that opens the source's server management pages."),
                                     systemImage: "slider.horizontal.3"
                                 )
                             }
@@ -93,7 +93,7 @@ struct SourceView: View {
                                 showsSyncSettings = true
                             } label: {
                                 Label(
-                                    String(localized: "Sync Settings", comment: "Source menu item that opens what Ito syncs with the source's server."),
+                                    String(localized: "Sync Settings", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source menu item that opens what Ito syncs with the source's server."),
                                     systemImage: "arrow.triangle.2.circlepath"
                                 )
                             }
@@ -268,7 +268,7 @@ struct SourceView: View {
             SourceHomeLoadingView()
         case .failure(let error):
             failureView(
-                message: String(localized: "Error: \(error)"),
+                message: String(localized: "Error: \(error)", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 opensSettings: viewModel.failureOffersSettings,
                 offersSignIn: viewModel.failureNeedsLogin && signInTarget != nil,
                 pendingTrust: viewModel.failurePendingTrust
@@ -276,7 +276,7 @@ struct SourceView: View {
                 Task { await viewModel.retry() }
             }
         case .cancelled:
-            failureView(message: String(localized: "Source loading was cancelled.")) {
+            failureView(message: String(localized: "Source loading was cancelled.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)) {
                 Task { await viewModel.retry() }
             }
         case .content, .empty:
@@ -575,7 +575,7 @@ struct SourceView: View {
                 }
                 .disabled(!viewModel.sortEnabled)
                 .accessibilityLabel("Sort")
-                .accessibilityHint(viewModel.sortEnabled ? "" : String(localized: "Sorting is only available without search text."))
+                .accessibilityHint(viewModel.sortEnabled ? "" : String(localized: "Sorting is only available without search text.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
             }
             if !capabilities.sections.isEmpty {
                 Button { viewModel.showSearchFilters = true } label: {
@@ -583,7 +583,7 @@ struct SourceView: View {
                 }
                 .disabled(!viewModel.filtersEnabled)
                 .accessibilityLabel("Filters")
-                .accessibilityHint(viewModel.filtersEnabled ? "" : String(localized: "Filters are only available without search text."))
+                .accessibilityHint(viewModel.filtersEnabled ? "" : String(localized: "Filters are only available without search text.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
             }
         }
     }
@@ -646,9 +646,9 @@ struct SourceView: View {
 
     private func kindTitle(_ kind: MediaKind) -> String {
         switch kind {
-        case .manga: return String(localized: "Manga")
-        case .anime: return String(localized: "Anime")
-        case .novel: return String(localized: "Novel")
+        case .manga: return String(localized: "Manga", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .anime: return String(localized: "Anime", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .novel: return String(localized: "Novel", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 
@@ -660,7 +660,7 @@ struct SourceView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failure(let error):
             failureView(
-                message: String(localized: "Search error: \(error)"),
+                message: String(localized: "Search error: \(error)", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 opensSettings: viewModel.searchFailureOffersSettings,
                 offersSignIn: viewModel.searchFailureNeedsLogin && signInTarget != nil,
                 pendingTrust: viewModel.searchFailurePendingTrust
@@ -668,7 +668,7 @@ struct SourceView: View {
                 viewModel.performSearch(query: viewModel.searchQuery)
             }
         case .cancelled:
-            failureView(message: String(localized: "Search was cancelled.")) {
+            failureView(message: String(localized: "Search was cancelled.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)) {
                 viewModel.performSearch(query: viewModel.searchQuery)
             }
         case .empty:

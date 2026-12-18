@@ -96,7 +96,7 @@ struct ReaderChapterListView: View {
         .listRowInsets(style == .panel ? EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 16) : nil)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(row.availability == .current ? .isSelected : [])
-        .accessibilityValue(row.isRead ? String(localized: "Read", comment: "Reader chapter list: accessibility value for a chapter already read") : "")
+        .accessibilityValue(row.isRead ? String(localized: "Read", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader chapter list: accessibility value for a chapter already read") : "")
         .accessibilityHint(hint(for: row))
     }
 
@@ -148,12 +148,12 @@ struct ReaderChapterListView: View {
             ""
         case .opensInOtherReader:
             readerFormat == .pages
-                ? String(localized: "Opens in the text reader.", comment: "Reader chapter list: hint for a chapter that opens in the text reader")
-                : String(localized: "Opens in the page reader.", comment: "Reader chapter list: hint for a chapter that opens in the page reader")
+                ? String(localized: "Opens in the text reader.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader chapter list: hint for a chapter that opens in the text reader")
+                : String(localized: "Opens in the page reader.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader chapter list: hint for a chapter that opens in the page reader")
         case .locked:
-            String(localized: "This chapter is locked.", comment: "Reader chapter list: hint for a chapter the account cannot open")
+            String(localized: "This chapter is locked.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader chapter list: hint for a chapter the account cannot open")
         case .notDownloaded:
-            String(localized: "This chapter isn't downloaded.", comment: "Reader chapter list: hint for a chapter that is not stored for offline reading")
+            String(localized: "This chapter isn't downloaded.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader chapter list: hint for a chapter that is not stored for offline reading")
         }
     }
 }

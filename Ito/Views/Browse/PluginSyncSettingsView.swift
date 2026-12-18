@@ -62,10 +62,10 @@ struct PluginSyncSettingsView: View {
     private var headerText: String {
         let address = model.binding?.base.url.absoluteString ?? ""
         if let account = model.accountLabel {
-            return String(localized: "Sync \(model.pluginName) with \(address), account \(account).",
+            return String(localized: "Sync \(model.pluginName) with \(address), account \(account).", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                           comment: "Sync screen header. First: plugin name. Second: full server address. Third: account label on that server.")
         }
-        return String(localized: "Sync \(model.pluginName) with \(address).",
+        return String(localized: "Sync \(model.pluginName) with \(address).", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                       comment: "Sync screen header when the server has no account label. First: plugin name. Second: full server address.")
     }
 
@@ -140,7 +140,7 @@ struct PluginSyncSettingsView: View {
                 HStack {
                     Spacer()
                     if model.phase == .syncing { ProgressView() }
-                    Label(String(localized: "Sync Now", comment: "Button that syncs this server immediately"),
+                    Label(String(localized: "Sync Now", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Button that syncs this server immediately"),
                           systemImage: "arrow.triangle.2.circlepath")
                     Spacer()
                 }
@@ -256,24 +256,24 @@ struct PluginSyncSettingsView: View {
     private func title(for topic: PluginSyncSendTopic) -> String {
         switch topic {
         case .library:
-            return String(localized: "Library", comment: "Sync topic: whether library membership is sent to the server.")
+            return String(localized: "Library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Sync topic: whether library membership is sent to the server.")
         case .categories:
-            return String(localized: "Categories", comment: "Sync topic: whether library categories are sent to the server.")
+            return String(localized: "Categories", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Sync topic: whether library categories are sent to the server.")
         case .readState:
-            return String(localized: "Read State", comment: "Sync topic: whether chapter read state is sent to the server.")
+            return String(localized: "Read State", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Sync topic: whether chapter read state is sent to the server.")
         case .pageProgress:
-            return String(localized: "Page Progress", comment: "Sync topic: whether the current page position is sent to the server.")
+            return String(localized: "Page Progress", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Sync topic: whether the current page position is sent to the server.")
         case .bookmarks:
-            return String(localized: "Bookmarks", comment: "Sync topic: whether chapter bookmarks are sent to the server.")
+            return String(localized: "Bookmarks", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Sync topic: whether chapter bookmarks are sent to the server.")
         }
     }
 
     private func caption(for topic: PluginSyncSendTopic) -> String? {
         switch topic {
         case .pageProgress:
-            return String(localized: "Manga only. Moves forward only.", comment: "Caption under the page progress sync topic")
+            return String(localized: "Manga only. Moves forward only.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Caption under the page progress sync topic")
         case .bookmarks:
-            return String(localized: "Adds only.", comment: "Caption under the bookmarks sync topic: bookmarks are added, never removed")
+            return String(localized: "Adds only.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Caption under the bookmarks sync topic: bookmarks are added, never removed")
         case .library, .categories, .readState:
             return nil
         }
@@ -282,27 +282,27 @@ struct PluginSyncSettingsView: View {
     private func title(for topic: PluginSyncReceiveTopic) -> String {
         switch topic {
         case .libraryAndCategories:
-            return String(localized: "Library and Categories", comment: "Sync topic: whether the server's library membership and categories are applied to Ito.")
+            return String(localized: "Library and Categories", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Sync topic: whether the server's library membership and categories are applied to Ito.")
         case .readState:
-            return String(localized: "Read State", comment: "Sync topic: whether the server's read state is applied to Ito.")
+            return String(localized: "Read State", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Sync topic: whether the server's read state is applied to Ito.")
         }
     }
 
     private func caption(for topic: PluginSyncReceiveTopic) -> String {
         switch topic {
         case .libraryAndCategories:
-            return String(localized: "Adds only; never removes.", comment: "Caption under the receive library topic: incoming changes add entries and never remove them.")
+            return String(localized: "Adds only; never removes.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Caption under the receive library topic: incoming changes add entries and never remove them.")
         case .readState:
-            return String(localized: "Marks read; never unread.", comment: "Caption under the receive read-state topic: incoming changes only mark chapters read.")
+            return String(localized: "Marks read; never unread.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Caption under the receive read-state topic: incoming changes only mark chapters read.")
         }
     }
 
     private func message(for failure: PluginSyncSettingsViewModel.Failure) -> String {
         switch failure {
         case .updateFailed:
-            return String(localized: "Couldn't change this setting. Ito reloaded the current server state.", comment: "Shown when a sync topic change was rejected or failed.")
+            return String(localized: "Couldn't change this setting. Ito reloaded the current server state.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when a sync topic change was rejected or failed.")
         case .syncFailed:
-            return String(localized: "Sync didn't finish. Ito didn't confirm the server state.", comment: "Shown when a manual sync did not complete.")
+            return String(localized: "Sync didn't finish. Ito didn't confirm the server state.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when a manual sync did not complete.")
         }
     }
 }

@@ -844,7 +844,7 @@ final class MangaContinuousCollectionViewController: UIViewController,
                 pageID: page.id,
                 fillsRowWidth: true,
                 interaction: .continuous(onTap: { [weak self] in self?.onToggleUI() }),
-                imageLabel: String(localized: "Page \(page.chapterPosition + 1)", comment: "Accessibility label of a manga page; number is its position in the chapter"),
+                imageLabel: String(localized: "Page \(page.chapterPosition + 1)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility label of a manga page; number is its position in the chapter"),
                 onVisibleLeaseAcquired: { [weak self] key in self?.onImageVisibleLease?(key) }
             ))
         case .text(let text):
@@ -1118,12 +1118,12 @@ private struct MangaContinuousChapterPrompt: View {
     private var prompt: String {
         if let notice { return notice.text }
         switch (phase, isNext) {
-        case (.tap, true): return String(localized: "Tap to Load Next Chapter")
-        case (.tap, false): return String(localized: "Tap to Load Previous Chapter")
-        case (.loading, true): return String(localized: "Loading Next Chapter...")
-        case (.loading, false): return String(localized: "Loading Previous Chapter...")
-        case (.failed, true): return String(localized: "Couldn't load the next chapter. Tap to try again.")
-        case (.failed, false): return String(localized: "Couldn't load the previous chapter. Tap to try again.")
+        case (.tap, true): return String(localized: "Tap to Load Next Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case (.tap, false): return String(localized: "Tap to Load Previous Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case (.loading, true): return String(localized: "Loading Next Chapter...", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case (.loading, false): return String(localized: "Loading Previous Chapter...", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case (.failed, true): return String(localized: "Couldn't load the next chapter. Tap to try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case (.failed, false): return String(localized: "Couldn't load the previous chapter. Tap to try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

@@ -28,10 +28,10 @@ nonisolated extension Manga: MediaDisplayable {
     public var isCompleted: Bool { status == .Completed }
     public var displayStatus: String? {
         switch self.status {
-        case .Ongoing: return String(localized: "Ongoing")
-        case .Completed: return String(localized: "Completed")
-        case .Cancelled: return String(localized: "Cancelled")
-        case .Hiatus: return String(localized: "Hiatus")
+        case .Ongoing: return String(localized: "Ongoing", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Completed: return String(localized: "Completed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Cancelled: return String(localized: "Cancelled", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Hiatus: return String(localized: "Hiatus", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .Unknown: return nil
         }
     }
@@ -45,10 +45,10 @@ nonisolated extension Anime: MediaDisplayable {
     public var isCompleted: Bool { status == .Completed }
     public var displayStatus: String? {
         switch self.status {
-        case .Ongoing: return String(localized: "Ongoing")
-        case .Completed: return String(localized: "Completed")
-        case .Cancelled: return String(localized: "Cancelled")
-        case .Hiatus: return String(localized: "Hiatus")
+        case .Ongoing: return String(localized: "Ongoing", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Completed: return String(localized: "Completed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Cancelled: return String(localized: "Cancelled", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Hiatus: return String(localized: "Hiatus", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .Unknown: return nil
         }
     }
@@ -62,10 +62,10 @@ nonisolated extension Novel: MediaDisplayable {
     public var isCompleted: Bool { status == .Completed }
     public var displayStatus: String? {
         switch self.status {
-        case .Ongoing: return String(localized: "Ongoing")
-        case .Completed: return String(localized: "Completed")
-        case .Cancelled: return String(localized: "Cancelled")
-        case .Hiatus: return String(localized: "Hiatus")
+        case .Ongoing: return String(localized: "Ongoing", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Completed: return String(localized: "Completed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Cancelled: return String(localized: "Cancelled", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .Hiatus: return String(localized: "Hiatus", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .Unknown: return nil
         }
     }

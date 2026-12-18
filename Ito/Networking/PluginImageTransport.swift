@@ -18,29 +18,29 @@ nonisolated enum PluginImageTransportError: LocalizedError, Equatable, Sendable 
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return String(localized: "The image URL is invalid.")
+            return String(localized: "The image URL is invalid.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .userInfoNotAllowed:
-            return String(localized: "Credentials or user information are not allowed in image URLs.")
+            return String(localized: "Credentials or user information are not allowed in image URLs.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unpermittedOrigin:
-            return String(localized: "The image URL origin is not permitted.")
+            return String(localized: "The image URL origin is not permitted.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unpermittedScheme:
-            return String(localized: "The image URL scheme must be HTTP or HTTPS.")
+            return String(localized: "The image URL scheme must be HTTP or HTTPS.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidHeaderName:
-            return String(localized: "An HTTP header name contains invalid characters.")
+            return String(localized: "An HTTP header name contains invalid characters.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidHeaderValue:
-            return String(localized: "An HTTP header value contains invalid newline characters.")
+            return String(localized: "An HTTP header value contains invalid newline characters.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .prohibitedHeader:
-            return String(localized: "The specified HTTP header is prohibited.")
+            return String(localized: "The specified HTTP header is prohibited.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .crossOriginRedirectBlocked:
-            return String(localized: "Cross-origin redirects are blocked for plugin image requests.")
+            return String(localized: "Cross-origin redirects are blocked for plugin image requests.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .httpsDowngradeBlocked:
-            return String(localized: "HTTPS to HTTP redirect downgrades are prohibited.")
+            return String(localized: "HTTPS to HTTP redirect downgrades are prohibited.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .badServerResponse:
-            return String(localized: "The server returned a non-success response.")
+            return String(localized: "The server returned a non-success response.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .nonHTTPResponse:
-            return String(localized: "The server did not return a valid HTTP response.")
+            return String(localized: "The server did not return a valid HTTP response.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .downloadFailed:
-            return String(localized: "The image could not be downloaded. Check the connection and source settings.")
+            return String(localized: "The image could not be downloaded. Check the connection and source settings.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

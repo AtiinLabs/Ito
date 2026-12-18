@@ -24,15 +24,15 @@ nonisolated enum TrackerCredentialStoreError: Error, Equatable, Sendable, Locali
     var errorDescription: String? {
         switch self {
         case .protectedDataUnavailable(let status):
-            String(localized: "Keychain protected data is unavailable (status \(String(status))).")
+            String(localized: "Keychain protected data is unavailable (status \(String(status))).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .accessDenied(let status):
-            String(localized: "Keychain access was denied (status \(String(status))).")
+            String(localized: "Keychain access was denied (status \(String(status))).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidData:
-            String(localized: "Keychain credential data is invalid.")
+            String(localized: "Keychain credential data is invalid.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .configuration(let status):
-            String(localized: "Keychain configuration failed (status \(String(status))).")
+            String(localized: "Keychain configuration failed (status \(String(status))).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unexpected(let operation, let status):
-            String(localized: "Keychain \(operation.rawValue) failed (status \(String(status))).")
+            String(localized: "Keychain \(operation.rawValue) failed (status \(String(status))).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

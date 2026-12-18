@@ -162,9 +162,9 @@ enum SourceContinueReadingBuilder {
         guard let number = record.chapterNumber, number.isFinite else { return nil }
         let formatted = number.formatted(.number.precision(.fractionLength(0...2)))
         if record.mediaKind == .anime {
-            return String(localized: "Episode \(formatted)", comment: "Subtitle naming the currently watched episode")
+            return String(localized: "Episode \(formatted)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle naming the currently watched episode")
         }
-        return String(localized: "Chapter \(formatted)", comment: "Subtitle naming the currently read chapter")
+        return String(localized: "Chapter \(formatted)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle naming the currently read chapter")
     }
     private static func chapterProgress(
         record: ReadingHistoryRecord,

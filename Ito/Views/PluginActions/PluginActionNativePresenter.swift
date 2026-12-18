@@ -87,7 +87,7 @@ final class PluginActionNativePresenter: ObservableObject, PluginActionPresenter
     func confirm(action: ActionDescriptor, scope: PluginActionPresentationScope) async throws -> Bool {
         let confirmation = action.confirm ?? Confirmation(
             title: action.title,
-            message: String(localized: "This changes the server's state."),
+            message: String(localized: "This changes the server's state.", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
             confirmLabel: action.title)
         return try await confirm(step: confirmation, risk: action.risk, scope: scope)
     }

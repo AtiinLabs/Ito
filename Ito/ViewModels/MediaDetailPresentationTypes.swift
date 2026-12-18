@@ -18,10 +18,10 @@ enum ChapterSortOrder: String, CaseIterable {
 
     var localizedTitle: String {
         switch self {
-        case .descending: return String(localized: "High to Low")
-        case .ascending: return String(localized: "Low to High")
-        case .dateDescending: return String(localized: "Newest First")
-        case .dateAscending: return String(localized: "Oldest First")
+        case .descending: return String(localized: "High to Low", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .ascending: return String(localized: "Low to High", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .dateDescending: return String(localized: "Newest First", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .dateAscending: return String(localized: "Oldest First", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }
@@ -41,9 +41,9 @@ enum ChapterFilterOption: String, CaseIterable {
 
     var localizedTitle: String {
         switch self {
-        case .all: return String(localized: "All")
-        case .unread: return String(localized: "Unread/Unwatched")
-        case .read: return String(localized: "Read/Watched")
+        case .all: return String(localized: "All", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .unread: return String(localized: "Unread/Unwatched", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .read: return String(localized: "Read/Watched", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }
@@ -279,6 +279,8 @@ struct MediaDetailOfflineNotice: Equatable {
         let relative = formatter.localizedString(for: min(refreshedAt, now), relativeTo: now)
         return String(
             localized: "Updated \(relative)",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Line under a notice about saved series details. The placeholder is a relative time such as '3 hours ago'."
         )
     }

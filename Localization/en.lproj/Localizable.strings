@@ -7,6 +7,9 @@
 /* Subtitle track: language, separate track */
 "%@ (Softsub)" = "%@ (Softsub)";
 
+/* Title shown after a plugin was installed during first-run setup. The placeholder is the plugin's name. */
+"%@ Is Installed" = "%@ Is Installed";
+
 "%@ Settings" = "%@ Settings";
 
 "%@ already contains state for destination media \"%@\"." = "%1$@ already contains state for destination media \"%2$@\".";
@@ -37,6 +40,9 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 "%@ subtitles" = "%@ subtitles";
 
 "%@ theme" = "%@ theme";
+
+/* VoiceOver label for a language's progress. The argument is a percentage such as 54%. */
+"%@ translated" = "%@ translated";
 
 "%@, maximum" = "%@, maximum";
 
@@ -342,7 +348,8 @@ History: kind of media */
 "Auto-Find Subtitles" = "Auto-Find Subtitles";
 
 /* Reading mode: follow the series' default direction
-Subtitle language summary when no languages can be chosen automatically */
+Subtitle language summary when no languages can be chosen automatically
+Title of the language list row that follows the device's language */
 "Automatic" = "Automatic";
 
 /* Subtitle language summary when none are chosen; names are the languages Ito uses by default */
@@ -388,6 +395,7 @@ Title of the sheet that sets up automatic downloads for a series */
 /* Effective network policy status */
 "Available on this network" = "Available on this network";
 
+/* Button that returns to the previous first-run step. */
 "Back" = "Back";
 
 /* Section header for the subtitle background box */
@@ -517,6 +525,7 @@ Title of the sheet that sets up automatic downloads for a series */
 Button that dismisses the Mark Previous as Read preview without marking anything
 Button that dismisses the add language sheet
 Button that dismisses the clear subtitle cache confirmation
+Button that stops the plugin install in progress during first-run setup.
 Dismisses a confirmation without revoking
 Dismisses the confirmation; nothing is written
 Dismisses the discard confirmation
@@ -538,6 +547,8 @@ Downloads queue: cancel one job */
 
 /* Chapter menu: stop a replacement of this saved chapter, or dismiss its ended record. The saved copy stays. */
 "Cancel Replacement" = "Cancel Replacement";
+
+"Cancel stops the download; nothing is installed." = "Cancel stops the download; nothing is installed.";
 
 /* Series status */
 "Cancelled" = "Cancelled";
@@ -562,6 +573,9 @@ Title of the screen mapping server categories to Ito categories */
 
 /* Rule sheet: where the limits are changed */
 "Change these limits under Downloads, Automatic Downloads." = "Change these limits under Downloads, Automatic Downloads.";
+
+/* Footer explaining the in-app language picker, automatic selection, and English fallback. */
+"Changes apply right away. Automatic follows your device’s language when Ito offers it, or uses English otherwise. Untranslated text appears in English." = "Changes apply right away. Automatic follows your device’s language when Ito offers it, or uses English otherwise. Untranslated text appears in English.";
 
 /* Section header listing what Match Server State would change in Ito */
 "Changes to Ito" = "Changes to Ito";
@@ -625,6 +639,9 @@ Reader chapter list: heading above the list of chapters */
 
 "Check the connection and refresh to see the server's current state." = "Check the connection and refresh to see the server's current state.";
 
+/* Cause shown under a plugin that could not be installed during first-run setup, when the network was unavailable or dropped. */
+"Check your connection and try again." = "Check your connection and try again.";
+
 "Check your entries" = "Check your entries";
 
 "Check your internet connection or try again later." = "Check your internet connection or try again later.";
@@ -651,6 +668,8 @@ Reader chapter list: heading above the list of chapters */
 /* Button that opens the series picker for subtitle search */
 "Choose Series" = "Choose Series";
 
+"Choose a Plugin" = "Choose a Plugin";
+
 /* Message shown in the Settings detail column when no category is selected */
 "Choose a category." = "Choose a category.";
 
@@ -659,6 +678,8 @@ Reader chapter list: heading above the list of chapters */
 "Choose a library status before adding this series to MangaBaka." = "Choose a library status before adding this series to MangaBaka.";
 
 "Choose a list status before adding this entry to MyAnimeList." = "Choose a list status before adding this entry to MyAnimeList.";
+
+"Choose a plugin, or tap Skip." = "Choose a plugin, or tap Skip.";
 
 /* Choose the translation group normally used for this series. */
 "Choose a preferred group" = "Choose a preferred group";
@@ -721,6 +742,7 @@ Confirm button that clears the cached subtitle files */
 "Clearing the cache doesn't remove downloaded chapters." = "Clearing the cache doesn't remove downloaded chapters.";
 
 /* Backfill sheet: close
+Button that closes the restore-from-backup sheet during first-run setup.
 Closes the full-size poster view.
 Rule sheet: close without changing anything */
 "Close" = "Close";
@@ -736,6 +758,9 @@ Rule sheet: close without changing anything */
 
 /* Subtitle of an update row for a compatible build of a source this version of Ito can't run. Installing it replaces the installed file. The version is substituted. */
 "Compatible build v%@ available" = "Compatible build v%@ available";
+
+/* Label beside a language's progress bar: every string is translated */
+"Complete" = "Complete";
 
 "Completed" = "Completed";
 
@@ -753,6 +778,12 @@ Rule sheet: close without changing anything */
 /* Button that grants the reviewed server connection */
 "Connect" = "Connect";
 
+/* Title of the first-run step where the person signs in to tracking services. */
+"Connect a Tracker" = "Connect a Tracker";
+
+/* Footnote on the first-run tracker step while no tracker is connected. */
+"Connect a tracker, or tap Skip." = "Connect a tracker, or tap Skip.";
+
 /* Footer explaining that the connection does not grant the system local network permission */
 "Connect does not grant the system Local Network permission. iOS asks for that separately." = "Connect does not grant the system Local Network permission. iOS asks for that separately.";
 
@@ -762,8 +793,9 @@ Rule sheet: close without changing anything */
 /* Title for connecting a plugin to its server */
 "Connect to Server" = "Connect to Server";
 
-/* Status when a subtitle provider key is saved and accepted
-Subtitle provider status when an API key is saved */
+"Connect to the internet to see the AtiinLabs plugins, or skip and add them later from Browse." = "Connect to the internet to see the AtiinLabs plugins, or skip and add them later from Browse.";
+
+/* Accessibility label for a connected tracker on the first-run tracker step. */
 "Connected" = "Connected";
 
 /* Caption clarifying that connecting does not enable any previously saved Sync topics */
@@ -775,7 +807,9 @@ Subtitle provider status when an API key is saved */
 
 "Content Not Found" = "Content Not Found";
 
-/* Download More prompt: continue to the preview with the entered count.
+/* Button that finishes first-run setup after connecting a tracker.
+Button that goes on to the next step.
+Download More prompt: continue to the preview with the entered count.
 History: resume reading or watching a series
 Library Continue card: resume reading or watching the most recent series from its latest chapter or episode.
 Source home shelf combining saved reading and watching progress. */
@@ -791,6 +825,8 @@ Source home shelf combining saved reading and watching progress. */
 "Continue Watching" = "Continue Watching";
 
 "Continue Watching?" = "Continue Watching?";
+
+"Continue finishes setup without a plugin." = "Continue finishes setup without a plugin.";
 
 "Continue from %@" = "Continue from %@";
 
@@ -919,6 +955,11 @@ Source home shelf combining saved reading and watching progress. */
 
 /* Series details: a Download, Cancel, Retry or Delete Download action did not take effect. */
 "Couldn't update the download" = "Couldn't update the download";
+
+"Couldn’t Load the Plugin List" = "Couldn’t Load the Plugin List";
+
+/* Shown and announced when a plugin could not be installed during first-run setup. The placeholder is the plugin's name. */
+"Couldn’t install %@." = "Couldn’t install %@.";
 
 "Couldn’t prepare your library" = "Couldn’t prepare your library";
 
@@ -1080,7 +1121,8 @@ VoiceOver action that hides the subtitle notice and keeps the current subtitles.
 /* Choice that leaves a server category unmapped */
 "Don't Sync" = "Don't Sync";
 
-/* Button that closes the subtitle delay controls
+/* Button that closes the language sheet
+Button that closes the subtitle delay controls
 Button that closes the subtitle provider setup sheet
 Button that leaves chapter selection mode
 Review sheet: close */
@@ -1207,6 +1249,8 @@ Storage settings offline downloads section */
 
 /* Subtitle flag: shows two languages at once */
 "Dual language" = "Dual language";
+
+"Each plugin connects Ito to one site or server. You choose what to install." = "Each plugin connects Ito to one site or server. You choose what to install.";
 
 /* VoiceOver label for the button that moves subtitles 0.1 seconds earlier */
 "Earlier by 0.1 seconds" = "Earlier by 0.1 seconds";
@@ -1423,9 +1467,13 @@ Title of the subtitle search sheet */
 /* Let the source choose which visible upload to download. Uploads form one reading position only when the source supplies a shared logical-unit ID; otherwise each listed upload is separate. */
 "Follow the source's preferred edition" = "Follow the source's preferred edition";
 
+/* Subtitle of the Automatic language row. The argument is the name of the language the device's language resolves to, in that language. */
+"Follows your iPhone · %@" = "Follows your iPhone · %@";
+
 /* Navigation title for the subtitle font list
 Row label that opens the subtitle font list */
 "Font" = "Font";
+
 /* Footer when the subtitle delay applies only to this playback session */
 "For this session" = "For this session";
 
@@ -1434,9 +1482,18 @@ Row label that opens the subtitle font list */
 
 "Format" = "Format";
 
+/* Footnote under the install button naming where the plugin comes from. The placeholder is a web address. */
+"From %@" = "From %@";
+
+/* Header above the list of plugins published by AtiinLabs, the makers of Ito. */
+"From AtiinLabs" = "From AtiinLabs";
+
 "Full details could not be refreshed." = "Full details could not be refreshed.";
 
 "Full media details could not be refreshed. The available summary is still shown." = "Full media details could not be refreshed. The available summary is still shown.";
+
+/* VoiceOver label for a language whose strings are all translated */
+"Fully translated" = "Fully translated";
 
 /* Source match: approximate match, score as percent */
 "Fuzzy (%.0f%%)" = "Fuzzy (%.0f%%)";
@@ -1477,6 +1534,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 /* Subtitle flag: written for people who are deaf or hard of hearing */
 "Hearing impaired" = "Hearing impaired";
+
+/* Link in the language list that opens Ito's translation project on Weblate in the browser */
+"Help Translate Ito" = "Help Translate Ito";
 
 /* Series status: paused */
 "Hiatus" = "Hiatus";
@@ -1554,8 +1614,12 @@ Button. The person states they looked at the server themselves after a request w
 
 "Inserted" = "Inserted";
 
-/* Button that installs a source package. */
+/* Button that installs a source package.
+Button that installs the chosen plugin. Disabled until a plugin is chosen. */
 "Install" = "Install";
+
+/* Button that installs the chosen plugin. The placeholder is the plugin's name. */
+"Install %@" = "Install %@";
 
 "Install a source in Browse to check your library for updates." = "Install a source in Browse to check your library for updates.";
 
@@ -1568,6 +1632,9 @@ Button. The person states they looked at the server themselves after a request w
 "Installed" = "Installed";
 
 "Installed plugins changed during removal. Refresh and try again." = "Installed plugins changed during removal. Refresh and try again.";
+
+/* Label of the install button while the chosen plugin downloads. The placeholder is the plugin's name. */
+"Installing %@…" = "Installing %@…";
 
 "Installing extension…" = "Installing extension…";
 
@@ -1658,6 +1725,8 @@ Button. The person states they looked at the server themselves after a request w
 /* Shown when the queue of sync changes can't be read */
 "Ito couldn't read the waiting changes." = "Ito couldn't read the waiting changes.";
 
+"Ito doesn’t contact a server before you add its address." = "Ito doesn’t contact a server before you add its address.";
+
 "Ito is still preparing your library. Try again in a moment." = "Ito is still preparing your library. Try again in a moment.";
 
 "Ito keeps the token in the Keychain on this device. Revoke it on %@ when you no longer need it." = "Ito keeps the token in the Keychain on this device. Revoke it on %@ when you no longer need it.";
@@ -1696,6 +1765,10 @@ Button. The person states they looked at the server themselves after a request w
 /* Detail of the final confirmation; the listed changes are shown on the screen behind it */
 "Ito will make the changes listed here so it matches the server." = "Ito will make the changes listed here so it matches the server.";
 
+"Ito’s own plugins connect to a reading server you run. Pick one to set up now, or skip. You can add more sources later in Browse." = "Ito’s own plugins connect to a reading server you run. Pick one to set up now, or skip. You can add more sources later in Browse.";
+
+"Ito’s own plugins connect to a reading server you run. Pick one, or skip and add sources later." = "Ito’s own plugins connect to a reading server you run. Pick one, or skip and add sources later.";
+
 /* Country of origin */
 "Japan" = "Japan";
 
@@ -1706,6 +1779,8 @@ Button. The person states they looked at the server themselves after a request w
 "Keep All Local" = "Keep All Local";
 
 "Keep Editing" = "Keep Editing";
+
+"Keep Your Place" = "Keep Your Place";
 
 /* Rule mode: keep the chapters after the last one read downloaded */
 "Keep next unread chapters" = "Keep next unread chapters";
@@ -1742,11 +1817,16 @@ Subtitle provider status when an optional API key is saved */
 
 "Labels unavailable." = "Labels unavailable.";
 
-/* Label for the subtitle language filter */
+/* Label for the subtitle language filter
+Title of the Settings screen where the app's language is chosen
+Title of the sheet where the app's language is chosen */
 "Language" = "Language";
 
 /* Settings section header for subtitle language and search behavior */
 "Language and Search" = "Language and Search";
+
+/* VoiceOver label of the button on the welcome screen that opens the language list. The placeholder is the current language's own name. */
+"Language: %@" = "Language: %@";
 
 /* Subtitle appearance preset with larger text */
 "Large" = "Large";
@@ -1774,6 +1854,12 @@ Subtitle provider status when an optional API key is saved */
 "Legacy credential removal could not be verified." = "Legacy credential removal could not be verified.";
 
 "Less Line Spacing" = "Less Line Spacing";
+
+/* Label beside a language's progress bar: only a handful of strings are translated */
+"Less than 1%" = "Less than 1%";
+
+/* VoiceOver label for a language with only a handful of strings translated */
+"Less than 1% translated" = "Less than 1% translated";
 
 /* Backup component name for library entries
 Sync topic: whether library membership is sent to the server. */
@@ -1857,6 +1943,11 @@ Rule sheet: section that shows the limits of automatic downloads */
 "Loading label…" = "Loading label…";
 
 "Loading more sources..." = "Loading more sources...";
+
+/* VoiceOver announcement while the first-run plugin list is loading. */
+"Loading plugins" = "Loading plugins";
+
+"Loading plugins…" = "Loading plugins…";
 
 /* VoiceOver announcement while the source home first loads. */
 "Loading source" = "Loading source";
@@ -2092,6 +2183,8 @@ Anime format: music video */
 /* Mark Previous preview: sending read state waits because an earlier server delivery has an unknown result. Tells the person where to check it: the Waiting Changes screen inside Sync Settings */
 "Needs a check in Sync Settings › Waiting Changes" = "Needs a check in Sync Settings › Waiting Changes";
 
+"Needs a newer version of Ito" = "Needs a newer version of Ito";
+
 /* Caption under the paused count */
 "Needs your review" = "Needs your review";
 
@@ -2181,6 +2274,10 @@ Anime format: music video */
 /* Automatic downloads review: the next unread chapters to keep downloaded */
 "Next unread chapters." = "Next unread chapters.";
 
+"Next, add your server’s address and sign-in details, or do it later from Source settings." = "Next, add your server’s address and sign-in details, or do it later from Source settings.";
+
+"Next, add your server’s address and sign-in details. You can also do this later from Source settings in %@’s menu." = "Next, add your server’s address and sign-in details. You can also do this later from Source settings in %@’s menu.";
+
 /* Adjacent chapter prefetch picker value: no neighbouring chapter is prefetched. The picker is in Settings, under the reader's chapter prefetch. */
 "No Adjacent Chapters" = "No Adjacent Chapters";
 
@@ -2194,6 +2291,8 @@ Anime format: music video */
 
 /* Source match: no match found */
 "No Match" = "No Match";
+
+"No Plugins Available" = "No Plugins Available";
 
 "No Plugins Installed" = "No Plugins Installed";
 
@@ -2304,6 +2403,8 @@ Scanlator choice: the chapters whose source names no scanlator. */
 /* Subtitle text edge option with no outline or shadow */
 "None" = "None";
 
+"None of the AtiinLabs plugins work with this version of Ito. You can add other sources later in Browse." = "None of the AtiinLabs plugins work with this version of Ito. You can add other sources later in Browse.";
+
 "None selected" = "None selected";
 
 "Not Found" = "Not Found";
@@ -2314,6 +2415,9 @@ Dismisses the server connection review without connecting */
 
 /* Automatic downloads: an active rule that has not been checked since it was turned on */
 "Not checked yet" = "Not checked yet";
+
+/* Status of a tracker the person has not signed in to, on the first-run tracker step. */
+"Not connected" = "Not connected";
 
 /* Message after the user dismissed the connection review */
 "Not connected." = "Not connected.";
@@ -2550,6 +2654,8 @@ Subtitles button value when no subtitles are shown */
 
 "Options unavailable." = "Options unavailable.";
 
+"Or choose another plugin, or tap Skip." = "Or choose another plugin, or tap Skip.";
+
 /* Discord status: video in its original language */
 "Original" = "Original";
 
@@ -2712,6 +2818,8 @@ Sync status row: changes that stopped and need review */
 
 "Plugin settings could not be reloaded." = "Plugin settings could not be reloaded.";
 
+"Plugins Bring the Content" = "Plugins Bring the Content";
+
 /* Featured badge: the series is among the most popular on the source. */
 "Popular" = "Popular";
 
@@ -2849,6 +2957,8 @@ Reader chapter list: accessibility value for a chapter already read */
 /* Sync topic: whether chapter read state is sent to the server.
 Sync topic: whether the server's read state is applied to Ito. */
 "Read State" = "Read State";
+
+"Read manga, novels and anime from the sources you choose." = "Read manga, novels and anime from the sources you choose.";
 
 "Read progress and resume" = "Read progress and resume";
 
@@ -3075,6 +3185,7 @@ Manual replacement confirmation title */
 
 "Restore committed; refresh pending" = "Restore committed; refresh pending";
 
+/* Button on the welcome screen that restores a library from a backup file instead of starting fresh. */
 "Restore from Backup" = "Restore from Backup";
 
 "Restore report was already acknowledged." = "Restore report was already acknowledged.";
@@ -3489,10 +3600,15 @@ Title for the current server connection status */
 
 "Server or account changed" = "Server or account changed";
 
+"Server plugins ask for your server’s address after installing. Ito doesn’t contact it before then." = "Server plugins ask for your server’s address after installing. Ito doesn’t contact it before then.";
+
 /* Series details: the server's result for an action could not be confirmed. */
 "Server result not confirmed" = "Server result not confirmed";
 
 "Set" = "Set";
+
+/* Button that opens the settings of the plugin that was just installed. The placeholder is the plugin's name. */
+"Set Up %@" = "Set Up %@";
 
 /* Button that opens the key or sign-in setup for one subtitle provider */
 "Set Up…" = "Set Up…";
@@ -3545,6 +3661,7 @@ History: which kinds of media to list */
 "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address." = "Shows what you're reading or watching on your Discord profile. Needs a Rich Presence bridge running at the server address.";
 
 /* Button that checks OpenSubtitles credentials and saves them
+Button that signs in to a tracker on the first-run tracker step.
 OpenSubtitles.com status when no account is saved */
 "Sign In" = "Sign In";
 
@@ -3554,6 +3671,9 @@ OpenSubtitles.com status when no account is saved */
 
 /* Button that removes the saved OpenSubtitles account */
 "Sign Out" = "Sign Out";
+
+/* Explanation on the first-run tracker step. */
+"Sign in so Ito can update your progress as you read and watch. Automatic updates only move progress forward and never delete entries." = "Sign in so Ito can update your progress as you read and watch. Automatic updates only move progress forward and never delete entries.";
 
 "Sign in to Bangumi with a personal access token." = "Sign in to Bangumi with a personal access token.";
 
@@ -3590,6 +3710,8 @@ OpenSubtitles.com status when no account is saved */
 /* Download preview: the size of the chapters cannot be known before they are downloaded. */
 "Size is known after download." = "Size is known after download.";
 
+/* Button that ends first-run setup without connecting a tracker.
+Button that ends first-run setup without installing a plugin. */
 "Skip" = "Skip";
 
 "Skip Completed Series" = "Skip Completed Series";
@@ -3658,6 +3780,9 @@ OpenSubtitles.com status when no account is saved */
 
 "Source home" = "Source home";
 
+/* Subtitle of the English row in the language list: Ito's text is written in English, which the other languages translate */
+"Source language" = "Source language";
+
 "Source loading was cancelled." = "Source loading was cancelled.";
 
 "Source mappings" = "Source mappings";
@@ -3704,6 +3829,9 @@ Anime format: special episode or release */
 
 /* Featured carousel button: opens the series at its first unread chapter. */
 "Start Reading" = "Start Reading";
+
+/* Button that ends first-run setup and opens the app. */
+"Start Using Ito" = "Start Using Ito";
 
 /* Featured carousel button: opens the anime series at its first unwatched episode. */
 "Start Watching" = "Start Watching";
@@ -3843,6 +3971,8 @@ VoiceOver value for the Find Subtitles button when subtitles are found */
 /* Capability: sync, with the note that every topic starts off until turned on */
 "Sync library and progress. Only topics you turn on are synced; all start off." = "Sync library and progress. Only topics you turn on are synced; all start off.";
 
+"Sync progress with AniList, MyAnimeList, MangaBaka or your own server." = "Sync progress with AniList, MyAnimeList, MangaBaka or your own server.";
+
 /* Title of the screen that configures syncing with a server */
 "Sync with Server" = "Sync with Server";
 
@@ -3950,6 +4080,9 @@ Section header for subtitle text settings */
 
 /* Series details: detail for a download action that did not take effect. */
 "The download could not be changed. Please try again." = "The download could not be changed. Please try again.";
+
+/* Cause shown under a plugin that could not be installed during first-run setup, when the downloaded file did not match the checksum in the plugin list. */
+"The download didn’t match the plugin list. Try again later." = "The download didn’t match the plugin list. Try again later.";
 
 "The extension \"%@\" was not found in any of your repositories." = "The extension \"%@\" was not found in any of your repositories.";
 
@@ -4511,6 +4644,9 @@ Automatic downloads: why unread chapters cannot be listed */
 
 "Tracking succeeded, but local progress could not be saved." = "Tracking succeeded, but local progress could not be saved.";
 
+/* Footer under the Help Translate Ito link in the language list */
+"Translations come from volunteers on Weblate. Percentages are measured when Ito is built." = "Translations come from volunteers on Weblate. Percentages are measured when Ito is built.";
+
 /* Featured badge: the series is trending on the source. */
 "Trending" = "Trending";
 
@@ -4530,6 +4666,7 @@ Automatic downloads: why unread chapters cannot be listed */
 /* Backfill sheet: read the unread chapters again
 Button that reloads the server connection status after an error
 Button that repeats a failed subtitle search
+Button that retries a plugin install that failed.
 Reloads the server's categories
 Review sheet: read the waiting chapters again */
 "Try Again" = "Try Again";
@@ -4539,6 +4676,8 @@ Review sheet: read the waiting chapters again */
 
 /* Empty state detail when a series search has no results */
 "Try a different title or a shorter name." = "Try a different title or a shorter name.";
+
+"Try again, or skip and add plugins later from Browse." = "Try again, or skip and add plugins later from Browse.";
 
 /* Series details: detail asking the user to retry a bookmark change that was not saved.
 Series details: detail asking the user to retry a read-state change that was not saved. */
@@ -4887,6 +5026,8 @@ Download state: an automatic download is queued, but the space for automatic dow
 /* Label for the subtitle font weight picker */
 "Weight" = "Weight";
 
+"Welcome to Ito" = "Welcome to Ito";
+
 "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated." = "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated.";
 
 "When on, Ito checks your library for new chapters while the app is closed. iOS decides the exact timing." = "When on, Ito checks your library for new chapters while the app is closed. iOS decides the exact timing.";
@@ -4934,8 +5075,13 @@ Reader background theme */
 /* History section */
 "Yesterday" = "Yesterday";
 
+/* Footnote on the first-run tracker step once a tracker is connected. */
+"You can add or remove trackers later in Settings › Trackers." = "You can add or remove trackers later in Settings › Trackers.";
+
 /* Download preset editor: the maximum number of presets has been reached. The placeholder is that maximum. */
 "You can have up to %lld presets." = "You can have up to %lld presets.";
+
+"You can skip this and add plugins later." = "You can skip this and add plugins later.";
 
 "You said you checked the server. Ito can work with it again. This doesn't mean the earlier request finished, and Ito didn't undo it." = "You said you checked the server. Ito can work with it again. This doesn't mean the earlier request finished, and Ito didn't undo it.";
 
@@ -4946,6 +5092,8 @@ Reader background theme */
 
 /* Message when the device has no network during subtitle search */
 "You're offline. Downloaded subtitles are still available." = "You're offline. Downloaded subtitles are still available.";
+
+"Your Library Stays Here" = "Your Library Stays Here";
 
 "Your Library is Empty" = "Your Library is Empty";
 
@@ -4965,6 +5113,8 @@ Reader background theme */
 
 /* Shown when local changes made the preview out of date */
 "Your library changed while you were reviewing. Nothing was applied." = "Your library changed while you were reviewing. Nothing was applied.";
+
+"Your library is stored on this device. Back it up whenever you like." = "Your library is stored on this device. Back it up whenever you like.";
 
 "Your list couldn't be created. Please try again." = "Your list couldn't be created. Please try again.";
 
@@ -4999,6 +5149,8 @@ Reader background theme */
 "Your tracker change couldn't be saved. Please try again." = "Your tracker change couldn't be saved. Please try again.";
 
 "Your tracker entry could not be updated. Please try again." = "Your tracker entry could not be updated. Please try again.";
+
+"You’re Offline" = "You’re Offline";
 
 "https://example.com/repo" = "https://example.com/repo";
 

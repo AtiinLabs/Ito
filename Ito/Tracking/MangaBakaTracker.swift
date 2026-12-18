@@ -18,24 +18,24 @@ nonisolated enum MangaBakaTrackerError: Error, Equatable, Sendable, LocalizedErr
     var errorDescription: String? {
         switch self {
         case .invalidMediaID:
-            String(localized: "The linked MangaBaka id is invalid.")
+            String(localized: "The linked MangaBaka id is invalid.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidStatus(let status):
-            String(localized: "\(status) is not a library state MangaBaka supports.")
+            String(localized: "\(status) is not a library state MangaBaka supports.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unsupportedRemoteStatus(let status):
-            String(localized: "MangaBaka reports the library state \(status), which Ito does not support yet.")
+            String(localized: "MangaBaka reports the library state \(status), which Ito does not support yet.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .seriesMerged(let id):
-            String(localized: "MangaBaka merged this series into series \(String(id)). Stop tracking it and link it again.")
+            String(localized: "MangaBaka merged this series into series \(String(id)). Stop tracking it and link it again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .seriesUnavailable:
-            String(localized: "This series is no longer available on MangaBaka. Stop tracking it and link it again.")
+            String(localized: "This series is no longer available on MangaBaka. Stop tracking it and link it again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .missingLibraryState:
-            String(localized: "Choose a library status before adding this series to MangaBaka.")
+            String(localized: "Choose a library status before adding this series to MangaBaka.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidRemoteEntry:
-            String(localized: "MangaBaka returned an incomplete or mismatched library entry. Try again.")
+            String(localized: "MangaBaka returned an incomplete or mismatched library entry. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 
     var userMessage: String {
-        errorDescription ?? String(localized: "MangaBaka could not be reached.")
+        errorDescription ?? String(localized: "MangaBaka could not be reached.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }
 

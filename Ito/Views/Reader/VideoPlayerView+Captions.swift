@@ -29,24 +29,24 @@ extension VideoPlayerView {
             }
             .pickerStyle(.inline)
             Divider()
-            Button(String(localized: "Find Subtitles…", comment: "Subtitles menu item that opens the subtitle search sheet")) {
+            Button(String(localized: "Find Subtitles…", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitles menu item that opens the subtitle search sheet")) {
                 subtitleMenuOpen = false
                 showSubtitleSearch = true
             }
-            Button(String(localized: "Subtitle Delay…", comment: "Subtitles menu item that opens the subtitle delay controls over the player")) {
+            Button(String(localized: "Subtitle Delay…", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitles menu item that opens the subtitle delay controls over the player")) {
                 subtitleMenuOpen = false
                 revealControls()
                 showSubtitleDelay = true
             }
             .disabled(!viewModel.subtitleDelayApplies)
-            Button(String(localized: "Subtitle Appearance…", comment: "Subtitles menu item that opens the subtitle appearance editor")) {
+            Button(String(localized: "Subtitle Appearance…", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitles menu item that opens the subtitle appearance editor")) {
                 subtitleMenuOpen = false
                 revealControls()
                 showSubtitleAppearance = true
             }
         } label: {
             Label(
-                String(localized: "Subtitles", comment: "Player HUD button that opens the Subtitles menu"),
+                String(localized: "Subtitles", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Player HUD button that opens the Subtitles menu"),
                 systemImage: "captions.bubble"
             )
             .labelStyle(.iconOnly)
@@ -104,23 +104,25 @@ extension VideoPlayerView {
         case let .source(subtitle)?:
             return subtitle.language
         case nil:
-            return String(localized: "Off", comment: "Subtitles button value when no subtitles are shown")
+            return String(localized: "Off", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitles button value when no subtitles are shown")
         }
     }
 
     private func sourceSubtitleTitle(_ subtitle: Anime.Subtitle) -> String {
         subtitle.isHardsub
-            ? String(localized: "\(subtitle.language) (Hardsub)", comment: "Subtitle track: language, burned into the video")
-            : String(localized: "\(subtitle.language) (Softsub)", comment: "Subtitle track: language, separate track")
+            ? String(localized: "\(subtitle.language) (Hardsub)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle track: language, burned into the video")
+            : String(localized: "\(subtitle.language) (Softsub)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle track: language, separate track")
     }
 
     /// Found-track label in the form "language · provider".
     private func foundSubtitleTitle(_ found: FoundSubtitle) -> String {
         let language = found.candidate.language.map { SubtitleLanguagePicker.displayName(for: $0) }
-            ?? String(localized: "Unknown language", comment: "Found subtitle track label when the language is not known")
+            ?? String(localized: "Unknown language", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Found subtitle track label when the language is not known")
         let provider = SubtitleSearchView.serviceName(for: found.candidate.provider)
         return String(
             localized: "\(language) · \(provider)",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Found subtitle track label: language name, then the subtitle service name"
         )
     }
@@ -170,10 +172,10 @@ extension VideoPlayerView {
     /// VoiceOver state for the Find Subtitles button; empty when idle.
     private var subtitleFindAccessibilityValue: String {
         if viewModel.isSearchingSubtitles {
-            return String(localized: "Searching", comment: "VoiceOver value for the Find Subtitles button while a search runs")
+            return String(localized: "Searching", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver value for the Find Subtitles button while a search runs")
         }
         if hasFoundSubtitles {
-            return String(localized: "Subtitles found", comment: "VoiceOver value for the Find Subtitles button when subtitles are found")
+            return String(localized: "Subtitles found", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver value for the Find Subtitles button when subtitles are found")
         }
         return ""
     }
@@ -185,7 +187,7 @@ extension VideoPlayerView {
             showSubtitleSearch = true
         } label: {
             Label(
-                String(localized: "Find Subtitles", comment: "Player HUD button that opens the subtitle search sheet"),
+                String(localized: "Find Subtitles", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Player HUD button that opens the subtitle search sheet"),
                 systemImage: "magnifyingglass"
             )
             .labelStyle(.iconOnly)

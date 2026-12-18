@@ -119,9 +119,9 @@ enum BrowsePluginFileError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedPluginFile:
-            return String(localized: "The selected file is not an Ito plugin.")
+            return String(localized: "The selected file is not an Ito plugin.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .pluginsDirectoryUnavailable:
-            return String(localized: "The plugins directory is unavailable.")
+            return String(localized: "The plugins directory is unavailable.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

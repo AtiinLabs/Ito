@@ -318,7 +318,7 @@ struct MarkPreviousPreviewSheet: View {
                     }
                 }
             }
-            .navigationTitle(String(localized: "Mark Previous as Read", comment: "Title of the sheet previewing a Mark Previous as Read action"))
+            .navigationTitle(String(localized: "Mark Previous as Read", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Title of the sheet previewing a Mark Previous as Read action"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -349,7 +349,7 @@ struct MarkPreviousPreviewSheet: View {
         let first = number(range.first)
         guard range.first != range.last else { return first }
         let last = number(range.last)
-        return String(localized: "\(first)–\(last)", comment: "Mark Previous preview: a run of chapter numbers. The first placeholder is the first chapter number and the second is the last, both already formatted.")
+        return String(localized: "\(first)–\(last)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Mark Previous preview: a run of chapter numbers. The first placeholder is the first chapter number and the second is the last, both already formatted.")
     }
 
     private static func text(for status: MediaDetailReadSyncStatus) -> Text {

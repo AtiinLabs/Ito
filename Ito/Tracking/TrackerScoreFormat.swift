@@ -28,16 +28,16 @@ enum TrackerScoreFormat: String, Codable, Sendable, CaseIterable {
     }
 
     func label(for score: Double) -> String {
-        guard score != 0 else { return String(localized: "Not set") }
+        guard score != 0 else { return String(localized: "Not set", bundle: AppLocalization.bundle, locale: AppLocalization.locale) }
         guard isValid(score) else { return score.formatted() }
         switch self {
         case .point5:
             return String(repeating: "★", count: Int(score))
         case .point3:
             switch Int(score) {
-            case 1: return String(localized: "🙁 Bad")
-            case 2: return String(localized: "😐 Average")
-            default: return String(localized: "🙂 Good")
+            case 1: return String(localized: "🙁 Bad", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+            case 2: return String(localized: "😐 Average", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+            default: return String(localized: "🙂 Good", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
         case .point10Decimal:
             return score.formatted(.number.precision(.fractionLength(1)))
@@ -118,15 +118,15 @@ nonisolated enum TrackerScoreEditingError: TrackerUserFacingError, Equatable, Se
     var userMessage: String {
         switch self {
         case .accountChanged:
-            String(localized: "Your tracker account changed. Reopen this entry before saving.")
+            String(localized: "Your tracker account changed. Reopen this entry before saving.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .scoreFormatChanged:
-            String(localized: "Your scoring format changed. Reopen this entry before saving.")
+            String(localized: "Your scoring format changed. Reopen this entry before saving.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unsupportedFormat:
-            String(localized: "Your scoring format could not be loaded. Reopen this entry before saving.")
+            String(localized: "Your scoring format could not be loaded. Reopen this entry before saving.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidScore:
-            String(localized: "Choose a valid score for your scoring format.")
+            String(localized: "Choose a valid score for your scoring format.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unsupportedProvider:
-            String(localized: "This tracker does not support manual scoring.")
+            String(localized: "This tracker does not support manual scoring.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

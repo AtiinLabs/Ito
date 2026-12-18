@@ -336,7 +336,7 @@ struct PluginRowView: View {
                 Text(plugin.info.name)
                     .font(.headline)
                     .lineLimit(1)
-                Text("v\(plugin.info.version) • \(plugin.info.author ?? String(localized: "Unknown"))")
+                Text("v\(plugin.info.version) • \(plugin.info.author ?? String(localized: "Unknown", bundle: AppLocalization.bundle, locale: AppLocalization.locale))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -375,9 +375,9 @@ extension MediaKind {
     /// The translated name of the kind ("Manga"), shared by the badges and the onboarding plugin rows.
     var localizedKindTitle: String {
         switch self {
-        case .anime: return String(localized: "Anime")
-        case .manga: return String(localized: "Manga")
-        case .novel: return String(localized: "Novel")
+        case .anime: return String(localized: "Anime", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .manga: return String(localized: "Manga", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .novel: return String(localized: "Novel", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

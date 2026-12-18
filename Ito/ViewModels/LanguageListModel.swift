@@ -51,9 +51,11 @@ struct LanguageListModel: Equatable {
         let automatic = Row(
             id: Self.automaticRowID,
             selection: .automatic,
-            title: String(localized: "Automatic", comment: "Title of the language list row that follows the device's language"),
+            title: String(localized: "Automatic", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Title of the language list row that follows the device's language"),
             subtitle: String(
                 localized: "Follows your iPhone · \(resolvedAutomatic.endonym)",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Subtitle of the Automatic language row. The argument is the name of the language the device's language resolves to, in that language."
             ),
             share: nil,
@@ -76,7 +78,7 @@ struct LanguageListModel: Equatable {
     static func summary(selection: AppLanguageSelection, effective: AppLanguage) -> String {
         switch selection {
         case .automatic:
-            return String(localized: "Automatic", comment: "Title of the language list row that follows the device's language")
+            return String(localized: "Automatic", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Title of the language list row that follows the device's language")
         case .language:
             return effective.endonym
         }
@@ -87,7 +89,7 @@ struct LanguageListModel: Equatable {
 
     private static func subtitle(for language: AppLanguage, locale: Locale) -> String? {
         if language.code == sourceLanguageCode {
-            return String(localized: "Source language", comment: "Subtitle of the English row in the language list: Ito's text is written in English, which the other languages translate")
+            return String(localized: "Source language", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle of the English row in the language list: Ito's text is written in English, which the other languages translate")
         }
         let name = language.localizedName(in: locale)
         // A language shown in its own language would repeat its title.
@@ -99,16 +101,16 @@ struct LanguageListModel: Equatable {
             return Share(
                 fraction: 1,
                 label: .complete,
-                text: String(localized: "Complete", comment: "Label beside a language's progress bar: every string is translated"),
-                accessibilityText: String(localized: "Fully translated", comment: "VoiceOver label for a language whose strings are all translated")
+                text: String(localized: "Complete", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Label beside a language's progress bar: every string is translated"),
+                accessibilityText: String(localized: "Fully translated", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for a language whose strings are all translated")
             )
         }
         if share.isUnderOnePercent {
             return Share(
                 fraction: share.fraction,
                 label: .underOnePercent,
-                text: String(localized: "Less than 1%", comment: "Label beside a language's progress bar: only a handful of strings are translated"),
-                accessibilityText: String(localized: "Less than 1% translated", comment: "VoiceOver label for a language with only a handful of strings translated")
+                text: String(localized: "Less than 1%", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Label beside a language's progress bar: only a handful of strings are translated"),
+                accessibilityText: String(localized: "Less than 1% translated", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for a language with only a handful of strings translated")
             )
         }
         let percent = min(99, Int((share.fraction * 100).rounded()))
@@ -119,6 +121,8 @@ struct LanguageListModel: Equatable {
             text: text,
             accessibilityText: String(
                 localized: "\(text) translated",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "VoiceOver label for a language's progress. The argument is a percentage such as 54%."
             )
         )

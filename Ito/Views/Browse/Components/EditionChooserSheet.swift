@@ -88,21 +88,29 @@ struct EditionChooserSheet: View {
                         .sourceList,
                         title: String(
                             localized: "Follow the source's preferred edition",
+                            bundle: AppLocalization.bundle,
+                            locale: AppLocalization.locale,
                             comment: "Let the source choose which visible upload to download. Uploads form one reading position only when the source supplies a shared logical-unit ID; otherwise each listed upload is separate."
                         )
                     )
                     modeRow(.preferred, title: String(
                         localized: "Choose a preferred group",
+                        bundle: AppLocalization.bundle,
+                        locale: AppLocalization.locale,
                         comment: "Choose the translation group normally used for this series."
                     ))
                     modeRow(.scanlators, title: String(
                         localized: "Selected groups only",
+                        bundle: AppLocalization.bundle,
+                        locale: AppLocalization.locale,
                         comment: "Strict allowed set: only the ticked groups are used. Their order is not a fallback order and never authorizes another group."
                     ))
                     modeRow(
                         .allUploads,
                         title: String(
                             localized: "Download all editions",
+                            bundle: AppLocalization.bundle,
+                            locale: AppLocalization.locale,
                             comment: "Advanced action: download every exact upload, including multiple translations of one chapter."
                         )
                     )
@@ -236,7 +244,7 @@ struct EditionChooserSheet: View {
     }
 
     private func renderedLabel(for option: ScanlatorOption) -> String {
-        option.displayName ?? String(localized: "No group listed", comment: "Scanlator choice: the chapters whose source names no scanlator.")
+        option.displayName ?? String(localized: "No group listed", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Scanlator choice: the chapters whose source names no scanlator.")
     }
 
     private func hasRenderedLabelCollision(_ option: ScanlatorOption) -> Bool {
@@ -272,12 +280,16 @@ struct EditionChooserSheet: View {
                             Text(
                                 String(
                                     localized: "ID: \(groupID)",
+                                    bundle: AppLocalization.bundle,
+                                    locale: AppLocalization.locale,
                                     comment: "Raw source-provided group ID shown when chooser labels collide."
                                 )
                             )
                             .accessibilityLabel(
                                 String(
                                     localized: "Group ID \(groupID)",
+                                    bundle: AppLocalization.bundle,
+                                    locale: AppLocalization.locale,
                                     comment: "Accessibility label for the untranslated source-provided group ID."
                                 )
                             )
@@ -308,10 +320,14 @@ struct EditionChooserSheet: View {
                         option.chapterCount > 0
                             ? String(
                                 localized: "\(option.chapterCount) chapters",
+                                bundle: AppLocalization.bundle,
+                                locale: AppLocalization.locale,
                                 comment: "Scanlator choice: how many chapters of the series this scanlator has. The placeholder is a number, which needs plural forms."
                             )
                             : String(
                                 localized: "No chapters in the current list",
+                                bundle: AppLocalization.bundle,
+                                locale: AppLocalization.locale,
                                 comment: "Scanlator choice: a remembered scanlator that the source's current list has no chapters from."
                             )
                     )

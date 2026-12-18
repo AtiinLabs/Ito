@@ -7,7 +7,7 @@ nonisolated enum PluginCompletionRecoveryError: Error, Equatable, Sendable, Loca
     case queueUnavailable
 
     var errorDescription: String? {
-        String(localized: "The queued read progress could not be read or updated.")
+        String(localized: "The queued read progress could not be read or updated.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }
 

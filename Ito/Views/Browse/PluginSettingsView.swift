@@ -11,14 +11,14 @@ struct PluginSettingsView: View {
 
     private var recoveryConfirmationTitle: String {
         viewModel.completionRecoveryRequest == .discard
-            ? String(localized: "Discard paused progress?")
-            : String(localized: "Send paused progress to the current account?")
+            ? String(localized: "Discard paused progress?", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+            : String(localized: "Send paused progress to the current account?", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     private var recoveryConfirmationMessage: String {
         viewModel.completionRecoveryRequest == .discard
-            ? String(localized: "Paused read progress for this source is deleted without being sent. Your local reading history is unchanged.")
-            : String(localized: "Paused read progress was recorded before this source's server or account settings changed. It is sent to the server and account configured now. Nothing is sent until you confirm.")
+            ? String(localized: "Paused read progress for this source is deleted without being sent. Your local reading history is unchanged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+            : String(localized: "Paused read progress was recorded before this source's server or account settings changed. It is sent to the server and account configured now. Nothing is sent until you confirm.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     var body: some View {
@@ -350,7 +350,7 @@ private struct SecretSettingRow: View {
                 }
             }
             SecureField(
-                placeholder ?? (isSaved ? String(localized: "Enter a new value to replace it") : control.title),
+                placeholder ?? (isSaved ? String(localized: "Enter a new value to replace it", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : control.title),
                 text: Binding(
                     get: { viewModel.secretDraft(key: control.id) },
                     set: { viewModel.updateSecretDraft(key: control.id, value: $0) }

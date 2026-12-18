@@ -29,7 +29,7 @@ struct MangaImage: View {
     let interaction: MangaImageInteraction
     /// Where the image sits in its frame when unzoomed. A paged spread page sits against its spine.
     var pageAlignment: MangaSpreadLayout.PageAlignment = .center
-    var imageLabel = String(localized: "Illustration", comment: "Accessibility label of a manga page image")
+    var imageLabel = String(localized: "Illustration", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility label of a manga page image")
     /// Told, with the request's key, each time this view holds a visible lease on its image. A route hands the
     /// first image it showed over to the renderer's own lease with it.
     var onVisibleLeaseAcquired: ((ReaderPageImageKey) -> Void)?

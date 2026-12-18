@@ -1054,15 +1054,15 @@ final class NovelReaderViewModel: ObservableObject {
         let anilistID = dependencies.tracker.novelReaderAnilistID(for: mediaIdentity)
         let detailsURL = anilistID.map { "https://anilist.co/manga/\($0)" }
         let pluginName = dependencies.pluginMetadata.novelReaderPluginDisplayName(for: pluginID)
-            ?? String(localized: "Unknown Plugin")
-        let scanlator = chapter.scanlator ?? String(localized: "Official", comment: "Discord status: chapter from the official release")
+            ?? String(localized: "Unknown Plugin", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        let scanlator = chapter.scanlator ?? String(localized: "Official", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: chapter from the official release")
         dependencies.presence.presentNovelReaderPresence(
             NovelReaderPresence(
                 details: entry.title,
-                state: String(localized: "Reading \(ReaderChapterTitle.text(title: chapter.title, number: chapter.chapterNumber))", comment: "Discord status: the chapter being read"),
+                state: String(localized: "Reading \(ReaderChapterTitle.text(title: chapter.title, number: chapter.chapterNumber))", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: the chapter being read"),
                 activityType: 3,
                 detailsURL: detailsURL,
-                largeImageText: String(localized: "Reading from \(scanlator) at \(pluginName)", comment: "Discord status: scanlation group, then source name"),
+                largeImageText: String(localized: "Reading from \(scanlator) at \(pluginName)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: scanlation group, then source name"),
                 imageURL: entry.cover,
                 resetTimer: resetTimer
             )

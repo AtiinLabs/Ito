@@ -25,8 +25,8 @@ struct SubtitleDelayOverlay: View {
                 .buttonStyle(.plain)
             }
             HStack(spacing: 8) {
-                stepButton(-0.5, label: String(localized: "Earlier by 0.5 seconds", comment: "VoiceOver label for the button that moves subtitles 0.5 seconds earlier"))
-                stepButton(-0.1, label: String(localized: "Earlier by 0.1 seconds", comment: "VoiceOver label for the button that moves subtitles 0.1 seconds earlier"))
+                stepButton(-0.5, label: String(localized: "Earlier by 0.5 seconds", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for the button that moves subtitles 0.5 seconds earlier"))
+                stepButton(-0.1, label: String(localized: "Earlier by 0.1 seconds", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for the button that moves subtitles 0.1 seconds earlier"))
                 Text(verbatim: valueText)
                     .font(.title3.monospacedDigit())
                     .frame(maxWidth: .infinity)
@@ -43,8 +43,8 @@ struct SubtitleDelayOverlay: View {
                             break
                         }
                     }
-                stepButton(0.1, label: String(localized: "Later by 0.1 seconds", comment: "VoiceOver label for the button that moves subtitles 0.1 seconds later"))
-                stepButton(0.5, label: String(localized: "Later by 0.5 seconds", comment: "VoiceOver label for the button that moves subtitles 0.5 seconds later"))
+                stepButton(0.1, label: String(localized: "Later by 0.1 seconds", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for the button that moves subtitles 0.1 seconds later"))
+                stepButton(0.5, label: String(localized: "Later by 0.5 seconds", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for the button that moves subtitles 0.5 seconds later"))
             }
             Text(
                 "Earlier shows subtitles sooner; Later shows them after the speech.",
@@ -56,8 +56,8 @@ struct SubtitleDelayOverlay: View {
             HStack {
                 Text(
                     isRemembered
-                        ? String(localized: "Saved for this series", comment: "Footer when the subtitle delay is stored for the series")
-                        : String(localized: "For this session", comment: "Footer when the subtitle delay applies only to this playback session")
+                        ? String(localized: "Saved for this series", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Footer when the subtitle delay is stored for the series")
+                        : String(localized: "For this session", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Footer when the subtitle delay applies only to this playback session")
                 )
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.85))

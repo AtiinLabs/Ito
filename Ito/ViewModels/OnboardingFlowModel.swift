@@ -435,6 +435,8 @@ final class OnboardingFlowModel: ObservableObject {
         offlineWatch = nil
         announcements.send(String(
             localized: "Loading plugins",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "VoiceOver announcement while the first-run plugin list is loading."
         ))
         spawn { [weak self] in await self?.loadPlugins() }
@@ -494,6 +496,8 @@ final class OnboardingFlowModel: ObservableObject {
     private static func failureAnnouncement(name: String) -> String {
         String(
             localized: "Couldn’t install \(name).",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Shown and announced when a plugin could not be installed during first-run setup. The placeholder is the plugin's name."
         )
     }

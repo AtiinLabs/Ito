@@ -96,7 +96,7 @@ struct RepositoriesView: View {
                     selection: $selectedRepositoryURL
                 ) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(repository.index?.repoName ?? String(localized: "Unknown Repository"))
+                        Text(repository.index?.repoName ?? String(localized: "Unknown Repository", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
                             .font(.headline)
                         Text(repository.url)
                             .font(.caption)
@@ -202,7 +202,7 @@ struct RepoDetailView: View {
             }
         }
         .searchable(text: $viewModel.searchQuery, prompt: "Search packages")
-        .navigationTitle(viewModel.repository?.index?.repoName ?? String(localized: "Repository"))
+        .navigationTitle(viewModel.repository?.index?.repoName ?? String(localized: "Repository", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         .navigationBarTitleDisplayMode(.large)
     }
 
@@ -435,9 +435,9 @@ struct PackageRowView: View {
     /// The short label for a package whose installed source needs a newer Ito than this one.
     private static func newerAppLabel(minimumAppVersion: String?) -> String {
         if let minimumAppVersion {
-            return String(localized: "Requires v\(minimumAppVersion)")
+            return String(localized: "Requires v\(minimumAppVersion)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
-        return String(localized: "Requires a newer Ito")
+        return String(localized: "Requires a newer Ito", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     /// Shown where a source was built for an older version of Ito and this repository lists no build this version runs.
@@ -445,6 +445,8 @@ struct PackageRowView: View {
     private static var noCompatibleUpdateText: String {
         String(
             localized: "No compatible build in this repository yet.",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Shown on a source's row when this repository lists no build this version of Ito can run, though the installed file cannot run. Other repositories may list one, so the text names this repository only. Refreshing the sources may bring a build."
         )
     }

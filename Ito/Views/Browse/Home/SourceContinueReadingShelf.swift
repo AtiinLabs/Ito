@@ -102,12 +102,12 @@ struct SourceContinueReadingShelf<Destination: View>: View {
 
     private var shelfTitle: String {
         if items.allSatisfy({ if case .anime = $0.entry { return true }; return false }) {
-            return String(localized: "Continue Watching", comment: "Source home shelf of saved anime with local watching progress.")
+            return String(localized: "Continue Watching", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source home shelf of saved anime with local watching progress.")
         }
         if items.contains(where: { if case .anime = $0.entry { return true }; return false }) {
-            return String(localized: "Continue", comment: "Source home shelf combining saved reading and watching progress.")
+            return String(localized: "Continue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source home shelf combining saved reading and watching progress.")
         }
-        return String(localized: "Continue Reading", comment: "Source home shelf of saved titles with local reading progress.")
+        return String(localized: "Continue Reading", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source home shelf of saved titles with local reading progress.")
     }
 
     private func coverURL(_ entry: MediaEntry) -> URL? {

@@ -98,7 +98,7 @@ struct VideoPlayerView: View {
             case .failure(let error):
                 errorView(error)
             case .content where viewModel.transport.status == .failed:
-                errorView(String(localized: "Playback couldn’t continue.", comment: "Error shown when the video player fails after loading a stream"))
+                errorView(String(localized: "Playback couldn’t continue.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Error shown when the video player fails after loading a stream"))
             case .content:
                 contentView
             }
@@ -640,7 +640,7 @@ struct VideoPlayerView: View {
                     showAudioSelector = true
                 } label: {
                     Label(
-                        viewModel.selectedAudioTrack?.language ?? String(localized: "Audio", comment: "Audio track button when no track is selected"),
+                        viewModel.selectedAudioTrack?.language ?? String(localized: "Audio", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Audio track button when no track is selected"),
                         systemImage: "speaker.wave.2"
                     )
                     .labelStyle(.iconOnly)
@@ -684,7 +684,7 @@ struct VideoPlayerView: View {
             }
         } label: {
             Label(
-                String(localized: "Picture in Picture", comment: "Toolbar button that moves the playing video into a Picture in Picture window"),
+                String(localized: "Picture in Picture", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Toolbar button that moves the playing video into a Picture in Picture window"),
                 systemImage: "pip.enter"
             )
             .labelStyle(.iconOnly)

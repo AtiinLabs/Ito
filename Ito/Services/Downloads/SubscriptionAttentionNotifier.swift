@@ -104,7 +104,7 @@ final class SubscriptionAttentionNotifier {
             do {
                 try await system.add(
                     identifier: Self.identifier(for: claim.subscriptionId),
-                    title: String(localized: "Automatic Downloads", comment: "Title of a notification saying that new chapters of a series wait for the person's decision"),
+                    title: String(localized: "Automatic Downloads", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Title of a notification saying that new chapters of a series wait for the person's decision"),
                     body: Self.body(title: claim.title, count: claim.openAttention),
                     threadIdentifier: Self.threadIdentifier,
                     payload: SubscriptionAttentionPayload(
@@ -123,9 +123,9 @@ final class SubscriptionAttentionNotifier {
     /// a new chapter, a changed chapter or a list that looks different: anything that needs the person's decision.
     static func body(title: String?, count: Int) -> String {
         guard let title else {
-            return String(localized: "\(count) items need your decision.", comment: "Notification body: how many items of automatic downloads wait for the person to decide, such as new chapters. The placeholder is a count.")
+            return String(localized: "\(count) items need your decision.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Notification body: how many items of automatic downloads wait for the person to decide, such as new chapters. The placeholder is a count.")
         }
-        return String(localized: "\(title) has \(count) items that need your decision.", comment: "Notification body: the first placeholder is a series title, the second how many of its items (new chapters or changes) wait for the person to decide.")
+        return String(localized: "\(title) has \(count) items that need your decision.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Notification body: the first placeholder is a series title, the second how many of its items (new chapters or changes) wait for the person to decide.")
     }
 
     private func serialized(_ body: @escaping @MainActor () async -> Void) async {

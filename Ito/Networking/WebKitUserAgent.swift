@@ -10,6 +10,8 @@ enum WebKitUserAgentError: LocalizedError, Equatable {
         case .unavailable:
             String(
                 localized: "Ito couldn't read the browser identity that site verification needs. Try again in a moment.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error: the app could not read WebKit's user agent, so a site's verification cannot finish. Shown where the source's screen reports a failed load."
             )
         }

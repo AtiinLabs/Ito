@@ -8,6 +8,8 @@ extension MediaDetailViewModel {
         guard count > 0 else { return nil }
         return String(
             localized: "\(count) queued downloads were cancelled. Download them again from the new source.",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Notice on a series after it was linked to another source. The number of downloads that were still waiting to download when the link was made; they were cancelled, and chapters already saved on this device were kept. Plural-ready."
         )
     }

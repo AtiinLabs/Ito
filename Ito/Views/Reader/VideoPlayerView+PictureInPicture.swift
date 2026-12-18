@@ -12,7 +12,7 @@ extension VideoPlayerView {
             Button {
                 stop()
             } label: {
-                Label(String(localized: "Stop Picture in Picture", comment: "Button that closes the Picture in Picture window while the player stays open"), systemImage: "pip.exit")
+                Label(String(localized: "Stop Picture in Picture", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Button that closes the Picture in Picture window while the player stays open"), systemImage: "pip.exit")
             }
             .buttonStyle(.bordered)
             .tint(.white)

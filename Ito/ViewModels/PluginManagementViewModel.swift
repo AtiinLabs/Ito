@@ -129,14 +129,14 @@ final class PluginManagementViewModel: ObservableObject {
 
     static func message(for failure: PluginManagementFailure) -> String {
         switch failure {
-        case .unsupported: return String(localized: "This source doesn't offer server management.")
+        case .unsupported: return String(localized: "This source doesn't offer server management.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .authorizationRequired:
-            return String(localized: "Ito needs your permission to reach this server. Open Server Access to continue.")
-        case .staleBinding: return String(localized: "The server or account changed. Reopen Manage Server to continue.")
-        case .navigationDepthExceeded: return String(localized: "This page is nested too deeply to open.")
-        case .invalidRequest, .invalidFilter: return String(localized: "The server can't use this request.")
-        case .cursorCycle, .pageLimitReached: return String(localized: "Ito stopped loading more results.")
-        case .ignored, .cancelled, .failed: return String(localized: "Couldn't load this from the server.")
+            return String(localized: "Ito needs your permission to reach this server. Open Server Access to continue.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .staleBinding: return String(localized: "The server or account changed. Reopen Manage Server to continue.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .navigationDepthExceeded: return String(localized: "This page is nested too deeply to open.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .invalidRequest, .invalidFilter: return String(localized: "The server can't use this request.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .cursorCycle, .pageLimitReached: return String(localized: "Ito stopped loading more results.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .ignored, .cancelled, .failed: return String(localized: "Couldn't load this from the server.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 

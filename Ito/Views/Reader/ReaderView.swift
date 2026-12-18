@@ -79,12 +79,12 @@ struct ReaderView: View {
             if !visible { showsChapterList = false }
         }
         .alert(
-            String(localized: "Switch groups?", comment: "Reader consent title: open one exact upload from another translation group"),
+            String(localized: "Switch groups?", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent title: open one exact upload from another translation group"),
             // The buttons decide: a setter that cancelled could run before Continue's action.
             isPresented: Binding(get: { viewModel.groupSwitchConsent != nil }, set: { _ in }),
             presenting: viewModel.groupSwitchConsent
         ) { consent in
-            Button(String(localized: "Open This Upload", comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) { viewModel.confirmGroupSwitch(consent.id) }
+            Button(String(localized: "Open This Upload", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) { viewModel.confirmGroupSwitch(consent.id) }
             Button("Cancel", role: .cancel) { viewModel.cancelGroupSwitch() }
         } message: { consent in
             Text(consent.message)
@@ -439,7 +439,7 @@ struct ReaderView: View {
                 pageID: pageID,
                 interaction: .pagedZoom(onTap: toggleUI),
                 pageAlignment: alignment,
-                imageLabel: String(localized: "Page \(number)", comment: "Accessibility label of a manga page; number is its position in the chapter"),
+                imageLabel: String(localized: "Page \(number)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility label of a manga page; number is its position in the chapter"),
                 onVisibleLeaseAcquired: { key in reportInitialImage(key, position: number - 1) },
                 onPixelSize: { viewModel.setPagedPixelSize($0, pageID: pageID) }
             )
@@ -533,19 +533,19 @@ struct ReaderSettingsView: View {
     /// What Automatic means for this series.
     private var automaticModeDescription: String {
         defaultViewer == .Default
-            ? String(localized: "Automatic reads right to left, since this series does not specify a mode.")
-            : String(localized: "Automatic uses this series' mode: \(Self.modeName(defaultViewer)).")
+            ? String(localized: "Automatic reads right to left, since this series does not specify a mode.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+            : String(localized: "Automatic uses this series' mode: \(Self.modeName(defaultViewer)).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     static let modes: [Manga.Viewer] = [.Default, .Rtl, .Ltr, .Vertical, .Webtoon]
 
     static func modeName(_ mode: Manga.Viewer) -> String {
         switch mode {
-        case .Default: return String(localized: "Automatic", comment: "Reading mode: follow the series' default direction")
-        case .Rtl: return String(localized: "Right to Left", comment: "Reading mode")
-        case .Ltr: return String(localized: "Left to Right", comment: "Reading mode")
-        case .Vertical: return String(localized: "Vertical", comment: "Reading mode")
-        case .Webtoon: return String(localized: "Webtoon", comment: "Reading mode")
+        case .Default: return String(localized: "Automatic", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading mode: follow the series' default direction")
+        case .Rtl: return String(localized: "Right to Left", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading mode")
+        case .Ltr: return String(localized: "Left to Right", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading mode")
+        case .Vertical: return String(localized: "Vertical", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading mode")
+        case .Webtoon: return String(localized: "Webtoon", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading mode")
         }
     }
 }
@@ -574,7 +574,7 @@ private struct ReaderFooterView: View {
         HStack {
             chapterButton(
                 systemName: "backward.end.fill",
-                label: isRightToLeft ? String(localized: "Next Chapter") : String(localized: "Previous Chapter"),
+                label: isRightToLeft ? String(localized: "Next Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Previous Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 isAvailable: isRightToLeft ? hasNext : hasPrev,
                 action: isRightToLeft ? onNextChapter : onPrevChapter
             )
@@ -593,7 +593,7 @@ private struct ReaderFooterView: View {
             HStack(spacing: 24) {
                 pageButton(
                     systemName: "chevron.left",
-                    label: isRightToLeft ? String(localized: "Next Page") : String(localized: "Previous Page"),
+                    label: isRightToLeft ? String(localized: "Next Page", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Previous Page", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                     isEnabled: isRightToLeft ? canGoForward : canGoBack,
                     action: isRightToLeft ? onNextPage : onPrevPage
                 )
@@ -608,7 +608,7 @@ private struct ReaderFooterView: View {
 
                 pageButton(
                     systemName: "chevron.right",
-                    label: isRightToLeft ? String(localized: "Previous Page") : String(localized: "Next Page"),
+                    label: isRightToLeft ? String(localized: "Previous Page", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Next Page", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                     isEnabled: isRightToLeft ? canGoBack : canGoForward,
                     action: isRightToLeft ? onPrevPage : onNextPage
                 )
@@ -633,7 +633,7 @@ private struct ReaderFooterView: View {
 
             chapterButton(
                 systemName: "forward.end.fill",
-                label: isRightToLeft ? String(localized: "Previous Chapter") : String(localized: "Next Chapter"),
+                label: isRightToLeft ? String(localized: "Previous Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Next Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 isAvailable: isRightToLeft ? hasPrev : hasNext,
                 action: isRightToLeft ? onPrevChapter : onNextChapter
             )

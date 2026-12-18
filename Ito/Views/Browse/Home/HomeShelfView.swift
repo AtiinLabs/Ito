@@ -402,7 +402,7 @@ struct HomeShelfView: View {
             if let rating = item.rating {
                 Label(rating.formatted(.number.precision(.fractionLength(0...1))), systemImage: "star.fill")
                     .font(.caption2).foregroundStyle(.secondary)
-                    .accessibilityLabel(String(localized: "Rating \(rating.formatted(.number.precision(.fractionLength(0...1)))) out of 10", comment: "Accessibility label for an entry's rating, read as a number out of 10."))
+                    .accessibilityLabel(String(localized: "Rating \(rating.formatted(.number.precision(.fractionLength(0...1)))) out of 10", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility label for an entry's rating, read as a number out of 10."))
             }
         }
     }
@@ -422,7 +422,7 @@ struct HomeShelfView: View {
                     if let rating = item.rating {
                         Label(rating.formatted(.number.precision(.fractionLength(0...1))), systemImage: "star.fill")
                             .font(.caption).foregroundStyle(.secondary)
-                            .accessibilityLabel(String(localized: "Rating \(rating.formatted(.number.precision(.fractionLength(0...1)))) out of 10", comment: "Accessibility label for an entry's rating, read as a number out of 10."))
+                            .accessibilityLabel(String(localized: "Rating \(rating.formatted(.number.precision(.fractionLength(0...1)))) out of 10", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility label for an entry's rating, read as a number out of 10."))
                     }
                 }
                 Spacer(minLength: 4)
@@ -489,17 +489,21 @@ struct HomeShelfView: View {
         if let caption = item.caption, let rating = item.rating {
             return String(
                 localized: "\(item.title) (\(caption)), rating \(rating.formatted(.number.precision(.fractionLength(0...1)))) out of 10",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "VoiceOver label for a shelf entry with a caption and rating: its title, the caption, then the rating out of 10. The caption is source-provided content and must remain verbatim."
             )
         }
         if let caption = item.caption {
             return String(
                 localized: "\(item.title) (\(caption))",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "VoiceOver label for a shelf entry with a caption: its title, then the caption. The caption is source-provided content and must remain verbatim."
             )
         }
         if let rating = item.rating {
-            return String(localized: "\(item.title), rating \(rating.formatted(.number.precision(.fractionLength(0...1)))) out of 10", comment: "VoiceOver label for a shelf entry with a rating: its title, then the rating out of 10.")
+            return String(localized: "\(item.title), rating \(rating.formatted(.number.precision(.fractionLength(0...1)))) out of 10", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for a shelf entry with a rating: its title, then the rating out of 10.")
         }
         return item.title
     }
@@ -511,17 +515,21 @@ struct HomeShelfView: View {
         case let (caption?, rating?):
             return String(
                 localized: "Rank \(rank), \(title) (\(caption)), rating \(rating) out of 10",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "VoiceOver label for a ranked entry with a caption and rating: its position, title, the caption, then the rating out of 10. The caption is source-provided content and must remain verbatim."
             )
         case let (caption?, nil):
             return String(
                 localized: "Rank \(rank), \(title) (\(caption))",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "VoiceOver label for a ranked entry with a caption: its position, title, then the caption. The caption is source-provided content and must remain verbatim."
             )
         case let (nil, rating?):
-            return String(localized: "Rank \(rank), \(title), rating \(rating) out of 10", comment: "VoiceOver label for a ranked entry with a rating: its position, title, then the rating out of 10.")
+            return String(localized: "Rank \(rank), \(title), rating \(rating) out of 10", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for a ranked entry with a rating: its position, title, then the rating out of 10.")
         case (nil, nil):
-            return String(localized: "Rank \(rank), \(title)", comment: "VoiceOver label for a ranked entry without a rating: its position, then its title.")
+            return String(localized: "Rank \(rank), \(title)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver label for a ranked entry without a rating: its position, then its title.")
         }
     }
 }

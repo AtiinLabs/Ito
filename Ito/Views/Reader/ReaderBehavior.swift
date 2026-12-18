@@ -62,21 +62,27 @@ extension ReaderGroupSwitchConsent where C: ChapterDisplayable {
     /// One complete sentence per case, so each translates as a whole.
     var message: String {
         let group = ReaderContinuationGroup(chapter).name
-            ?? String(localized: "Unnamed group", comment: "Reader consent: shown in place of the group name when the source supplies none")
+            ?? String(localized: "Unnamed group", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent: shown in place of the group name when the source supplies none")
         if let title = chapter.title, !title.isEmpty {
             return String(
                 localized: "Continue to \(title) from \(group) for this reading only?",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Reader consent alert message. %1$@ is the chapter title and %2$@ the translation group name, both untranslated source content ('Unnamed group' stands in when the source names none). Opening is for this reading only: no saved preference or history link changes."
             )
         }
         if let number = chapter.chapterNumber {
             return String(
                 localized: "Continue to Chapter \(number.formatted()) from \(group) for this reading only?",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Reader consent alert message for a chapter without a title. %1$@ is the chapter number and %2$@ the translation group name, untranslated source content ('Unnamed group' stands in when the source names none). Opening is for this reading only: no saved preference or history link changes."
             )
         }
         return String(
             localized: "Continue to an unnamed chapter from \(group) for this reading only?",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Reader consent alert message for a chapter with neither title nor number. %1$@ is the translation group name, untranslated source content ('Unnamed group' stands in when the source names none). Opening is for this reading only: no saved preference or history link changes."
         )
     }
@@ -87,18 +93,18 @@ nonisolated enum ReaderChapterTitle {
     /// else "Unknown Chapter".
     static func text(title: String?, number: Float32?) -> String {
         if let title, !title.isEmpty { return title }
-        if let number { return String(localized: "Chapter \(number.formatted())") }
-        return String(localized: "Unknown Chapter")
+        if let number { return String(localized: "Chapter \(number.formatted())", bundle: AppLocalization.bundle, locale: AppLocalization.locale) }
+        return String(localized: "Unknown Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     /// "Chapter 12 - Title" when the chapter has a number and a title, "Chapter 12" when only the number is
     /// known; without a number, the title, else "Unknown Chapter".
     static func heading(title: String?, number: Float32?) -> String {
-        guard let number else { return title ?? String(localized: "Unknown Chapter") }
+        guard let number else { return title ?? String(localized: "Unknown Chapter", bundle: AppLocalization.bundle, locale: AppLocalization.locale) }
         if let title, !title.isEmpty {
-            return String(localized: "Chapter \(number.formatted()) - \(title)", comment: "Novel chapter heading: number, then chapter title")
+            return String(localized: "Chapter \(number.formatted()) - \(title)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Novel chapter heading: number, then chapter title")
         }
-        return String(localized: "Chapter \(number.formatted())")
+        return String(localized: "Chapter \(number.formatted())", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }
 
@@ -341,24 +347,24 @@ nonisolated enum ReaderJumpStatusText {
     /// untranslated source content, and the chapter opens in the other reader.
     static func opening(_ chapter: Chapter) -> String {
         if let title = chapter.title, !title.isEmpty {
-            return String(localized: "Opening \(title)...", comment: "Reader route status: a chapter picked from the chapter list is opening in the other reader; the interpolated title is untranslated source content")
+            return String(localized: "Opening \(title)...", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader route status: a chapter picked from the chapter list is opening in the other reader; the interpolated title is untranslated source content")
         }
         if let number = chapter.chapterNumber {
-            return String(localized: "Opening Chapter \(number.formatted())...", comment: "Reader route status: a chapter without a title, picked from the chapter list, is opening in the other reader; the number is formatted for the locale")
+            return String(localized: "Opening Chapter \(number.formatted())...", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader route status: a chapter without a title, picked from the chapter list, is opening in the other reader; the number is formatted for the locale")
         }
-        return String(localized: "Opening the chapter...", comment: "Reader route status: a chapter with neither a title nor a number, picked from the chapter list, is opening in the other reader")
+        return String(localized: "Opening the chapter...", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader route status: a chapter with neither a title nor a number, picked from the chapter list, is opening in the other reader")
     }
 
     /// "Couldn't open <title>.", "Couldn't open Chapter 12.", or "Couldn't open the chapter.". The interpolated
     /// title is untranslated source content, and the chapter opens in the other reader.
     static func failed(_ chapter: Chapter) -> String {
         if let title = chapter.title, !title.isEmpty {
-            return String(localized: "Couldn't open \(title).", comment: "Reader route status: a chapter picked from the chapter list failed to open in the other reader; the interpolated title is untranslated source content")
+            return String(localized: "Couldn't open \(title).", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader route status: a chapter picked from the chapter list failed to open in the other reader; the interpolated title is untranslated source content")
         }
         if let number = chapter.chapterNumber {
-            return String(localized: "Couldn't open Chapter \(number.formatted()).", comment: "Reader route status: a chapter without a title, picked from the chapter list, failed to open in the other reader; the number is formatted for the locale")
+            return String(localized: "Couldn't open Chapter \(number.formatted()).", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader route status: a chapter without a title, picked from the chapter list, failed to open in the other reader; the number is formatted for the locale")
         }
-        return String(localized: "Couldn't open the chapter.", comment: "Reader route status: a chapter with neither a title nor a number, picked from the chapter list, failed to open in the other reader")
+        return String(localized: "Couldn't open the chapter.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader route status: a chapter with neither a title nor a number, picked from the chapter list, failed to open in the other reader")
     }
 }
 
@@ -375,8 +381,8 @@ nonisolated struct ReaderBoundaryNotice: Equatable {
     private static func groupChoice(isNext: Bool, requestsHandoff: Bool = false) -> Self {
         Self(
             text: isNext
-                ? String(localized: "Next chapter is from another group. Tap to continue", comment: "Reader boundary: the next chapter belongs to a different translation group; tapping asks to open that one upload")
-                : String(localized: "Previous chapter is from another group. Tap to continue", comment: "Reader boundary: the previous chapter belongs to a different translation group; tapping asks to open that one upload"),
+                ? String(localized: "Next chapter is from another group. Tap to continue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader boundary: the next chapter belongs to a different translation group; tapping asks to open that one upload")
+                : String(localized: "Previous chapter is from another group. Tap to continue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader boundary: the previous chapter belongs to a different translation group; tapping asks to open that one upload"),
             systemImage: "person.2",
             requestsGroupConsent: true,
             requestsHandoff: requestsHandoff
@@ -397,8 +403,8 @@ nonisolated struct ReaderBoundaryNotice: Equatable {
             if requiresGroupConsent { return groupChoice(isNext: isNext, requestsHandoff: true) }
             return ReaderBoundaryNotice(
                 text: isNext
-                    ? String(localized: "Next chapter opens in the text reader. Tap to continue", comment: "Reader boundary: the next chapter is text; tapping opens it in the text reader without leaving the series")
-                    : String(localized: "Previous chapter opens in the text reader. Tap to continue", comment: "Reader boundary: the previous chapter is text; tapping opens it in the text reader without leaving the series"),
+                    ? String(localized: "Next chapter opens in the text reader. Tap to continue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader boundary: the next chapter is text; tapping opens it in the text reader without leaving the series")
+                    : String(localized: "Previous chapter opens in the text reader. Tap to continue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader boundary: the previous chapter is text; tapping opens it in the text reader without leaving the series"),
                 systemImage: "text.alignleft",
                 requestsHandoff: true
             )
@@ -420,8 +426,8 @@ nonisolated struct ReaderBoundaryNotice: Equatable {
             if requiresGroupConsent { return groupChoice(isNext: isNext, requestsHandoff: true) }
             return ReaderBoundaryNotice(
                 text: isNext
-                    ? String(localized: "Next chapter opens in the page reader. Tap to continue", comment: "Reader boundary: the next chapter is made of pages; tapping opens it in the page reader without leaving the series")
-                    : String(localized: "Previous chapter opens in the page reader. Tap to continue", comment: "Reader boundary: the previous chapter is made of pages; tapping opens it in the page reader without leaving the series"),
+                    ? String(localized: "Next chapter opens in the page reader. Tap to continue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader boundary: the next chapter is made of pages; tapping opens it in the page reader without leaving the series")
+                    : String(localized: "Previous chapter opens in the page reader. Tap to continue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader boundary: the previous chapter is made of pages; tapping opens it in the page reader without leaving the series"),
                 systemImage: "photo.on.rectangle",
                 requestsHandoff: true
             )
@@ -433,8 +439,8 @@ nonisolated struct ReaderBoundaryNotice: Equatable {
     private static func locked(isNext: Bool) -> ReaderBoundaryNotice {
         ReaderBoundaryNotice(
             text: isNext
-                ? String(localized: "Next chapter is locked", comment: "Reader: shown after the last page when the next chapter needs an unlock")
-                : String(localized: "Previous chapter is locked", comment: "Reader: shown before the first page when the previous chapter needs an unlock"),
+                ? String(localized: "Next chapter is locked", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: shown after the last page when the next chapter needs an unlock")
+                : String(localized: "Previous chapter is locked", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: shown before the first page when the previous chapter needs an unlock"),
             systemImage: "lock.fill"
         )
     }
@@ -442,8 +448,8 @@ nonisolated struct ReaderBoundaryNotice: Equatable {
     private static func notDownloaded(isNext: Bool) -> ReaderBoundaryNotice {
         ReaderBoundaryNotice(
             text: isNext
-                ? String(localized: "Next chapter isn't downloaded", comment: "Reader: the next chapter has no saved copy and the source cannot be reached")
-                : String(localized: "Previous chapter isn't downloaded", comment: "Reader: the previous chapter has no saved copy and the source cannot be reached"),
+                ? String(localized: "Next chapter isn't downloaded", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: the next chapter has no saved copy and the source cannot be reached")
+                : String(localized: "Previous chapter isn't downloaded", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: the previous chapter has no saved copy and the source cannot be reached"),
             systemImage: "arrow.down.circle"
         )
     }

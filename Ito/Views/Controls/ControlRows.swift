@@ -84,22 +84,22 @@ private struct SelectionSummary: View {
     }
 
     private var summary: String {
-        guard !selected.isEmpty else { return String(localized: "None selected") }
+        guard !selected.isEmpty else { return String(localized: "None selected", bundle: AppLocalization.bundle, locale: AppLocalization.locale) }
         if let error = resolution?.error { return error }
         let options: OptionSource
         switch control.kind {
         case .select(let spec): options = spec.options
         case .multiSelect(let spec): options = spec.options
-        default: return String(localized: "None selected")
+        default: return String(localized: "None selected", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
         return selected.map { value in
             if case .inline(let inline) = options {
-                return inline.first(where: { $0.value.utf8.elementsEqual(value.utf8) })?.label ?? String(localized: "Unavailable option")
+                return inline.first(where: { $0.value.utf8.elementsEqual(value.utf8) })?.label ?? String(localized: "Unavailable option", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
             let identity = Data(value.utf8)
             if let label = resolution?.labels[identity] { return label }
-            if resolution?.unavailable.contains(identity) == true { return String(localized: "Unavailable option") }
-            return catalog == nil ? String(localized: "Labels unavailable.") : String(localized: "Loading label…")
+            if resolution?.unavailable.contains(identity) == true { return String(localized: "Unavailable option", bundle: AppLocalization.bundle, locale: AppLocalization.locale) }
+            return catalog == nil ? String(localized: "Labels unavailable.", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Loading label…", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }.joined(separator: ", ")
     }
 

@@ -31,7 +31,7 @@ public struct LibraryCategory: Codable, Identifiable, Hashable, Sendable, Fetcha
     /// The name to show. The built-in list is stored as "Uncategorized" and cannot be
     /// renamed, so it shows in the user's language.
     public var displayName: String {
-        isSystemCategory ? String(localized: "Uncategorized") : name
+        isSystemCategory ? String(localized: "Uncategorized", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : name
     }
 
     public enum Columns {

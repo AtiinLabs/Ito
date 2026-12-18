@@ -67,12 +67,12 @@ struct NovelReaderView: View {
             if isShowing { closeSettings() }
         }
         .alert(
-            String(localized: "Switch groups?", comment: "Reader consent title: open one exact upload from another translation group"),
+            String(localized: "Switch groups?", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent title: open one exact upload from another translation group"),
             // The buttons decide: a setter that cancelled could run before Continue's action.
             isPresented: Binding(get: { viewModel.groupSwitchConsent != nil }, set: { _ in }),
             presenting: viewModel.groupSwitchConsent
         ) { consent in
-            Button(String(localized: "Open This Upload", comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) { viewModel.confirmGroupSwitch(consent.id) }
+            Button(String(localized: "Open This Upload", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) { viewModel.confirmGroupSwitch(consent.id) }
             Button("Cancel", role: .cancel) { viewModel.cancelGroupSwitch() }
         } message: { consent in
             Text(consent.message)
@@ -631,12 +631,12 @@ enum NovelTheme: String, CaseIterable, Identifiable {
 
     var localizedTitle: String {
         switch self {
-        case .system: return String(localized: "System", comment: "Reader background theme: follows the system appearance")
-        case .white: return String(localized: "White", comment: "Reader background theme")
-        case .cream: return String(localized: "Cream", comment: "Reader background theme")
-        case .mint: return String(localized: "Mint", comment: "Reader background theme")
-        case .sepia: return String(localized: "Sepia", comment: "Reader background theme")
-        case .dark: return String(localized: "Dark", comment: "Reader background theme")
+        case .system: return String(localized: "System", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader background theme: follows the system appearance")
+        case .white: return String(localized: "White", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader background theme")
+        case .cream: return String(localized: "Cream", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader background theme")
+        case .mint: return String(localized: "Mint", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader background theme")
+        case .sepia: return String(localized: "Sepia", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader background theme")
+        case .dark: return String(localized: "Dark", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader background theme")
         }
     }
 
@@ -685,10 +685,10 @@ enum NovelFont: String, CaseIterable, Identifiable {
 
     var localizedTitle: String {
         switch self {
-        case .system: return String(localized: "System", comment: "Reading font: the system font")
-        case .serif: return String(localized: "Serif", comment: "Reading font: generic serif face")
-        case .monospaced: return String(localized: "Monospace", comment: "Reading font: generic monospaced face")
-        case .rounded: return String(localized: "Rounded", comment: "Reading font: the system rounded face")
+        case .system: return String(localized: "System", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading font: the system font")
+        case .serif: return String(localized: "Serif", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading font: generic serif face")
+        case .monospaced: return String(localized: "Monospace", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading font: generic monospaced face")
+        case .rounded: return String(localized: "Rounded", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reading font: the system rounded face")
         case .lora, .karla, .rubik, .cardo, .nunito, .merriweather: return rawValue
         }
     }
@@ -837,15 +837,15 @@ struct NovelReaderSettingsView: View {
             HStack {
                 Spacer()
 
-                tabButton(.typography, systemName: "textformat", label: String(localized: "Text", comment: "Reader settings tab: font size and family"))
+                tabButton(.typography, systemName: "textformat", label: String(localized: "Text", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader settings tab: font size and family"))
 
                 Spacer()
 
-                tabButton(.theme, systemName: "sun.max.fill", label: String(localized: "Appearance", comment: "Reader settings tab: colors and brightness"))
+                tabButton(.theme, systemName: "sun.max.fill", label: String(localized: "Appearance", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader settings tab: colors and brightness"))
 
                 Spacer()
 
-                tabButton(.reading, systemName: "book.fill", label: String(localized: "Reading", comment: "Reader settings tab: reading options"))
+                tabButton(.reading, systemName: "book.fill", label: String(localized: "Reading", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader settings tab: reading options"))
 
                 Spacer()
             }

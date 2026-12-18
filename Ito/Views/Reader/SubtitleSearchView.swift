@@ -159,7 +159,7 @@ struct SubtitleSearchView: View {
 
     private var languageFilterTitle: String {
         guard let languageFilter else {
-            return String(localized: "All Languages", comment: "Language filter option that shows every language")
+            return String(localized: "All Languages", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Language filter option that shows every language")
         }
         return SubtitleLanguagePicker.displayName(for: languageFilter)
     }

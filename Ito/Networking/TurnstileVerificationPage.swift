@@ -340,6 +340,8 @@ final class WebKitTurnstileDriver: NSObject, TurnstilePageDriver, WKNavigationDe
         page.isUserInteractionEnabled = false
         page.accessibilityLabel = String(
             localized: "Site verification",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "VoiceOver label of the web page that completes a website's human-verification check."
         )
         // Home is the app's own window, never an overlay that may be up at the moment. A page outside any window

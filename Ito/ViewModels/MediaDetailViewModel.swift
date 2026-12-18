@@ -886,7 +886,7 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
         pendingOpenIntent = nil
         let needsSignIn = (error as? PluginCallError)?.kind == .needsLogin
         // A sign-in is the source's own text, shown as a failed chapter shows it; any other failure keeps the generic line.
-        let message = needsSignIn ? error.localizedDescription : String(localized: "Failed to load details. Please try again.")
+        let message = needsSignIn ? error.localizedDescription : String(localized: "Failed to load details. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         detailLoadState = .failure(message, needsSignIn: needsSignIn)
         loadSnapshotRefreshDate()
         messagePresenter.present(.detailLoadFailed)
@@ -965,7 +965,7 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
         relinkSearchOperationID = nil
         relinkSearchTask = nil
         relinkSearchResults = []
-        relinkSearchState = .failure(String(localized: "Search failed. Please try again."))
+        relinkSearchState = .failure(String(localized: "Search failed. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         logFinished(
             kind: .relinkSearch,
             operationID: operationID,
@@ -983,7 +983,7 @@ final class MediaDetailViewModel<M: MediaDisplayable>: ObservableObject {
     private func publishRelinkFailure(operationID: UUID) {
         guard relinkMutationOperationID == operationID else { return }
         relinkMutationOperationID = nil
-        relinkMutationState = .failure(String(localized: "Re-link failed. Please try again."))
+        relinkMutationState = .failure(String(localized: "Re-link failed. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         logFinished(
             kind: .relink,
             operationID: operationID,

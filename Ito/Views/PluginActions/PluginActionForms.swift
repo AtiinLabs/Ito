@@ -37,7 +37,7 @@ struct PluginActionInputForm: View {
     var body: some View {
         NavigationView {
             Form {
-                Section { PluginActionServerHeader(title: String(localized: "On this server"),
+                Section { PluginActionServerHeader(title: String(localized: "On this server", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                                                    address: request.scope.approvedBaseURL.absoluteString) }
                 if let subtitle = request.action.subtitle {
                     Section { Text(verbatim: subtitle).font(.footnote).foregroundColor(.secondary) }
@@ -215,11 +215,11 @@ struct PluginActionInputForm: View {
     private func issueText(_ issue: PluginActionInputDraft.Issue) -> some View {
         let message: String
         switch issue {
-        case .required: message = String(localized: "This is required.")
-        case .notANumber: message = String(localized: "Enter a number.")
-        case .outOfRange: message = String(localized: "Outside the allowed range.")
-        case .invalidPrecision: message = String(localized: "Doesn't match the allowed steps.")
-        case .invalidOption: message = String(localized: "Choose one of the offered options.")
+        case .required: message = String(localized: "This is required.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .notANumber: message = String(localized: "Enter a number.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .outOfRange: message = String(localized: "Outside the allowed range.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .invalidPrecision: message = String(localized: "Doesn't match the allowed steps.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .invalidOption: message = String(localized: "Choose one of the offered options.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
         return Label(message, systemImage: "exclamationmark.circle").font(.footnote).foregroundColor(.red)
     }
@@ -245,7 +245,7 @@ struct PluginActionOAuthForm: View {
     var body: some View {
         NavigationView {
             Form {
-                Section { PluginActionServerHeader(title: String(localized: "Signing in through"),
+                Section { PluginActionServerHeader(title: String(localized: "Signing in through", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                                                    address: prompt.scope.approvedBaseURL.absoluteString) }
                 if canCapture {
                     Section {
@@ -339,7 +339,7 @@ struct PluginActionShareSheet: View {
     var body: some View {
         NavigationView {
             Form {
-                Section { PluginActionServerHeader(title: String(localized: "Export from"),
+                Section { PluginActionServerHeader(title: String(localized: "Export from", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                                                    address: prompt.scope.approvedBaseURL.absoluteString) }
                 Section {
                     Label("Export file ready", systemImage: "doc").font(.headline).frame(minHeight: 44)

@@ -21,34 +21,36 @@ nonisolated enum BangumiTrackerError: Error, Equatable, Sendable, LocalizedError
     var userMessage: String {
         switch self {
         case .invalidMediaID:
-            String(localized: "The linked Bangumi id is invalid.")
+            String(localized: "The linked Bangumi id is invalid.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidRemoteEntry:
-            String(localized: "Bangumi returned an incomplete or mismatched entry. Check that this entry is accessible in Bangumi.")
+            String(localized: "Bangumi returned an incomplete or mismatched entry. Check that this entry is accessible in Bangumi.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unsupportedRemoteStatus(let state):
             String(
                 localized: "Bangumi reports library state \(state), which Ito does not support yet.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "The interpolated number is the tracker’s unknown collection status code."
             )
         case .invalidStatus:
-            String(localized: "Bangumi does not support the selected library status.")
+            String(localized: "Bangumi does not support the selected library status.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .collectionUnavailable:
-            String(localized: "This entry is unavailable or private on Bangumi. Make sure it is accessible to your account.")
+            String(localized: "This entry is unavailable or private on Bangumi. Make sure it is accessible to your account.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .incompleteEpisodes:
-            String(localized: "Bangumi returned an incomplete episode list. Try again before saving progress.")
+            String(localized: "Bangumi returned an incomplete episode list. Try again before saving progress.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidEpisodeOrder:
-            String(localized: "Bangumi's episode ordering is ambiguous. Ito could not safely update progress.")
+            String(localized: "Bangumi's episode ordering is ambiguous. Ito could not safely update progress.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .targetOutOfRange:
-            String(localized: "The requested progress is outside Bangumi's supported range.")
+            String(localized: "The requested progress is outside Bangumi's supported range.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .partialUpdate:
-            String(localized: "Bangumi accepted part of this update. Review the entry in Bangumi before trying again.")
+            String(localized: "Bangumi accepted part of this update. Review the entry in Bangumi before trying again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .updateOutcomeUnknown:
-            String(localized: "Ito could not confirm whether Bangumi saved this update. Check the entry before trying again.")
+            String(localized: "Ito could not confirm whether Bangumi saved this update. Check the entry before trying again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .tokenRejected:
-            String(localized: "Bangumi rejected this personal access token. Create a new token with the needed permissions and sign in again.")
+            String(localized: "Bangumi rejected this personal access token. Create a new token with the needed permissions and sign in again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .tokenAuthenticationRequired:
-            String(localized: "Sign in to Bangumi with a personal access token.")
+            String(localized: "Sign in to Bangumi with a personal access token.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unconfirmedProgress:
-            String(localized: "Bangumi did not confirm this progress. Review the entry on Bangumi before trying again.")
+            String(localized: "Bangumi did not confirm this progress. Review the entry on Bangumi before trying again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

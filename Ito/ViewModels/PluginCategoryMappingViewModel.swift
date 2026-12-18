@@ -205,7 +205,7 @@ final class PluginCategoryMappingViewModel: ObservableObject {
     ) -> [Row] {
         func choice(_ id: String) -> PluginLocalCategoryChoice {
             choices.first { $0.id == id } ?? PluginLocalCategoryChoice(
-                id: id, name: String(localized: "Ito category", comment: "Stand-in name for a mapped Ito category whose name isn't loaded yet"))
+                id: id, name: String(localized: "Ito category", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Stand-in name for a mapped Ito category whose name isn't loaded yet"))
         }
         let boundByRemote = Dictionary(bound.map { ($0.remoteCategoryId, $0) }, uniquingKeysWith: { first, _ in first })
         let restoredByRemote = Dictionary(restored.map { ($0.remoteCategoryId, $0) }, uniquingKeysWith: { first, _ in first })

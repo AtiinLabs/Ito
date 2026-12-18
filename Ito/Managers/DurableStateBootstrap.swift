@@ -252,7 +252,7 @@ public final class DurableStateBootstrap: ObservableObject {
             return false
         }
         clearRuntime()
-        state = .failed(String(localized: "Required runtime services were unavailable."))
+        state = .failed(String(localized: "Required runtime services were unavailable.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         return await retry()
     }
 
@@ -267,7 +267,7 @@ public final class DurableStateBootstrap: ObservableObject {
                 operationId: report.operationId
             ) else {
                 clearRuntime()
-                state = .failed(String(localized: "Restore report was already acknowledged."))
+                state = .failed(String(localized: "Restore report was already acknowledged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
                 return false
             }
             if try await hasPendingRestoreJournalEntries() {
@@ -931,7 +931,7 @@ enum InstalledPluginSuiteDiscoveryError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .metadataExtractionFailed(let filename, let reason):
-            String(localized: "Could not read installed plugin metadata for \(filename): \(reason)")
+            String(localized: "Could not read installed plugin metadata for \(filename): \(reason)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

@@ -26,7 +26,7 @@ final class PluginSettingsLoaderViewModel: ObservableObject {
         isLoading = true
         defer { if generation == operation { isLoading = false } }
         guard let plugin else {
-            failure = String(localized: "This source is no longer installed.")
+            failure = String(localized: "This source is no longer installed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             return
         }
         var failedContext: (any SourceRunnerContext)?
@@ -40,7 +40,7 @@ final class PluginSettingsLoaderViewModel: ObservableObject {
             if let surface {
                 destination = SourceSettingsDestination(plugin: plugin, surface: surface)
             } else {
-                failure = String(localized: "This source does not offer settings.")
+                failure = String(localized: "This source does not offer settings.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
         } catch is CancellationError {
             return

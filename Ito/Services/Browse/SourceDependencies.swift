@@ -347,15 +347,15 @@ enum SourcePluginFileError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidPluginLocation:
-            return String(localized: "The plugin file is outside the configured plugins directory.")
+            return String(localized: "The plugin file is outside the configured plugins directory.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .missingPluginFile:
-            return String(localized: "The plugin file no longer exists.")
+            return String(localized: "The plugin file no longer exists.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .stalePluginIdentity:
-            return String(localized: "The plugin changed after this screen was opened. Refresh and try again.")
+            return String(localized: "The plugin changed after this screen was opened. Refresh and try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .stalePluginState:
-            return String(localized: "Installed plugins changed during removal. Refresh and try again.")
+            return String(localized: "Installed plugins changed during removal. Refresh and try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .rollbackFailed:
-            return String(localized: "The plugin removal failed and the original file could not be restored.")
+            return String(localized: "The plugin removal failed and the original file could not be restored.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

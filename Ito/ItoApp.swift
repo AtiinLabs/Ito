@@ -162,15 +162,15 @@ private struct BootstrapGateView: View {
                 )
             } else {
                 BootstrapFailureView(
-                    title: String(localized: "Couldn’t start the app"),
-                    message: String(localized: "Required runtime services are unavailable. Retry to prepare them again.")
+                    title: String(localized: "Couldn’t start the app", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
+                    message: String(localized: "Required runtime services are unavailable. Retry to prepare them again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                 ) {
                     Task { _ = await bootstrap.retryRuntimeInvariantFailure() }
                 }
             }
         case .failed(let message):
             BootstrapFailureView(
-                title: String(localized: "Couldn’t prepare your library"),
+                title: String(localized: "Couldn’t prepare your library", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 message: message
             ) {
                 Task { _ = await bootstrap.retry() }

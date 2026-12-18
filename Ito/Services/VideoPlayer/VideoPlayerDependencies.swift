@@ -81,7 +81,7 @@ enum VideoAudioSelectionError: LocalizedError {
     case englishUnavailable
 
     var errorDescription: String? {
-        String(localized: "English audio isn’t available for this stream.", comment: "Video player: selecting a dub stream with no English audio option")
+        String(localized: "English audio isn’t available for this stream.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Video player: selecting a dub stream with no English audio option")
     }
 }
 

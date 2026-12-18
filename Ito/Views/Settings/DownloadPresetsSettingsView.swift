@@ -76,6 +76,8 @@ struct DownloadPresetsSettingsView: View {
         }
         .navigationTitle(String(
             localized: "Download Presets",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Navigation title of the custom download presets editor."
         ))
         .navigationBarTitleDisplayMode(.inline)
@@ -203,6 +205,8 @@ final class DownloadPresetsSettingsModel: ObservableObject {
     static var saveFailure: String {
         String(
             localized: "Couldn't save the preset. Try again.",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept."
         )
     }
@@ -299,16 +303,22 @@ struct DownloadPresetDraft: Identifiable, Equatable {
             case .lineBreak:
                 String(
                     localized: "Names can't contain line breaks.",
+                    bundle: AppLocalization.bundle,
+                    locale: AppLocalization.locale,
                     comment: "Download preset editor: the name contains a line break, which is not allowed."
                 )
             case .unsupportedCharacters:
                 String(
                     localized: "Names can't contain control characters.",
+                    bundle: AppLocalization.bundle,
+                    locale: AppLocalization.locale,
                     comment: "Download preset editor: the name contains an unsupported control character, such as a tab."
                 )
             case .tooLong:
                 String(
                     localized: "Name is too long.",
+                    bundle: AppLocalization.bundle,
+                    locale: AppLocalization.locale,
                     comment: "Download preset editor: the name is longer than 40 characters or 256 bytes."
                 )
             }
@@ -395,8 +405,8 @@ struct DownloadPresetEditorView: View {
                 }
             }
             .navigationTitle(draft.existingID == nil
-                ? String(localized: "New Preset", comment: "Download preset editor title when adding a preset.")
-                : String(localized: "Edit Preset", comment: "Download preset editor title when editing a preset."))
+                ? String(localized: "New Preset", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Download preset editor title when adding a preset.")
+                : String(localized: "Edit Preset", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Download preset editor title when editing a preset."))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -437,11 +447,15 @@ struct DownloadPresetEditorView: View {
         case .limitReached?:
             String(
                 localized: "You can have up to \(DownloadPresetDefinitionRecord.maximumCount) presets.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preset editor: the maximum number of presets has been reached. The placeholder is that maximum."
             )
         case .notFound?:
             String(
                 localized: "This preset no longer exists.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preset editor: the preset was deleted while it was being edited."
             )
         case .stale?, nil:

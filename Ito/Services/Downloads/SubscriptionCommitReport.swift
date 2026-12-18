@@ -69,27 +69,27 @@ nonisolated enum SubscriptionCommitReport: Equatable, Sendable {
     var text: String {
         switch self {
         case .queued(let count):
-            String(localized: "\(count) chapters queued.", comment: "Automatic downloads: how many chapters were queued after the person approved them. The placeholder is a count.")
+            String(localized: "\(count) chapters queued.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: how many chapters were queued after the person approved them. The placeholder is a count.")
         case .alreadyQueued:
-            String(localized: "These chapters are already queued.", comment: "Automatic downloads: the approved chapters were already in the queue")
+            String(localized: "These chapters are already queued.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the approved chapters were already in the queue")
         case .waitingForRoom:
-            String(localized: "Nothing was queued yet. The chapters wait for room in the queue or on the disk.", comment: "Automatic downloads: the queue or the space for automatic downloads is full, so approved chapters wait")
+            String(localized: "Nothing was queued yet. The chapters wait for room in the queue or on the disk.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the queue or the space for automatic downloads is full, so approved chapters wait")
         case .nothingToQueue:
-            String(localized: "Nothing was queued. These chapters are saved already, were deleted on purpose, or are locked.", comment: "Automatic downloads: approved chapters needed no download")
+            String(localized: "Nothing was queued. These chapters are saved already, were deleted on purpose, or are locked.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: approved chapters needed no download")
         case .changedSinceOpened:
-            String(localized: "This changed since you opened it. It was reloaded, so look again.", comment: "Automatic downloads: what the person was reviewing changed, so nothing was done")
+            String(localized: "This changed since you opened it. It was reloaded, so look again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: what the person was reviewing changed, so nothing was done")
         case .notAvailable:
-            String(localized: "This is no longer available. It was reloaded.", comment: "Automatic downloads: the rule or event the person was reviewing is gone or paused, so nothing was done")
+            String(localized: "This is no longer available. It was reloaded.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule or event the person was reviewing is gone or paused, so nothing was done")
         case .invalidChoice:
-            String(localized: "Those chapters can't be approved any more. It was reloaded, so look again.", comment: "Automatic downloads: chosen chapters are no longer part of the event, so nothing was done")
+            String(localized: "Those chapters can't be approved any more. It was reloaded, so look again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: chosen chapters are no longer part of the event, so nothing was done")
         case .notSupported:
-            String(localized: "This rule does not download unread chapters.", comment: "Automatic downloads: the rule's mode does not support the requested action")
+            String(localized: "This rule does not download unread chapters.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule's mode does not support the requested action")
         case .sourceChanged:
-            String(localized: "The source's settings changed, so nothing was queued. Check the rule and try again.", comment: "Automatic downloads: the source's settings or account changed, so nothing was done")
+            String(localized: "The source's settings changed, so nothing was queued. Check the rule and try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the source's settings or account changed, so nothing was done")
         case .selectionUnreadable:
-            String(localized: "The group choice of this rule can't be read, so nothing was queued. Edit the rule.", comment: "Automatic downloads: the rule's saved group choice is unreadable, so nothing was done")
+            String(localized: "The group choice of this rule can't be read, so nothing was queued. Edit the rule.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule's saved group choice is unreadable, so nothing was done")
         case .catalogUnreadable:
-            String(localized: "The saved chapter list can't be used, so nothing was queued. Wait for the next check.", comment: "Automatic downloads: the accepted chapter list cannot be used, so nothing was done")
+            String(localized: "The saved chapter list can't be used, so nothing was queued. Wait for the next check.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the accepted chapter list cannot be used, so nothing was done")
         }
     }
 }
@@ -109,23 +109,23 @@ nonisolated enum SubscriptionRuleMessage: Equatable, Sendable {
     var text: String {
         switch self {
         case .stale:
-            String(localized: "This rule changed since you opened it. It was reloaded, so review it again.", comment: "Automatic downloads: the rule changed while its sheet was open, so nothing was saved")
+            String(localized: "This rule changed since you opened it. It was reloaded, so review it again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule changed while its sheet was open, so nothing was saved")
         case .sourceChanged:
-            String(localized: "The source's settings changed since you opened this. Review the rule again.", comment: "Automatic downloads: the source's settings or account changed while the sheet was open, so nothing was saved")
+            String(localized: "The source's settings changed since you opened this. Review the rule again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the source's settings or account changed while the sheet was open, so nothing was saved")
         case .seriesNotSaved:
-            String(localized: "This series is no longer in your Library.", comment: "Automatic downloads: the series was removed from the Library, so a rule cannot be saved")
+            String(localized: "This series is no longer in your Library.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the series was removed from the Library, so a rule cannot be saved")
         case .reviewRequired:
-            String(localized: "Review this rule before turning it on.", comment: "Automatic downloads: a rule that came back from a backup or a source change must be reviewed before it runs")
+            String(localized: "Review this rule before turning it on.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: a rule that came back from a backup or a source change must be reviewed before it runs")
         case .invalidConfiguration:
-            String(localized: "These settings can't be used. Check them and try again.", comment: "Automatic downloads: the rule's settings were refused")
+            String(localized: "These settings can't be used. Check them and try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule's settings were refused")
         case .unavailable:
-            String(localized: "This rule is no longer available. It was reloaded.", comment: "Automatic downloads: the rule is gone or is not in the state the action needs")
+            String(localized: "This rule is no longer available. It was reloaded.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule is gone or is not in the state the action needs")
         case .alreadyExists:
-            String(localized: "This series already has a rule. It was reloaded.", comment: "Automatic downloads: a rule for the series exists already, so a new one was not made")
+            String(localized: "This series already has a rule. It was reloaded.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: a rule for the series exists already, so a new one was not made")
         case .unsupportedKind:
-            String(localized: "Automatic downloads are not available for this kind of series.", comment: "Automatic downloads: only manga and novels have automatic downloads")
+            String(localized: "Automatic downloads are not available for this kind of series.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: only manga and novels have automatic downloads")
         case .failed:
-            String(localized: "The change could not be saved. Try again.", comment: "Automatic downloads: saving a change to a rule failed")
+            String(localized: "The change could not be saved. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: saving a change to a rule failed")
         }
     }
 }

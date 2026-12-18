@@ -141,7 +141,7 @@ struct DiscoverDetailView: View {
             statusLabel: media.status.map(DiscoverOptionLabels.status),
             sourceLabel: media.averageScore.map { "★ \($0)%" }
                 ?? (media.format.map(DiscoverOptionLabels.format)
-                    ?? String(localized: "Discover", comment: "Header label for a title without a format")),
+                    ?? String(localized: "Discover", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Header label for a title without a format")),
             onImageLoaded: viewModel.heroImageLoaded,
             onArtworkColors: { url, colors in
                 guard isCurrentArtwork(url) else { return }
@@ -701,10 +701,10 @@ private struct ResolvedSourceRow: View {
 
     private func matchMethodString(_ method: MatchMethod) -> String {
         switch method {
-        case .exactPreferred: return String(localized: "Exact Match", comment: "Source match: exact title match")
-        case .exactAlternative: return String(localized: "Exact Alt Match", comment: "Source match: exact match on an alternative title")
-        case .fuzzy: return String(format: String(localized: "Fuzzy (%.0f%%)", comment: "Source match: approximate match, score as percent"), match.score * 100)
-        case .none: return String(localized: "No Match", comment: "Source match: no match found")
+        case .exactPreferred: return String(localized: "Exact Match", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source match: exact title match")
+        case .exactAlternative: return String(localized: "Exact Alt Match", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source match: exact match on an alternative title")
+        case .fuzzy: return String(format: String(localized: "Fuzzy (%.0f%%)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source match: approximate match, score as percent"), match.score * 100)
+        case .none: return String(localized: "No Match", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Source match: no match found")
         }
     }
 }

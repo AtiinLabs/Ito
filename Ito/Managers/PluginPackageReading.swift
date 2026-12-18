@@ -13,11 +13,15 @@ nonisolated enum PluginPackageInspectionError: LocalizedError, Equatable, Sendab
         case .unreadablePackage:
             String(
                 localized: "The plugin package could not be read, so it was not installed.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error shown when a downloaded or imported plugin file is damaged or is not an Ito plugin."
             )
         case .temporaryStorageFailed:
             String(
                 localized: "The plugin package could not be checked because temporary storage failed. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error shown when Ito cannot copy a plugin file to temporary storage in order to check it."
             )
         }

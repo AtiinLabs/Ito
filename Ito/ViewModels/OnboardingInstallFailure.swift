@@ -47,12 +47,16 @@ nonisolated enum OnboardingInstallFailure {
             // The downloaded file's SHA-256 did not match the index.
             return String(
                 localized: "The download didn’t match the plugin list. Try again later.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Cause shown under a plugin that could not be installed during first-run setup, when the downloaded file did not match the checksum in the plugin list."
             )
         case .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost,
              .cannotFindHost, .dataNotAllowed, .internationalRoamingOff:
             return String(
                 localized: "Check your connection and try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Cause shown under a plugin that could not be installed during first-run setup, when the network was unavailable or dropped."
             )
         default:

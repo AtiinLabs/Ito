@@ -38,7 +38,7 @@ struct DownloadsSeriesView: View {
                 Text("No downloaded chapters", comment: "Downloaded series is empty after deletion")
             }
         }
-        .navigationTitle(series?.title ?? String(localized: "Downloads", comment: "Empty downloaded series title"))
+        .navigationTitle(series?.title ?? String(localized: "Downloads", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Empty downloaded series title"))
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) { EditButton() }
             ToolbarItem(placement: .bottomBar) {

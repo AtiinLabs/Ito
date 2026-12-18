@@ -36,7 +36,7 @@ struct PluginCallError: LocalizedError, Equatable {
         case .pluginFailed(_, let reason, _) where reason.map(Self.isSDKDecodingFailure) == true:
             self.init(kind: .incompatible, message: Self.incompatibleMessage)
         case .pluginFailed(_, let reason, .needsLogin):
-            let message = reason?.isEmpty == false ? Self.pluginMessage(reason) : String(localized: "Sign in to this source to continue.")
+            let message = reason?.isEmpty == false ? Self.pluginMessage(reason) : String(localized: "Sign in to this source to continue.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             self.init(kind: .needsLogin, message: message)
         case .pluginFailed(_, _, .contractViolation):
             self.init(kind: .incompatible, message: Self.incompatibleMessage)
@@ -44,7 +44,7 @@ struct PluginCallError: LocalizedError, Equatable {
             let kind: Kind = category == .needsSetup || category == .unauthorized ? .needsSettings : .reported
             self.init(kind: kind, message: Self.pluginMessage(reason))
         case .wasmTrap, .memoryOutOfBounds:
-            self.init(kind: .crashed, message: String(localized: "The source stopped unexpectedly. Try again."))
+            self.init(kind: .crashed, message: String(localized: "The source stopped unexpectedly. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         case .postcardDecodingError, .postcardEncodingError, .controlContractViolation, .catalogContractViolation,
              .chapterEditionsViolation, .envelopeContractViolation:
             self.init(kind: .incompatible, message: Self.incompatibleMessage)
@@ -54,15 +54,17 @@ struct PluginCallError: LocalizedError, Equatable {
             let refusal = PluginIncompatibility.loading(error) ?? .requiresNewerApp(minimumAppVersion: nil)
             self.init(kind: .incompatible, message: refusal.message)
         case .networkPolicy(.deferred(.offline)), .networkPolicy(.deferred(.unknownPath)):
-            self.init(kind: .host, message: String(localized: "Check your internet connection or try again later."))
+            self.init(kind: .host, message: String(localized: "Check your internet connection or try again later.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         case .networkPolicy(.sourceAuthorizationFailure):
             self.init(
                 kind: .needsSettings,
-                message: String(localized: "The server or account settings changed, or are incomplete.")
+                message: String(localized: "The server or account settings changed, or are incomplete.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             )
         case .exportTimedOut:
             self.init(kind: .host, message: String(
                 localized: "The source took too long to respond. It may have changed the server. Check its status before trying again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error: a plugin operation timed out and a remote write may already have happened"
             ))
         case .hostCallTimedOut(.net), .hostCallTimedOut(.protectedSource):
@@ -70,17 +72,21 @@ struct PluginCallError: LocalizedError, Equatable {
             // stays usable, so this never asks for a reload.
             self.init(kind: .host, message: String(
                 localized: "The source took too long to respond. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error: a network request the source made did not finish in time"
             ))
         case .hostCallTimedOut(.webview):
             self.init(kind: .host, message: String(
                 localized: "The source's web page took too long to respond. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error: a web page the source loaded did not respond in time"
             ))
         case .networkPolicy, .reloadDuringActiveExport, .pluginReloaded:
-            self.init(kind: .host, message: String(localized: "The source couldn't complete this request."))
+            self.init(kind: .host, message: String(localized: "The source couldn't complete this request.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         case .hostModuleError(let domain, let message):
-            self.init(kind: .host, message: domain == "webview" ? String(localized: "The source's web page failed: \(message)") : message)
+            self.init(kind: .host, message: domain == "webview" ? String(localized: "The source's web page failed: \(message)", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : message)
         }
     }
 
@@ -92,7 +98,7 @@ struct PluginCallError: LocalizedError, Equatable {
     }
 
     private static var incompatibleMessage: String {
-        String(localized: "The source sent something this version of Ito can't read. Update the source or Ito.")
+        String(localized: "The source sent something this version of Ito can't read. Update the source or Ito.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     /// The plugin couldn't read what Ito sent or encode its answer: the plugin and Ito disagree on
@@ -107,7 +113,7 @@ struct PluginCallError: LocalizedError, Equatable {
     /// ("Network error: …") are shown as the plugin gave them.
     private static func pluginMessage(_ reason: String?) -> String {
         guard let reason, !reason.isEmpty else {
-            return String(localized: "The source couldn't complete this request.")
+            return String(localized: "The source couldn't complete this request.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
         let hostPrefix = "Host error: "
         return reason.hasPrefix(hostPrefix) ? String(reason.dropFirst(hostPrefix.count)) : reason

@@ -118,23 +118,23 @@ nonisolated public enum BackupPreflightReason: Codable, Equatable, Sendable {
     public var userMessage: String {
         switch self {
         case .invalidCapabilityMetadata:
-            String(localized: "The backup's format information is damaged or from an unsupported version.")
+            String(localized: "The backup's format information is damaged or from an unsupported version.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidLibraryClosure:
-            String(localized: "A series in the backup belongs to a list the backup does not include.")
+            String(localized: "A series in the backup belongs to a list the backup does not include.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .mediaIdentityCollision:
-            String(localized: "The backup contains the same series more than once.")
+            String(localized: "The backup contains the same series more than once.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .ambiguousPluginIdentity:
-            String(localized: "A source in the backup matches more than one installed source.")
+            String(localized: "A source in the backup matches more than one installed source.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .missingPluginIdentity:
-            String(localized: "A series in the backup has no source.")
+            String(localized: "A series in the backup has no source.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .orphanedRetainedPluginState:
-            String(localized: "The backup has settings for a source it does not include.")
+            String(localized: "The backup has settings for a source it does not include.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .credentialPayloadRejected:
-            String(localized: "Saved sign-in data in the backup could not be used.")
+            String(localized: "Saved sign-in data in the backup could not be used.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidComponentData:
-            String(localized: "Part of the backup is damaged or from an unsupported version.")
+            String(localized: "Part of the backup is damaged or from an unsupported version.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidKeyData:
-            String(localized: "A setting in the backup is damaged or from an unsupported version.")
+            String(localized: "A setting in the backup is damaged or from an unsupported version.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

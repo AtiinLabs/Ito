@@ -24,14 +24,14 @@ extension MediaDetailViewModel {
             "https://anilist.co/\(media is Anime ? "anime" : "manga")/\($0)"
         }
         let pluginName = dependencies.pluginMetadata.displayName(for: pluginID)
-            ?? String(localized: "Unknown Plugin")
+            ?? String(localized: "Unknown Plugin", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         dependencies.discord.present(
             MediaDetailDiscordActivity(
                 details: media.title,
-                state: String(localized: "Viewing Details", comment: "Discord status"),
+                state: String(localized: "Viewing Details", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status"),
                 activityType: 3,
                 detailsURL: detailsURL,
-                largeImageText: String(localized: "Browsing at \(pluginName)", comment: "Discord status: source name"),
+                largeImageText: String(localized: "Browsing at \(pluginName)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: source name"),
                 imageURL: media.cover,
                 resetTimer: true
             )

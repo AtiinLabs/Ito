@@ -92,13 +92,13 @@ struct VideoUpNextCard: View {
     static func episodeLine(_ offer: UpNextOffer) -> String {
         switch (offer.episodeNumber, offer.title) {
         case let (number?, title?):
-            return String(localized: "Episode \(number) · \(title)", comment: "VoiceOver hint of the next episode button with the episode number and title; the · separates them")
+            return String(localized: "Episode \(number) · \(title)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver hint of the next episode button with the episode number and title; the · separates them")
         case let (number?, nil):
-            return String(localized: "Episode \(number)", comment: "VoiceOver hint of the next episode button with only the episode number")
+            return String(localized: "Episode \(number)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver hint of the next episode button with only the episode number")
         case let (nil, title?):
             return title
         case (nil, nil):
-            return String(localized: "Next episode", comment: "VoiceOver hint of the next episode button when the episode has neither a number nor a title")
+            return String(localized: "Next episode", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver hint of the next episode button when the episode has neither a number nor a title")
         }
     }
 
@@ -106,13 +106,13 @@ struct VideoUpNextCard: View {
     static func announcement(for offer: UpNextOffer) -> String {
         switch (offer.episodeNumber, offer.title) {
         case let (number?, title?):
-            return String(localized: "Up next: Episode \(number) · \(title)", comment: "VoiceOver announcement when the next episode card appears, with episode number and title")
+            return String(localized: "Up next: Episode \(number) · \(title)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver announcement when the next episode card appears, with episode number and title")
         case let (number?, nil):
-            return String(localized: "Up next: Episode \(number)", comment: "VoiceOver announcement when the next episode card appears, with only the episode number")
+            return String(localized: "Up next: Episode \(number)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver announcement when the next episode card appears, with only the episode number")
         case let (nil, title?):
-            return String(localized: "Up next: \(title)", comment: "VoiceOver announcement when the next episode card appears, with only the episode title")
+            return String(localized: "Up next: \(title)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver announcement when the next episode card appears, with only the episode title")
         case (nil, nil):
-            return String(localized: "Up next", comment: "VoiceOver announcement when the next episode card appears for an episode with no number or title")
+            return String(localized: "Up next", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "VoiceOver announcement when the next episode card appears for an episode with no number or title")
         }
     }
 }

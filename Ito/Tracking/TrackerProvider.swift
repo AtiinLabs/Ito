@@ -75,7 +75,7 @@ nonisolated enum TrackerTokenError: Error, Equatable, Sendable, LocalizedError {
     case rejected
 
     var errorDescription: String? {
-        String(localized: "The token was not accepted.")
+        String(localized: "The token was not accepted.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }
 

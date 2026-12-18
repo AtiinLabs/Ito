@@ -676,16 +676,22 @@ final class VideoPlayerViewModel: ObservableObject {
         case .deferred(.offline), .deferred(.unknownPath):
             return String(
                 localized: "You're offline. Connect to the internet to play this episode.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Video player error when playback needs a network connection that is not available."
             )
         case .deferred(.policyChanged), .sourceAuthorizationFailure:
             return String(
                 localized: "Playback stopped because the source or network settings changed. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Video player error when settings changed while an episode was loading or playing."
             )
         case .deferred(.expensivePath), .deferred(.constrainedPath), .foregroundPermissionRequired, .hardUserBlocked:
             return String(
                 localized: "Your network settings don't allow this episode to play right now.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Video player error when the network policy refuses to start or continue playback."
             )
         }
