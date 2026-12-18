@@ -31,7 +31,11 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
             "AVPlayerItem(",
             "addPeriodicTimeObserver",
             "removeTimeObserver",
-            "replaceCurrentItem"
+            "replaceCurrentItem",
+            "AVPlayerLayer(",
+            "AVSampleBufferDisplayLayer(",
+            "AVPlayerItemVideoOutput(",
+            "AVPictureInPictureController("
         ] {
             XCTAssertFalse(view.contains(playerAuthority))
             XCTAssertFalse(viewModel.contains(playerAuthority))
@@ -94,11 +98,13 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
     }
 
     func testNetworkAndPlayerAuthorityAreIsolatedAndDiagnosticFetchWasRemoved() throws {
-        let service = try source(
-            "Ito/Services/VideoPlayer/VideoPlayerDependencies.swift"
-        )
-        let view = try source("Ito/Views/Reader/VideoPlayerView.swift")
-        let viewModel = try source("Ito/ViewModels/VideoPlayerViewModel.swift")
+        let service = try swiftSources(in: "Ito/Services/VideoPlayer") { _ in true }
+        let view = try swiftSources(in: "Ito/Views/Reader") {
+            $0 == "VideoPlayerView.swift" || $0.hasPrefix("VideoPlayerView+")
+        }
+        let viewModel = try swiftSources(in: "Ito/ViewModels") {
+            $0 == "VideoPlayerViewModel.swift" || $0.hasPrefix("VideoPlayerViewModel+")
+        }
 
         XCTAssertTrue(service.contains("final class URLSessionVideoSubtitleLoader"))
         XCTAssertTrue(service.contains("private let session: URLSession"))
@@ -198,6 +204,18 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
                 atPath: root.appendingPathComponent("Ito/ViewModels/ReaderViewModel.swift").path
             )
         )
+    }
+
+    private func swiftSources(in directory: String, where include: (String) -> Bool) throws -> String {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let names = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(directory).path)
+            .filter { $0.hasSuffix(".swift") && include($0) }
+            .sorted()
+        return try names.map { name in
+            try String(contentsOf: root.appendingPathComponent(directory).appendingPathComponent(name), encoding: .utf8)
+        }.joined(separator: "\n")
     }
 
     private func source(_ path: String) throws -> String {

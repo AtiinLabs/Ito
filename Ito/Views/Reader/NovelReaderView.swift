@@ -704,7 +704,7 @@ enum NovelFont: String, CaseIterable, Identifiable {
         case .rubik: return .custom(weight == .bold ? "Rubik-Bold" : "Rubik-Regular", size: size)
         case .cardo: return .custom(weight == .bold ? "Cardo-Bold" : "Cardo-Regular", size: size)
         case .nunito: return .custom(weight == .bold ? "Nunito-Bold" : "Nunito-Regular", size: size)
-        case .merriweather: return .custom(weight == .bold ? "Merriweather-Bold" : "Merriweather-Regular", size: size)
+        case .merriweather: return .custom(weight == .bold ? "Merriweather36pt-Bold" : "Merriweather36pt-Regular", size: size)
         }
     }
 
@@ -719,7 +719,7 @@ enum NovelFont: String, CaseIterable, Identifiable {
         case .rubik: return UIFont(name: isBold ? "Rubik-Bold" : "Rubik-Regular", size: size) ?? fallback
         case .cardo: return UIFont(name: isBold ? "Cardo-Bold" : "Cardo-Regular", size: size) ?? fallback
         case .nunito: return UIFont(name: isBold ? "Nunito-Bold" : "Nunito-Regular", size: size) ?? fallback
-        case .merriweather: return UIFont(name: isBold ? "Merriweather-Bold" : "Merriweather-Regular", size: size) ?? fallback
+        case .merriweather: return UIFont(name: isBold ? "Merriweather36pt-Bold" : "Merriweather36pt-Regular", size: size) ?? fallback
         }
     }
 }

@@ -149,11 +149,20 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let app = openFixture()
         app.buttons["videoPlayPause"].tap()
         let surface = app.buttons["videoControlsToggle"]
+        if surface.label == "Hide Playback Controls" {
+            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
+        XCTAssertTrue(waitUntilGone(app.buttons["videoPlayPause"], timeout: 5))
         surface.pinch(withScale: 2, velocity: 2)
         let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.35))
         let end = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.8))
         start.press(forDuration: 0.05, thenDragTo: end)
-        app.buttons["videoPlaybackSettings"].tap()
+        let settingsButton = app.buttons["videoPlaybackSettings"]
+        if !settingsButton.exists {
+            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        settingsButton.tap()
         let volume = app.sliders["videoVolume"]
         XCTAssertTrue(volume.waitForExistence(timeout: 5))
         let loweredVolume = percentage(volume)
@@ -165,7 +174,11 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let leftStart = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.7))
         let leftEnd = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.3))
         leftStart.press(forDuration: 0.05, thenDragTo: leftEnd)
-        app.buttons["videoPlaybackSettings"].tap()
+        if !settingsButton.exists {
+            surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
+        settingsButton.tap()
         XCTAssertEqual(percentage(volume), loweredVolume, accuracy: 0.02)
         let rotate = app.buttons["videoRotate"]
         rotate.tap()
@@ -202,22 +215,36 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["videoNextEpisode"].waitForExistence(timeout: 5))
         app.buttons["videoPlaybackSettings"].tap()
         app.buttons["Subtitle Appearance"].tap()
-        let defaults = app.switches["Use System Defaults"]
-        XCTAssertTrue(defaults.waitForExistence(timeout: 5))
-        let nativeSwitch = defaults.switches.firstMatch
-        let control = nativeSwitch.exists ? nativeSwitch : defaults
-        XCTAssertEqual(control.value as? String, "1")
+        let systemStyle = app.switches["Use System Style"]
+        XCTAssertTrue(
+            scrollUntilHittable(systemStyle, in: app, upward: true),
+            "The Use System Style switch should be reachable by scrolling the Subtitle Appearance editor"
+        )
+        let nativeSwitch = systemStyle.switches.firstMatch
+        let control = nativeSwitch.exists ? nativeSwitch : systemStyle
+        XCTAssertEqual(control.value as? String, "1", "Use System Style should start enabled by default")
         control.tap()
         let switchedOff = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", "0"),
             object: control
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [switchedOff], timeout: 5), .completed)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [switchedOff], timeout: 5),
+            .completed,
+            "Tapping Use System Style should switch it off"
+        )
         let fontSize = app.sliders["videoSubtitleFontSize"]
-        XCTAssertTrue(fontSize.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            scrollUntilHittable(fontSize, in: app, upward: false),
+            "The Size slider should be reachable again after scrolling back up in the editor"
+        )
         let previousSize = fontSize.value as? String
         fontSize.adjust(toNormalizedSliderPosition: 0.7)
-        XCTAssertNotEqual(fontSize.value as? String, previousSize)
+        XCTAssertNotEqual(
+            fontSize.value as? String,
+            previousSize,
+            "Adjusting the Size slider should change its value"
+        )
     }
 
     func testPausedTimelineScrubCommitsAcknowledgedPosition() {
@@ -227,6 +254,61 @@ final class VideoPlayerControlsUITests: XCTestCase {
         timeline.adjust(toNormalizedSliderPosition: 0.7)
         XCTAssertTrue(waitForPosition(timeline, in: 8...11), "Releasing a paused scrub must commit the selected time, not revert to the pre-scrub position")
         XCTAssertEqual(app.buttons["videoPlayPause"].label, "Play")
+    }
+
+    func testDoubleTapCenterTogglesFillVideoFromPlaybackSettings() {
+        let app = openFixture()
+        pausePlayback(app)
+        let controlsToggle = app.buttons["videoControlsToggle"]
+        let settings = app.buttons["videoPlaybackSettings"]
+        let fillVideo = app.switches["Fill Video"]
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).doubleTap()
+        if !settings.exists {
+            controlsToggle.tap()
+        }
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        XCTAssertTrue(fillVideo.waitForExistence(timeout: 5))
+        let nativeSwitch = fillVideo.switches.firstMatch
+        let control = nativeSwitch.exists ? nativeSwitch : fillVideo
+        XCTAssertEqual(control.value as? String, "1", "A center double tap must turn Fill Video on")
+        let zoom = app.sliders["videoZoom"]
+        XCTAssertTrue(zoom.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(percentage(zoom), 1.0, "Fill Video must zoom the surface above 100%")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(waitUntilGone(fillVideo, timeout: 5), "The Playback Settings sheet did not close")
+
+        controlsToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).doubleTap()
+        if !settings.exists {
+            controlsToggle.tap()
+        }
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        XCTAssertTrue(fillVideo.waitForExistence(timeout: 5))
+        let restoredZoom = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                guard let value = zoom.value as? String else { return false }
+                let digits = value.filter { $0.isNumber || $0 == "." }
+                return Double(digits).map { $0 / 100 == 1.0 } ?? false
+            },
+            object: nil
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [restoredZoom], timeout: 5),
+            .completed,
+            "Fill Video off must restore the surface zoom to 100%"
+        )
+        let reopenedSwitch = fillVideo.switches.firstMatch
+        let reopenedControl = reopenedSwitch.exists ? reopenedSwitch : fillVideo
+        let switchedOff = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "0"),
+            object: reopenedControl
+        )
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [switchedOff], timeout: 5),
+            .completed,
+            "A second center double tap must turn Fill Video off"
+        )
     }
 
     func testEmptyEpisodeKeepsCloseAndEpisodeRecoveryAvailable() {
@@ -354,5 +436,23 @@ final class VideoPlayerControlsUITests: XCTestCase {
             object: element
         )
         return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// Swipes the app until `element` exists and is hittable, at most `maxSwipes` times.
+    private func scrollUntilHittable(
+        _ element: XCUIElement,
+        in app: XCUIApplication,
+        upward: Bool,
+        maxSwipes: Int = 6
+    ) -> Bool {
+        for _ in 0..<maxSwipes {
+            if element.exists && element.isHittable { return true }
+            if upward {
+                app.swipeUp()
+            } else {
+                app.swipeDown()
+            }
+        }
+        return element.exists && element.isHittable
     }
 }

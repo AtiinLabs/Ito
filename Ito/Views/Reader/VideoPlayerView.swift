@@ -45,14 +45,18 @@ struct VideoPlayerView: View {
     @State private var scrubPosition: Double?
     @State private var screenLocked = false
     @State private var videoZoom: CGFloat = 1
-    @State private var fillsFrame = false
+    @State private var fillsVideo = false
+    @State private var videoPresentationSize: CGSize = .zero
+    @State private var surfaceSize: CGSize = .zero
+    @State private var showSubtitleAppearance = false
+    @State private var subtitleAppearanceRequested = false
     @State private var gesture: SurfaceInteraction?
     @State private var brightnessAdjustment: VideoBrightnessAdjustment?
     @State private var seekFeedback: SeekFeedback?
 
     private enum SurfaceInteraction {
         case boost
-        case pinch(initialZoom: CGFloat)
+        case pinch(initialZoom: CGFloat, initialFillsVideo: Bool)
         case level(side: VideoSurfaceGestures.Side, initial: CGFloat, current: CGFloat)
     }
 
@@ -78,6 +82,9 @@ struct VideoPlayerView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
+            if let surface = renderSurface {
+                fullBleedSurface(surface)
+            }
 
             switch viewModel.loadPhase {
             case .idle, .loading:
@@ -90,6 +97,9 @@ struct VideoPlayerView: View {
                 contentView
             }
         }
+        .onPreferenceChange(SurfaceSizeKey.self) { surfaceSize = $0 }
+        .onChange(of: surfaceSize) { _ in refitFilledVideo() }
+        .onChange(of: videoPresentationSize) { _ in refitFilledVideo() }
         .overlay(alignment: .top) {
             if recoveryNavigationNeeded {
                 HStack(spacing: 4) { navigationControls }
@@ -102,6 +112,10 @@ struct VideoPlayerView: View {
         .background(VideoPlayerSceneGeometryBridge(geometry: sceneGeometry))
         .statusBar(hidden: true)
         .sheet(isPresented: $showPlaybackSettings) { playbackSettings }
+        .sheet(isPresented: $showSubtitleAppearance) { subtitleAppearanceSheet }
+        .onChange(of: showSubtitleAppearance) { presented in
+            if !presented { persistSubtitleAppearance() }
+        }
         .sheet(isPresented: $showEpisodes) { episodeSelector }
         .alert("Couldn't Save Subtitle Appearance", isPresented: $viewModel.subtitleAppearanceSaveFailed) {
             Button("OK", role: .cancel) {}
@@ -145,8 +159,13 @@ struct VideoPlayerView: View {
                     }
                 }
             }
+            Button("Subtitle Appearance") {
+                subtitleAppearanceRequested = true
+            }
             Button("Cancel", role: .cancel) {}
         }
+        .onChange(of: showSubtitleSelector) { _ in presentPendingSubtitleAppearance() }
+        .onChange(of: subtitleAppearanceRequested) { _ in presentPendingSubtitleAppearance() }
         .alert(
             "Continue Watching?",
             // The buttons answer the offer; closing the alert by itself never closes the player.
@@ -183,11 +202,12 @@ struct VideoPlayerView: View {
                 subtitleAppearanceValue = VideoSubtitleAppearance(rawValue: viewModel.subtitleAppearanceRaw)
             }
             refreshSubtitleStyle()
+            viewModel.setSubtitleBurnInStyle(effectiveSubtitleStyle)
         }
         .onDisappear {
             persistSubtitleAppearance()
             endSurfaceInteraction(restoreBrightness: true)
-            viewModel.disappear()
+            viewModel.presentationDidEnd()
             sceneGeometry.exitFullscreen()
         }
         .onReceive(NotificationCenter.default.publisher(for: kMACaptionAppearanceSettingsChangedNotification as Notification.Name)) { _ in
@@ -196,6 +216,7 @@ struct VideoPlayerView: View {
         .onChange(of: dynamicTypeSize) { _ in
             refreshSubtitleStyle()
         }
+        .onChange(of: effectiveSubtitleStyle) { viewModel.setSubtitleBurnInStyle($0) }
         .onReceive(viewModel.$subtitleAppearanceRaw) { rawValue in
             let appearance = VideoSubtitleAppearance(rawValue: rawValue)
             if appearance == subtitleAppearanceValue { subtitleAppearanceDirty = false }
@@ -273,17 +294,6 @@ struct VideoPlayerView: View {
         }
     }
 
-    /// "12:34", or "1:02:03" past an hour.
-    static func formattedTime(_ seconds: Double) -> String {
-        let total = Int(seconds.rounded(.down))
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let secs = total % 60
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, secs)
-            : String(format: "%d:%02d", minutes, secs)
-    }
-
     private var recoveryNavigationNeeded: Bool {
         switch viewModel.loadPhase {
         case .idle, .loading, .failure:
@@ -326,29 +336,26 @@ struct VideoPlayerView: View {
 
     @ViewBuilder
     private var contentView: some View {
-        if let surface = viewModel.playbackSurface as? AVPlayerVideoPlaybackSurface,
-           let video = viewModel.selectedVideo {
+        if let surface = renderSurface, let video = viewModel.selectedVideo {
             ZStack {
-                VideoRenderSurface(player: surface.player, fillsFrame: fillsFrame)
-                    .scaleEffect(videoZoom)
-                    .clipped()
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                VideoSurfaceGestures(enabled: !screenLocked && scenePhase == .active, controlsVisible: controlsVisible) {
-                    handleSurfaceEvent($0, surface: surface)
+                if viewModel.pictureInPictureState.isActive {
+                    pictureInPictureOverlay { viewModel.stopPictureInPicture() }
+                } else {
+                    VideoSurfaceGestures(enabled: !screenLocked && scenePhase == .active, controlsVisible: controlsVisible) {
+                        handleSurfaceEvent($0, surface: surface)
+                    }
+                    subtitleOverlay
+                    if screenLocked {
+                        unlockOverlay
+                    } else if controlsVisible {
+                        controlsOverlay(video: video)
+                            .transition(.opacity)
+                    }
+                    if !screenLocked, let segment = viewModel.activeSkipSegment, scrubPosition == nil {
+                        skipOverlay(segment)
+                    }
+                    gestureFeedback
                 }
-                subtitleOverlay
-                if screenLocked {
-                    unlockOverlay
-                } else if controlsVisible {
-                    controlsOverlay(video: video)
-                        .transition(.opacity)
-                }
-                if !screenLocked, let segment = viewModel.activeSkipSegment, scrubPosition == nil {
-                    skipOverlay(segment)
-                }
-                gestureFeedback
             }
         } else if viewModel.resumeOffer != nil {
             // Nothing plays until Continue or Start Over is chosen.
@@ -359,35 +366,43 @@ struct VideoPlayerView: View {
         }
     }
 
-    private var subtitleOverlay: some View {
-        let style = resolvedSubtitleStyle ?? subtitleStyle
-        return VStack {
-            Spacer()
-            if let subtitleText = viewModel.currentSubtitleText {
-                let edgeShadow = style.edgeShadow
-                Text(subtitleText)
-                    .font(Font(style.font))
-                    .foregroundColor(style.foregroundColor)
-                    .multilineTextAlignment(.center)
-                    .shadow(
-                        color: edgeShadow?.color ?? .clear,
-                        radius: edgeShadow?.radius ?? 0,
-                        x: edgeShadow?.x ?? 0,
-                        y: edgeShadow?.y ?? 0
-                    )
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(style.backgroundColor)
-                    .cornerRadius(style.windowCornerRadius)
-                    .padding(4)
-                    .background(style.windowColor)
-                    .cornerRadius(style.windowCornerRadius)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, max(controlsVisible ? 128 : 0, style.bottomPlacement))
-            }
+    /// The surface that paints the video, present only once playback content is ready.
+    private var renderSurface: AVPlayerVideoPlaybackSurface? {
+        guard case .content = viewModel.loadPhase, viewModel.transport.status != .failed, viewModel.selectedVideo != nil else { return nil }
+        return viewModel.playbackSurface as? AVPlayerVideoPlaybackSurface
+    }
+
+    /// Sized to the whole screen and placed outside the safe area, so the picture reaches the screen edges.
+    private func fullBleedSurface(_ surface: AVPlayerVideoPlaybackSurface) -> some View {
+        GeometryReader { proxy in
+            VideoRenderSurface(surface: surface, presentationSize: $videoPresentationSize)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .scaleEffect(videoZoom)
+                .clipped()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .preference(key: SurfaceSizeKey.self, value: proxy.size)
         }
+        .ignoresSafeArea()
+    }
+
+    private var effectiveSubtitleStyle: VideoSubtitleStyle { resolvedSubtitleStyle ?? subtitleStyle }
+
+    private var subtitleOverlay: some View {
+        VideoSubtitleOverlay(
+            cues: viewModel.currentSubtitleCues,
+            style: effectiveSubtitleStyle,
+            controlsVisible: controlsVisible,
+            bottomClearance: skipButtonVisible ? skipButtonBottomPadding + 44 + 8 : 0
+        )
         .allowsHitTesting(false)
     }
+
+    private var skipButtonVisible: Bool {
+        !screenLocked && viewModel.activeSkipSegment != nil && scrubPosition == nil
+    }
+
+    private var skipButtonBottomPadding: CGFloat { controlsVisible ? 86 : 24 }
 
     private var autoHideKey: UInt? {
         guard controlsVisible, !screenLocked, gesture == nil, viewModel.transport.status == .playing,
@@ -411,6 +426,13 @@ struct VideoPlayerView: View {
                 seekFeedback = SeekFeedback(side: side, target: target)
                 controlInteraction &+= 1
             }
+        case .doubleTapCenter:
+            guard hasPresentationSize else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                // Filled or manually zoomed goes back to fit; otherwise fill.
+                setFillsVideo(!fillsVideo && videoZoom <= 1)
+            }
         case .hold(let held):
             if held {
                 if viewModel.setPlaybackBoost(true) { gesture = .boost }
@@ -418,13 +440,16 @@ struct VideoPlayerView: View {
                 endSurfaceInteraction()
             }
         case .pinchBegan:
-            gesture = .pinch(initialZoom: videoZoom)
+            gesture = .pinch(initialZoom: videoZoom, initialFillsVideo: fillsVideo)
         case .pinchChanged(let scale):
-            if case .pinch(let initialZoom) = gesture {
-                videoZoom = min(max(initialZoom * scale, 1), 3)
+            if case .pinch(let initialZoom, _) = gesture {
+                applyPinchZoom(initialZoom * scale)
             }
         case .pinchEnded(let cancelled):
-            if case .pinch(let initialZoom) = gesture, cancelled { videoZoom = initialZoom }
+            if case .pinch(let initialZoom, let initialFillsVideo) = gesture, cancelled {
+                videoZoom = initialZoom
+                fillsVideo = initialFillsVideo
+            }
             endSurfaceInteraction()
         case .dragBegan(let side, let screen):
             let initial: CGFloat
@@ -451,6 +476,47 @@ struct VideoPlayerView: View {
         case .dragEnded:
             if case .level = gesture { endSurfaceInteraction() }
         }
+    }
+
+    private var hasPresentationSize: Bool {
+        videoPresentationSize.width > 0 && videoPresentationSize.height > 0
+    }
+
+    /// Zoom that makes the video cover the surface, from the same aspect-fit geometry the render surface uses.
+    private var fillZoom: CGFloat {
+        Self.fillScale(bounds: surfaceSize, presentation: videoPresentationSize)
+    }
+
+    private func applyPinchZoom(_ raw: CGFloat) {
+        let clamped = min(max(raw, 1), Self.maxVideoZoom)
+        let fill = fillZoom
+        guard hasPresentationSize, abs(clamped - fill) < Self.fillSnapTolerance else {
+            userChangedZoom(to: clamped)
+            return
+        }
+        if videoZoom != fill { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        videoZoom = fill
+        fillsVideo = true
+    }
+
+    /// Sets zoom by hand; moving away from fill ends fill mode.
+    private func userChangedZoom(to zoom: CGFloat) {
+        videoZoom = zoom
+        if abs(zoom - fillZoom) > Self.fillSnapTolerance { fillsVideo = false }
+    }
+
+    private func setFillsVideo(_ fills: Bool) {
+        fillsVideo = fills
+        videoZoom = fills ? fillZoom : 1
+    }
+
+    /// Keeps a filled picture covering the surface when the surface or video size changes.
+    private func refitFilledVideo() { if fillsVideo { videoZoom = fillZoom } }
+
+    private func presentPendingSubtitleAppearance() {
+        guard subtitleAppearanceRequested, !showSubtitleSelector else { return }
+        subtitleAppearanceRequested = false
+        showSubtitleAppearance = true
     }
 
     private func endSurfaceInteraction(restoreBrightness: Bool = false) {
@@ -532,18 +598,26 @@ struct VideoPlayerView: View {
                         .allowsHitTesting(false)
                 }
             Spacer(minLength: 0)
+            VideoCenterPlaybackButton(
+                isPlaying: viewModel.transport.wantsPlayback,
+                isWaiting: viewModel.transport.status == .waiting
+            ) {
+                viewModel.togglePlayback()
+                revealControls()
+            }
+            Spacer(minLength: 0)
             transportBar
                 .background(alignment: .bottom) {
                     LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
                         .allowsHitTesting(false)
+                        .ignoresSafeArea(edges: .bottom)
                 }
         }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
     }
 
-    @ViewBuilder
-    private var navigationControls: some View {
+    var closeButton: some View {
         Button(action: close) {
             Label("Close", systemImage: "xmark")
                 .labelStyle(.iconOnly)
@@ -551,6 +625,11 @@ struct VideoPlayerView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityIdentifier("videoClose")
+    }
+
+    @ViewBuilder
+    private var navigationControls: some View {
+        closeButton
         Spacer(minLength: 0)
         if viewModel.episodeCatalog.episodes.count > 1 {
             Button {
@@ -579,6 +658,9 @@ struct VideoPlayerView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityIdentifier("videoPlaybackSettings")
+            if viewModel.pictureInPictureState.isSupported {
+                pictureInPictureButton
+            }
             if let tracks = video.audioTracks, tracks.count > 1 {
                 Button {
                     revealControls()
@@ -606,6 +688,7 @@ struct VideoPlayerView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
+                .accessibilityIdentifier("videoSubtitles")
             }
             if viewModel.videos.count > 1 {
                 Button {
@@ -625,30 +708,31 @@ struct VideoPlayerView: View {
         .padding(.top, 4)
     }
 
+    private var pictureInPictureButton: some View {
+        let state = viewModel.pictureInPictureState
+        return Button {
+            revealControls()
+            viewModel.startPictureInPicture()
+        } label: {
+            Label(
+                String(localized: "Picture in Picture", comment: "Toolbar button that moves the playing video into a Picture in Picture window"),
+                systemImage: "pip.enter"
+            )
+            .labelStyle(.iconOnly)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .disabled(state.isTransitioning || !state.isPossible || state.subtitlesUnavailable)
+        .accessibilityIdentifier("videoPictureInPicture")
+        .accessibilityHint(state.subtitlesUnavailable
+            ? Text("Subtitles can't be shown in Picture in Picture for this video.", comment: "VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture")
+            : Text(verbatim: ""))
+    }
+
     private var transportBar: some View {
         let state = viewModel.transport
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                Button {
-                    viewModel.togglePlayback()
-                    revealControls()
-                } label: {
-                    let symbol = state.wantsPlayback ? "pause.fill" : "play.fill"
-                    Image(systemName: symbol)
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(state.wantsPlayback
-                    ? Text("Pause", comment: "Pauses video playback")
-                    : Text("Play", comment: "Starts or resumes video playback"))
-                .accessibilityIdentifier("videoPlayPause")
-                .keyboardShortcut(.space, modifiers: [])
-                if state.status == .waiting {
-                    ProgressView()
-                        .tint(.white)
-                }
                 if let next = viewModel.nextEpisodeIndex {
                     Button {
                         viewModel.selectEpisode(at: next)
@@ -751,7 +835,7 @@ struct VideoPlayerView: View {
                 .accessibilityIdentifier("videoSkipSegment")
             }
             .padding(.trailing, 16)
-            .padding(.bottom, controlsVisible ? 86 : 24)
+            .padding(.bottom, skipButtonBottomPadding)
         }
     }
 
@@ -780,9 +864,8 @@ struct VideoPlayerView: View {
         NavigationView {
             Form {
                 Section {
-                    Toggle("Fill Video", isOn: $fillsFrame)
-                        .onChange(of: fillsFrame) { _ in videoZoom = 1 }
-                    Slider(value: $videoZoom, in: 1...3) {
+                    Toggle("Fill Video", isOn: Binding(get: { fillsVideo }, set: { setFillsVideo($0) }))
+                    Slider(value: Binding(get: { videoZoom }, set: { userChangedZoom(to: $0) }), in: 1...Self.maxVideoZoom) {
                         Text("Video Zoom")
                     }
                     .accessibilityValue(Text(Double(videoZoom).formatted(.percent)))
@@ -861,7 +944,7 @@ struct VideoPlayerView: View {
                 } header: {
                     Text("Playback")
                 } footer: {
-                    Text("Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom.")
+                    Text("Double-tap the left or right side to seek 10 seconds, or the middle to fill or fit the screen. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom.")
                 }
                 if rotationUnavailable {
                     Text("Rotate your device to change the video orientation. The current window may not allow rotation.")
@@ -883,6 +966,18 @@ struct VideoPlayerView: View {
                     Button("Done") { showPlaybackSettings = false }
                 }
             }
+        }
+        .navigationViewStyle(.stack)
+    }
+
+    private var subtitleAppearanceSheet: some View {
+        NavigationView {
+            VideoSubtitleAppearanceView(appearance: subtitleAppearance)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showSubtitleAppearance = false }
+                    }
+                }
         }
         .navigationViewStyle(.stack)
     }
@@ -933,60 +1028,5 @@ struct VideoPlayerView: View {
         viewModel.playbackCoordinator.cancelThumbnail()
         viewModel.close()
         dismiss()
-    }
-}
-
-/// Restore the display on exit unless its brightness was subsequently changed elsewhere.
-private final class VideoBrightnessAdjustment {
-    let screen: UIScreen
-    private var restoreValue: CGFloat
-    private var lastSetValue: CGFloat?
-
-    init(screen: UIScreen) {
-        self.screen = screen
-        restoreValue = screen.brightness
-    }
-
-    func set(_ value: CGFloat) {
-        if lastSetValue != screen.brightness { restoreValue = screen.brightness }
-        screen.brightness = value
-        lastSetValue = screen.brightness
-    }
-
-    func restore() {
-        if lastSetValue == screen.brightness { screen.brightness = restoreValue }
-    }
-}
-
-/// The layer draws frames only. SwiftUI owns every playback interaction above it.
-private struct VideoRenderSurface: UIViewRepresentable {
-    let player: AVPlayer
-    let fillsFrame: Bool
-
-    func makeUIView(context: Context) -> LayerView {
-        let view = LayerView()
-        view.playerLayer.player = player
-        return view
-    }
-
-    func updateUIView(_ view: LayerView, context: Context) {
-        view.playerLayer.videoGravity = fillsFrame ? .resizeAspectFill : .resizeAspect
-        if view.playerLayer.player !== player {
-            view.playerLayer.player = player
-        }
-    }
-
-    static func dismantleUIView(_ view: LayerView, coordinator: ()) {
-        view.playerLayer.player = nil
-    }
-
-    final class LayerView: UIView {
-        override static var layerClass: AnyClass { AVPlayerLayer.self }
-
-        var playerLayer: AVPlayerLayer {
-            // `layerClass` fixes the backing layer to AVPlayerLayer for every instance.
-            // swiftlint:disable:next force_cast
-            layer as! AVPlayerLayer
-        }
     }
 }

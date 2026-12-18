@@ -345,6 +345,46 @@ final class VideoPlaybackCoordinatorFake: VideoPlaybackCoordinating {
         }
     }
 
+    private(set) var pictureInPictureState = VideoPictureInPictureState()
+    var pictureInPictureUpdateHandler: (@MainActor (VideoPictureInPictureState) -> Void)?
+    var pictureInPictureRestoreHandler: (@MainActor (@escaping @MainActor (Bool) -> Void) -> Void)?
+    private(set) var startPictureInPictureCount = 0
+    private(set) var stopPictureInPictureCount = 0
+    private(set) var subtitleBurnInCalls: [(cues: [VTTCue], style: VideoSubtitleStyle)] = []
+
+    func startPictureInPicture() {
+        startPictureInPictureCount += 1
+    }
+
+    func stopPictureInPicture() {
+        stopPictureInPictureCount += 1
+    }
+
+    func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle) {
+        subtitleBurnInCalls.append((cues: cues, style: style))
+    }
+
+    /// Publishes a PiP state change as the coordinator would.
+    func simulatePictureInPicture(_ state: VideoPictureInPictureState) {
+        pictureInPictureState = state
+        pictureInPictureUpdateHandler?(state)
+    }
+
+    /// Simulates a PiP start that never becomes active: transitioning, then stopped without ever being active.
+    func simulatePictureInPictureFailedStart() {
+        simulatePictureInPicture(VideoPictureInPictureState(isSupported: true, isPossible: true, isActive: false, isTransitioning: true))
+        simulatePictureInPicture(VideoPictureInPictureState(isSupported: true, isPossible: true, isActive: false, isTransitioning: false))
+    }
+
+    /// Simulates PiP asking to restore the user interface. Reports failure when no restore handler is set.
+    func simulateRestore(completion: @escaping @MainActor (Bool) -> Void) {
+        guard let pictureInPictureRestoreHandler else {
+            completion(false)
+            return
+        }
+        pictureInPictureRestoreHandler(completion)
+    }
+
     func emit(currentTime: Double, duration: Double) {
         timeUpdate?(currentTime, duration)
     }

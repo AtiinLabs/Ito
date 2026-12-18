@@ -1,152 +1,345 @@
 import SwiftUI
-import UIKit
 
+/// Editor for the user's subtitle appearance: live preview, presets, and per-section controls.
 struct VideoSubtitleAppearanceView: View {
     @Binding var appearance: VideoSubtitleAppearance
 
+    private static let sampleCues = [
+        VTTCue(
+            start: 0,
+            end: 1,
+            runs: [
+                VTTRun(
+                    text: String(
+                        localized: "Chapter One",
+                        comment: "Sample on-screen sign shown at the top of the subtitle appearance preview"
+                    ),
+                    isItalic: false,
+                    isBold: true,
+                    isUnderlined: false
+                )
+            ],
+            placement: .top
+        ),
+        VTTCue(
+            start: 0,
+            end: 1,
+            runs: [
+                VTTRun(
+                    text: String(
+                        localized: "Subtitles will look like this.",
+                        comment: "Sample spoken line shown in the subtitle appearance preview"
+                    ) + "\n",
+                    isItalic: false,
+                    isBold: false,
+                    isUnderlined: false
+                ),
+                VTTRun(
+                    text: String(
+                        localized: "A thought or narration in italics.",
+                        comment: "Sample italic line shown in the subtitle appearance preview"
+                    ),
+                    isItalic: true,
+                    isBold: false,
+                    isUnderlined: false
+                )
+            ],
+            placement: .bottom
+        )
+    ]
+
     var body: some View {
-            Form {
-                Section {
-                    preview
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .listRowInsets(EdgeInsets())
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text("Subtitle preview", comment: "VoiceOver label for the sample subtitle shown in subtitle appearance settings."))
-                } header: {
-                    Text("Preview", comment: "Subtitle appearance settings section containing a live sample.")
+        let system = VideoSubtitleStyle.current()
+        Form {
+            previewSection(system: system)
+            presetsSection(system: system)
+            textSection
+            outlineSection
+            backgroundSection
+            positionSection
+            subtitleStylingSection
+            systemSection
+            resetSection
+        }
+        .navigationTitle(Text("Subtitle Appearance", comment: "Navigation title for the subtitle appearance editor"))
+    }
+
+    private func previewSection(system: VideoSubtitleStyle) -> some View {
+        Section {
+            ZStack {
+                LinearGradient(colors: [Color(white: 0.22), Color(white: 0.05)], startPoint: .top, endPoint: .bottom)
+                VideoSubtitleOverlay(
+                    cues: Self.sampleCues,
+                    style: system.applying(appearance),
+                    controlsVisible: false
+                )
+            }
+            .frame(height: 220)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+        }
+    }
+
+    private func presetsSection(system: VideoSubtitleStyle) -> some View {
+        Section(header: Text("Presets", comment: "Section header for subtitle appearance presets")) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(VideoSubtitlePreset.allCases) { preset in
+                        presetButton(preset, system: system)
+                    }
                 }
+                .padding(.vertical, 4)
+            }
+        }
+    }
 
-                Section {
-                    Toggle(isOn: $appearance.usesSystemDefaults) {
-                        Text("Use System Defaults", comment: "Keep subtitle appearance linked to the device's Subtitles & Captioning preferences.")
-                    }
+    private func presetButton(_ preset: VideoSubtitlePreset, system: VideoSubtitleStyle) -> some View {
+        let look = preset.appearance(keepingLayoutOf: appearance)
+        let style = system.applying(look)
+        return Button {
+            appearance = look
+        } label: {
+            VStack(spacing: 6) {
+                Text(verbatim: "Aa")
+                    .font(Font(style.font(pointSize: 22, italic: false, bold: false)))
+                    .foregroundColor(Color(style.uiTextColor))
+                    .frame(width: 84, height: 56)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(white: 0.2)))
+                Text(verbatim: preset.title)
+                    .font(.caption)
+                    .foregroundColor(.primary)
+            }
+        }
+        .buttonStyle(.plain)
+    }
 
-                    if !appearance.usesSystemDefaults {
-                        Picker(selection: setting(\.fontFamily)) {
-                            ForEach(VideoSubtitleFontFamily.allCases) { family in
-                                Text(family.title).tag(family)
-                            }
-                        } label: {
-                            Text("Font Family", comment: "Subtitle appearance setting for the typeface family.")
-                        }
-
-                        Slider(value: setting(\.fontSize), in: 12...48, step: 1) {
-                            Text("Font Size", comment: "Subtitle appearance setting for the font size.")
-                        } minimumValueLabel: {
-                            Text(12.formatted())
-                        } maximumValueLabel: {
-                            Text(48.formatted())
-                        }
-                        .accessibilityValue(Text(appearance.fontSize.formatted()))
-                        .accessibilityIdentifier("videoSubtitleFontSize")
-
-                        colorPicker("Text Color", comment: "Subtitle appearance setting for subtitle text color.", keyPath: \.textColor)
-                        opacitySlider("Text Opacity", comment: "Subtitle appearance setting for subtitle text transparency.", keyPath: \.textOpacity)
-                        colorPicker("Background Color", comment: "Subtitle appearance setting for the text background color.", keyPath: \.backgroundColor)
-                        opacitySlider("Background Opacity", comment: "Subtitle appearance setting for the text background transparency.", keyPath: \.backgroundOpacity)
-                        colorPicker("Window Color", comment: "Subtitle appearance setting for the window surrounding the subtitle background.", keyPath: \.windowColor)
-                        opacitySlider("Window Opacity", comment: "Subtitle appearance setting for the subtitle window transparency.", keyPath: \.windowOpacity)
-
-                        Picker(selection: setting(\.textEdgeStyle)) {
-                            ForEach(VideoSubtitleTextEdge.allCases) { edge in
-                                Text(edge.title).tag(edge)
-                            }
-                        } label: {
-                            Text("Text Edge", comment: "Subtitle appearance setting for the outline or shadow around subtitle text.")
-                        }
-
-                        Slider(value: setting(\.bottomPlacement), in: 16...160, step: 4) {
-                            Text("Bottom Placement", comment: "Subtitle appearance setting for the vertical distance from the bottom edge.")
-                        } minimumValueLabel: {
-                            Text(16.formatted())
-                        } maximumValueLabel: {
-                            Text(160.formatted())
-                        }
-                        .accessibilityValue(Text(appearance.bottomPlacement.formatted()))
-                    }
-                } header: {
-                    Text("Appearance", comment: "Subtitle appearance settings section.")
-                } footer: {
-                    Text("Font size follows the device's Dynamic Type setting.", comment: "Explains that customized subtitle font sizes scale with the system accessibility text size.")
-                }
-
-                Section {
-                    Button(role: .destructive) {
-                        appearance = .systemDefault
-                    } label: {
-                        Text("Reset to System Defaults", comment: "Reset all custom subtitle appearance settings and restore the device settings.")
-                    }
-                    .disabled(appearance.usesSystemDefaults)
+    private var textSection: some View {
+        Section(header: Text("Text", comment: "Section header for subtitle text settings")) {
+            NavigationLink {
+                VideoSubtitleFontPicker(fontFamily: lookBinding(\.fontFamily))
+            } label: {
+                HStack {
+                    Text("Font", comment: "Row label that opens the subtitle font list")
+                    Spacer()
+                    Text(verbatim: appearance.fontFamily.displayName)
+                        .foregroundColor(.secondary)
                 }
             }
-            .navigationTitle(Text("Subtitle Appearance", comment: "Title of the sheet for customizing soft subtitle appearance."))
+            Picker(selection: lookBinding(\.fontWeight)) {
+                ForEach(VideoSubtitleFontWeight.allCases) { weight in
+                    Text(weightTitle(weight)).tag(weight)
+                }
+            } label: {
+                Text("Weight", comment: "Label for the subtitle font weight picker")
+            }
+            .pickerStyle(.segmented)
+            VideoSubtitleSliderRow(
+                title: Text("Size", comment: "Label for the subtitle font size slider"),
+                value: lookBinding(\.fontSize),
+                range: 12...48,
+                step: 1,
+                display: { String(format: "%.0f", $0) },
+                accessibilityID: "videoSubtitleFontSize"
+            )
+            VideoSubtitleColorRow(
+                title: Text("Text Color", comment: "Label for the subtitle text color swatches"),
+                color: lookBinding(\.textColor)
+            )
+        }
     }
 
-    private var preview: some View {
-        let style = VideoSubtitleStyle.current().applying(appearance)
-        let edge = style.edgeShadow
-        return Text("Sample subtitle", comment: "Example subtitle text in the live appearance preview.")
-            .font(Font(style.font))
-            .foregroundColor(style.foregroundColor)
-            .multilineTextAlignment(.center)
-            .shadow(color: edge?.color ?? .clear, radius: edge?.radius ?? 0, x: edge?.x ?? 0, y: edge?.y ?? 0)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(style.backgroundColor)
-            .cornerRadius(style.windowCornerRadius)
-            .padding(4)
-            .background(style.windowColor)
-            .cornerRadius(style.windowCornerRadius)
-            .padding(.bottom, style.bottomPlacement)
+    private var outlineSection: some View {
+        Section(header: Text("Outline & Shadow", comment: "Section header for subtitle outline and shadow settings")) {
+            Picker(selection: edgeChoice) {
+                ForEach(EdgeChoice.allCases) { choice in
+                    Text(choice.title).tag(choice)
+                }
+            } label: {
+                Text("Style", comment: "Label for the subtitle text edge style picker")
+            }
+            .pickerStyle(.segmented)
+            if appearance.textEdgeStyle == .outline {
+                VideoSubtitleSliderRow(
+                    title: Text("Width", comment: "Label for the subtitle outline width slider"),
+                    value: lookBinding(\.outlineWidth),
+                    range: 1...6,
+                    step: 0.5,
+                    display: { String(format: "%.1f", $0) }
+                )
+                VideoSubtitleColorRow(
+                    title: Text("Outline Color", comment: "Label for the subtitle outline color swatches"),
+                    color: lookBinding(\.edgeColor)
+                )
+            }
+        }
     }
 
+    private var backgroundSection: some View {
+        Section(header: Text("Background", comment: "Section header for the subtitle background box")) {
+            VideoSubtitleColorRow(
+                title: Text("Background Color", comment: "Label for the subtitle background color swatches"),
+                color: lookBinding(\.backgroundColor)
+            )
+            VideoSubtitleSliderRow(
+                title: Text("Opacity", comment: "Label for the subtitle background opacity slider"),
+                value: lookBinding(\.backgroundOpacity),
+                range: 0...1,
+                step: 0.05,
+                display: { String(format: "%.0f%%", $0 * 100) }
+            )
+            VideoSubtitleSliderRow(
+                title: Text("Corner Radius", comment: "Label for the subtitle background corner radius slider"),
+                value: lookBinding(\.backgroundCornerRadius),
+                range: 0...16,
+                step: 1,
+                display: { String(format: "%.0f", $0) }
+            )
+        }
+    }
+
+    private var positionSection: some View {
+        Section(header: Text("Position", comment: "Section header for subtitle position settings")) {
+            Picker(selection: setting(\.placement)) {
+                ForEach(VideoSubtitlePlacement.allCases) { placement in
+                    Text(placementTitle(placement)).tag(placement)
+                }
+            } label: {
+                Text("Placement", comment: "Label for the subtitle placement picker")
+            }
+            .pickerStyle(.segmented)
+            VideoSubtitleSliderRow(
+                title: Text("Distance from Edge", comment: "Label for the subtitle distance from the screen edge slider"),
+                value: setting(\.edgeDistance),
+                range: 8...160,
+                step: 1,
+                display: { String(format: "%.0f", $0) }
+            )
+            Toggle(isOn: setting(\.staysAboveControls)) {
+                Text("Stay Above Controls", comment: "Toggle that keeps subtitles above the playback controls")
+            }
+        }
+    }
+
+    private var subtitleStylingSection: some View {
+        Section(
+            header: Text("Subtitle Styling", comment: "Section header for the subtitle styling toggle"),
+            footer: Text(
+                "Keeps the colors and positions set by the subtitle file. Your font, size, and outline still apply.",
+                comment: "Footer explaining that the subtitle styling toggle keeps the subtitle file's own colors and positions"
+            )
+        ) {
+            Toggle(isOn: setting(\.usesSubtitleStyling)) {
+                Text("Use Subtitle Styling", comment: "Toggle that applies the subtitle file's own styling")
+            }
+        }
+    }
+
+    private var systemSection: some View {
+        Section(
+            header: EmptyView(),
+            footer: Text(
+                "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning.",
+                comment: "Footer explaining the use system style toggle"
+            )
+        ) {
+            Toggle(isOn: setting(\.usesSystemDefaults)) {
+                Text("Use System Style", comment: "Toggle that uses the system subtitle font and colors")
+            }
+        }
+    }
+
+    private var resetSection: some View {
+        Section {
+            Button(role: .destructive) {
+                appearance = .systemDefault
+            } label: {
+                Text("Reset to Default", comment: "Button that restores the default subtitle appearance")
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// Two-way binding for a setting that does not change the look (placement, distance, toggles).
     private func setting<Value>(_ keyPath: WritableKeyPath<VideoSubtitleAppearance, Value>) -> Binding<Value> {
         Binding(
             get: { appearance[keyPath: keyPath] },
-            set: { value in
-                appearance[keyPath: keyPath] = value
-                appearance.usesSystemDefaults = false
-            }
+            set: { appearance[keyPath: keyPath] = $0 }
         )
     }
 
-    private func colorPicker(
-        _ title: LocalizedStringKey,
-        comment: StaticString,
-        keyPath: WritableKeyPath<VideoSubtitleAppearance, VideoSubtitleColor>
-    ) -> some View {
-        ColorPicker(selection: Binding(
-            get: { appearance[keyPath: keyPath].color },
-            set: { color in
-                var red: CGFloat = 0
-                var green: CGFloat = 0
-                var blue: CGFloat = 0
-                UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: nil)
-                appearance[keyPath: keyPath] = VideoSubtitleColor(
-                    red: Double(red),
-                    green: Double(green),
-                    blue: Double(blue)
-                )
-                appearance.usesSystemDefaults = false
-            }
-        ), supportsOpacity: false) {
-            Text(title, comment: comment)
+    /// Binding for a look setting. Changing it turns off system style so the edit takes effect.
+    private func lookBinding<Value>(_ keyPath: WritableKeyPath<VideoSubtitleAppearance, Value>) -> Binding<Value> {
+        Binding(
+            get: { appearance[keyPath: keyPath] },
+            set: { updateLook(keyPath, $0) }
+        )
+    }
+
+    private func updateLook<Value>(_ keyPath: WritableKeyPath<VideoSubtitleAppearance, Value>, _ value: Value) {
+        appearance[keyPath: keyPath] = value
+        appearance.usesSystemDefaults = false
+    }
+
+    private var edgeChoice: Binding<EdgeChoice> {
+        Binding(
+            get: { EdgeChoice(textEdgeStyle: appearance.textEdgeStyle) },
+            set: { updateLook(\.textEdgeStyle, $0.textEdge) }
+        )
+    }
+
+    private func weightTitle(_ weight: VideoSubtitleFontWeight) -> String {
+        switch weight {
+        case .regular:
+            return String(localized: "Regular", comment: "Subtitle font weight option for regular text")
+        case .medium:
+            return String(localized: "Medium", comment: "Subtitle font weight option for medium text")
+        case .bold:
+            return String(localized: "Bold", comment: "Subtitle font weight option for bold text")
         }
     }
 
-    private func opacitySlider(
-        _ title: LocalizedStringKey,
-        comment: StaticString,
-        keyPath: WritableKeyPath<VideoSubtitleAppearance, Double>
-    ) -> some View {
-        Slider(value: setting(keyPath), in: 0...1, step: 0.05) {
-            Text(title, comment: comment)
-        } minimumValueLabel: {
-            Text(0.0.formatted(.percent))
-        } maximumValueLabel: {
-            Text(1.0.formatted(.percent))
+    private func placementTitle(_ placement: VideoSubtitlePlacement) -> String {
+        switch placement {
+        case .top:
+            return String(localized: "Top", comment: "Subtitle placement option at the top of the screen")
+        case .bottom:
+            return String(localized: "Bottom", comment: "Subtitle placement option at the bottom of the screen")
         }
-        .accessibilityValue(Text(appearance[keyPath: keyPath].formatted(.percent)))
+    }
+}
+
+/// Simplified text edge choices shown in the outline and shadow picker.
+private enum EdgeChoice: CaseIterable, Identifiable {
+    case off
+    case shadow
+    case outline
+
+    var id: Self { self }
+
+    init(textEdgeStyle: VideoSubtitleTextEdge) {
+        switch textEdgeStyle {
+        case .none: self = .off
+        case .outline: self = .outline
+        case .dropShadow, .raised, .depressed, .uniform: self = .shadow
+        }
+    }
+
+    var textEdge: VideoSubtitleTextEdge {
+        switch self {
+        case .off: return .none
+        case .shadow: return .dropShadow
+        case .outline: return .outline
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .off:
+            return String(localized: "None", comment: "Subtitle text edge option with no outline or shadow")
+        case .shadow:
+            return String(localized: "Shadow", comment: "Subtitle text edge option with a drop shadow")
+        case .outline:
+            return String(localized: "Outline", comment: "Subtitle text edge option with an outline")
+        }
     }
 }

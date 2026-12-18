@@ -11,6 +11,8 @@ struct VideoSurfaceGestures: UIViewRepresentable {
     enum Event {
         case tap
         case doubleTap(Side)
+        /// A double tap in the middle third toggles between fitting and filling the screen.
+        case doubleTapCenter
         case hold(Bool)
         case pinchBegan
         case pinchChanged(CGFloat)
@@ -86,7 +88,15 @@ struct VideoSurfaceGestures: UIViewRepresentable {
         }
 
         @objc private func doubleTap(_ gesture: UITapGestureRecognizer) {
-            onEvent?(.doubleTap(side(at: gesture.location(in: self))))
+            let x = gesture.location(in: self).x
+            let third = bounds.width / 3
+            if x < bounds.minX + third {
+                onEvent?(.doubleTap(.left))
+            } else if x > bounds.maxX - third {
+                onEvent?(.doubleTap(.right))
+            } else {
+                onEvent?(.doubleTapCenter)
+            }
         }
 
         @objc private func hold(_ gesture: UILongPressGestureRecognizer) {

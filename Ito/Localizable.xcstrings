@@ -1315,6 +1315,9 @@
     "A source in the backup matches more than one installed source." : {
 
     },
+    "A thought or narration in italics." : {
+      "comment" : "Sample italic line shown in the subtitle appearance preview"
+    },
     "A web view is not available during settings diagnostics." : {
 
     },
@@ -1501,7 +1504,10 @@
 
     },
     "Appearance" : {
-      "comment" : "Reader settings tab: colors and brightness\nSubtitle appearance settings section."
+      "comment" : "Reader settings tab: colors and brightness"
+    },
+    "Appearance changes apply to separate subtitle tracks. Subtitles burned into the video cannot be changed." : {
+
     },
     "Apply" : {
 
@@ -1626,6 +1632,12 @@
     "Back" : {
 
     },
+    "Background" : {
+      "comment" : "Section header for the subtitle background box"
+    },
+    "Background Color" : {
+      "comment" : "Label for the subtitle background color swatches"
+    },
     "Background Updates" : {
 
     },
@@ -1644,6 +1656,36 @@
     "Backup State" : {
 
     },
+    "Bangumi accepted part of this update. Review the entry in Bangumi before trying again." : {
+
+    },
+    "Bangumi did not confirm this progress. Review the entry on Bangumi before trying again." : {
+
+    },
+    "Bangumi does not support the selected library status." : {
+
+    },
+    "Bangumi progress cannot be lowered in Ito. Change it on Bangumi." : {
+
+    },
+    "Bangumi rejected this personal access token. Create a new token with the needed permissions and sign in again." : {
+
+    },
+    "Bangumi reports library state %lld, which Ito does not support yet." : {
+      "comment" : "The interpolated number is the tracker’s unknown collection status code."
+    },
+    "Bangumi returned an incomplete episode list. Try again before saving progress." : {
+
+    },
+    "Bangumi returned an incomplete or mismatched entry. Check that this entry is accessible in Bangumi." : {
+
+    },
+    "Bangumi sign-in could not be saved securely. Try again." : {
+
+    },
+    "Bangumi's episode ordering is ambiguous. Ito could not safely update progress." : {
+
+    },
     "Banner %lld of %lld" : {
       "comment" : "Accessibility value for the Discover banner hero: which banner is shown out of how many.",
       "localizations" : {
@@ -1657,6 +1699,9 @@
     },
     "Best Match" : {
 
+    },
+    "Bold" : {
+      "comment" : "Subtitle font weight option for bold text"
     },
     "Bookmark" : {
       "comment" : "Waiting change kind: chapter bookmark"
@@ -1678,6 +1723,12 @@
     },
     "Bookmarks unavailable" : {
       "comment" : "Series details: chapter bookmarks cannot be changed in this build."
+    },
+    "Bottom" : {
+      "comment" : "Subtitle placement option at the bottom of the screen"
+    },
+    "Boxed" : {
+      "comment" : "Subtitle appearance preset with text on a dark rounded box"
     },
     "Brightness" : {
 
@@ -1773,6 +1824,9 @@
           }
         }
       }
+    },
+    "Chapter One" : {
+      "comment" : "Sample on-screen sign shown at the top of the subtitle appearance preview"
     },
     "Chapter actions" : {
       "comment" : "VoiceOver label for the button that opens actions for one chapter on a series' chapter list."
@@ -1917,6 +1971,9 @@
     "Choose where each server category goes in Ito." : {
       "comment" : "Instruction at the top of Category Mapping"
     },
+    "Classic Yellow" : {
+      "comment" : "Subtitle appearance preset with yellow text and an outline"
+    },
     "Clear" : {
       "comment" : "Button that clears the chapter selection\nButton: clear all history entries"
     },
@@ -1952,6 +2009,9 @@
     },
     "Close Settings" : {
 
+    },
+    "Color swatch" : {
+      "comment" : "Accessibility label for a preset subtitle color swatch"
     },
     "Community" : {
 
@@ -2062,6 +2122,9 @@
     "Copy from" : {
       "comment" : "Caption above the server address Ito's state will be copied from"
     },
+    "Corner Radius" : {
+      "comment" : "Label for the subtitle background corner radius slider"
+    },
     "Could not install \"%@\": %@" : {
       "localizations" : {
         "en" : {
@@ -2086,6 +2149,9 @@
 
     },
     "Couldn't Load Saved Item" : {
+
+    },
+    "Couldn't Save Subtitle Appearance" : {
 
     },
     "Couldn't change this setting. Ito reloaded the current server state." : {
@@ -2199,6 +2265,9 @@
     "Create a list below to organize your library." : {
 
     },
+    "Create a token that can read and update your Bangumi collection. Paste it here, and renew it on Bangumi when it expires." : {
+
+    },
     "Create in Ito" : {
       "comment" : "Button that creates an Ito category named after the server category and maps to it"
     },
@@ -2210,6 +2279,9 @@
     },
     "Current Usage" : {
 
+    },
+    "Custom Color" : {
+      "comment" : "Label for the custom subtitle color picker"
     },
     "Damaged download" : {
       "comment" : "Upload row: the saved copy of this upload failed verification and must be deleted before downloading again."
@@ -2244,6 +2316,9 @@
     },
     "Debug logs could not be loaded. Please try again." : {
 
+    },
+    "Default" : {
+      "comment" : "Subtitle appearance preset that restores the default look"
     },
     "Delete" : {
       "comment" : "Delete selected downloaded chapters\nDownloads manager: delete selected series"
@@ -2390,6 +2465,9 @@
     "Dismiss" : {
       "comment" : "Accessibility label of the button that closes the notice about downloads that were cancelled when a series was linked to another source.\nBanner button that closes the partly finished server action notice\nReview sheet: decide not to download these chapters"
     },
+    "Distance from Edge" : {
+      "comment" : "Label for the subtitle distance from the screen edge slider"
+    },
     "Doesn't match the allowed steps." : {
 
     },
@@ -2401,6 +2479,9 @@
     },
     "Done on the server" : {
       "comment" : "Series details: a server action finished and the server reported it done."
+    },
+    "Double-tap the left or right side to seek 10 seconds, or the middle to fill or fit the screen. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." : {
+
     },
     "Download" : {
       "comment" : "Backfill sheet: queue the ticked chapters\nChapter menu: save this chapter for offline reading"
@@ -2831,6 +2912,9 @@
     "Files opens when you continue." : {
 
     },
+    "Fill Video" : {
+
+    },
     "Filter" : {
       "comment" : "History: filter button"
     },
@@ -2883,6 +2967,9 @@
           }
         }
       }
+    },
+    "Font" : {
+      "comment" : "Navigation title for the subtitle font list\nRow label that opens the subtitle font list"
     },
     "Format" : {
 
@@ -2943,6 +3030,9 @@
     },
     "Hide List" : {
       "comment" : "Toolbar button that hides the list column so the detail fills the width."
+    },
+    "Hide Playback Controls" : {
+      "comment" : "Accessibility action on the video surface"
     },
     "High to Low" : {
 
@@ -3006,6 +3096,9 @@
     },
     "Include" : {
 
+    },
+    "Included with Ito" : {
+      "comment" : "Section header for font families bundled with the app"
     },
     "Incognito Mode" : {
 
@@ -3124,6 +3217,9 @@
           }
         }
       }
+    },
+    "Ito could not confirm whether Bangumi saved this update. Check the entry before trying again." : {
+
     },
     "Ito could not open the device Settings app. Open it yourself and allow notifications for Ito." : {
       "comment" : "Automatic downloads: the alert when the device Settings app could not be opened"
@@ -3258,6 +3354,9 @@
     "Keeps the chapters after the last one you read downloaded as you read." : {
       "comment" : "Rule sheet: explains the mode that keeps the next unread chapters downloaded"
     },
+    "Keeps the colors and positions set by the subtitle file. Your font, size, and outline still apply." : {
+      "comment" : "Footer explaining that the subtitle styling toggle keeps the subtitle file's own colors and positions"
+    },
     "Key: %@" : {
 
     },
@@ -3288,6 +3387,9 @@
     },
     "Labels unavailable." : {
 
+    },
+    "Large" : {
+      "comment" : "Subtitle appearance preset with larger text"
     },
     "Larger Text" : {
 
@@ -3446,6 +3548,9 @@
     "Local progress not updated" : {
 
     },
+    "Lock Playback Controls" : {
+
+    },
     "Locked" : {
       "comment" : "Review row: the chapter is locked behind a paywall\nUpload row: the source marks this upload locked for the account, so it cannot be downloaded.\nVoiceOver label for a chapter or episode the source has locked behind payment or early access."
     },
@@ -3566,6 +3671,9 @@
     "Media details are unavailable." : {
 
     },
+    "Medium" : {
+      "comment" : "Subtitle font weight option for medium text"
+    },
     "Merge" : {
 
     },
@@ -3598,6 +3706,9 @@
     },
     "Monospace" : {
       "comment" : "Reading font: generic monospaced face"
+    },
+    "Monospaced" : {
+      "comment" : "Subtitle font option that uses a monospaced system design"
     },
     "More Chapters" : {
       "comment" : "Download preset editor: the More type."
@@ -3762,6 +3873,9 @@
     "Next Chapters" : {
       "comment" : "Download preset editor: the Next type."
     },
+    "Next Episode" : {
+
+    },
     "Next Page" : {
 
     },
@@ -3925,7 +4039,7 @@
 
     },
     "None" : {
-
+      "comment" : "Subtitle text edge option with no outline or shadow"
     },
     "None selected" : {
 
@@ -3952,6 +4066,9 @@
 
     },
     "Not set" : {
+
+    },
+    "Not signed in to Bangumi." : {
 
     },
     "Not signed in to MangaBaka." : {
@@ -4100,6 +4217,9 @@
     "Only these groups: %@" : {
       "comment" : "Automatic downloads: the rule takes chapters of the chosen groups. The placeholder is the list of group names."
     },
+    "Opacity" : {
+      "comment" : "Label for the subtitle background opacity slider"
+    },
     "Open" : {
 
     },
@@ -4196,6 +4316,15 @@
     "Other uploads in this range" : {
       "comment" : "Download preview section: uploads of chapters in the range that were not chosen for download, such as another group's upload of the same chapter or an extra upload from a selected group."
     },
+    "Outline" : {
+      "comment" : "Subtitle appearance preset with white text and a heavy outline\nSubtitle text edge option with an outline"
+    },
+    "Outline & Shadow" : {
+      "comment" : "Section header for subtitle outline and shadow settings"
+    },
+    "Outline Color" : {
+      "comment" : "Label for the subtitle outline color swatches"
+    },
     "Outside the allowed range." : {
 
     },
@@ -4235,192 +4364,6 @@
     },
     "Partly done on the server" : {
       "comment" : "Banner: a server action finished for some chapters and failed for others\nSeries details: a server action finished for some chapters and failed for others."
-    },
-    "Hide Playback Controls" : {
-      "comment" : "Accessibility action on the video surface"
-    },
-    "Play" : {
-      "comment" : "Starts or resumes video playback"
-    },
-    "Playback Position" : {
-      "comment" : "Accessibility label for the video timeline slider"
-    },
-    "Playback couldn’t continue." : {
-      "comment" : "Error shown when the video player fails after loading a stream"
-    },
-    "Show Playback Controls" : {
-      "comment" : "Accessibility action on the video surface"
-    },
-    "Skip Intro" : {
-      "comment" : "Button that seeks to the end of an anime opening"
-    },
-    "Skip Outro" : {
-      "comment" : "Button that seeks to the end of an anime ending"
-    },
-    "Bangumi accepted part of this update. Review the entry in Bangumi before trying again." : {
-
-    },
-    "Bangumi did not confirm this progress. Review the entry on Bangumi before trying again." : {
-
-    },
-    "Bangumi does not support the selected library status." : {
-
-    },
-    "Bangumi progress cannot be lowered in Ito. Change it on Bangumi." : {
-
-    },
-    "Bangumi rejected this personal access token. Create a new token with the needed permissions and sign in again." : {
-
-    },
-    "Bangumi reports library state %lld, which Ito does not support yet." : {
-      "comment" : "The interpolated number is the tracker’s unknown collection status code."
-    },
-    "Bangumi returned an incomplete episode list. Try again before saving progress." : {
-
-    },
-    "Bangumi returned an incomplete or mismatched entry. Check that this entry is accessible in Bangumi." : {
-
-    },
-    "Bangumi sign-in could not be saved securely. Try again." : {
-
-    },
-    "Bangumi's episode ordering is ambiguous. Ito could not safely update progress." : {
-
-    },
-    "Create a token that can read and update your Bangumi collection. Paste it here, and renew it on Bangumi when it expires." : {
-
-    },
-    "Ito could not confirm whether Bangumi saved this update. Check the entry before trying again." : {
-
-    },
-    "Not signed in to Bangumi." : {
-
-    },
-    "Sign in to Bangumi with a personal access token." : {
-
-    },
-    "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed." : {
-
-    },
-    "The linked Bangumi id is invalid." : {
-
-    },
-    "The requested progress is outside Bangumi's supported range." : {
-
-    },
-    "The saved Bangumi credential could not be read. Sign in again." : {
-
-    },
-    "This entry is unavailable or private on Bangumi. Make sure it is accessible to your account." : {
-
-    },
-    "Appearance changes apply to separate subtitle tracks. Subtitles burned into the video cannot be changed." : {
-
-    },
-    "Background Color" : {
-      "comment" : "Subtitle appearance: color directly behind the subtitle text."
-    },
-    "Background Opacity" : {
-      "comment" : "Subtitle appearance: opacity of the background directly behind the text."
-    },
-    "Bottom Placement" : {
-      "comment" : "Subtitle appearance setting for the vertical distance from the bottom edge."
-    },
-    "Couldn't Save Subtitle Appearance" : {
-
-    },
-    "Depressed" : {
-      "comment" : "Subtitle text edge style: a shadow that makes the letters appear inset, not an emotional state."
-    },
-    "Double-tap either side to seek 10 seconds. Swipe up or down on the left for brightness and on the right for playback volume. Hold to play at twice the speed. Pinch to zoom." : {
-
-    },
-    "Drop Shadow" : {
-      "comment" : "Subtitle text edge style: a shadow behind the letters."
-    },
-    "Fill Video" : {
-
-    },
-    "Font Family" : {
-      "comment" : "Subtitle appearance setting for the typeface family."
-    },
-    "Font Size" : {
-      "comment" : "Subtitle appearance setting for the font size."
-    },
-    "Font size follows the device's Dynamic Type setting." : {
-      "comment" : "Explains that customized subtitle font sizes scale with the system accessibility text size."
-    },
-    "Lock Playback Controls" : {
-
-    },
-    "Monospaced" : {
-      "comment" : "Subtitle font family: characters have equal widths."
-    },
-    "Next Episode" : {
-
-    },
-    "Playback" : {
-      "comment" : "Video player settings section."
-    },
-    "Playback Settings" : {
-
-    },
-    "Playback Volume" : {
-
-    },
-    "Raised" : {
-      "comment" : "Subtitle text edge style: a shadow that makes the letters appear raised."
-    },
-    "Reset to System Defaults" : {
-      "comment" : "Reset all custom subtitle appearance settings and restore the device settings."
-    },
-    "Restore Orientation" : {
-
-    },
-    "Rotate to Landscape" : {
-
-    },
-    "Rotate your device to change the video orientation. The current window may not allow rotation." : {
-
-    },
-    "Sample subtitle" : {
-      "comment" : "Example subtitle text in the live appearance preview."
-    },
-    "Subtitle Appearance" : {
-      "comment" : "Title of the sheet for customizing soft subtitle appearance."
-    },
-    "Subtitle preview" : {
-      "comment" : "VoiceOver label for the sample subtitle shown in subtitle appearance settings."
-    },
-    "Text Color" : {
-      "comment" : "Subtitle appearance: color of the subtitle letters."
-    },
-    "Text Edge" : {
-      "comment" : "Subtitle appearance setting for the outline or shadow around subtitle text."
-    },
-    "Text Opacity" : {
-      "comment" : "Subtitle appearance: opacity of the subtitle letters."
-    },
-    "Uniform" : {
-      "comment" : "Subtitle text edge style: an even shadow around the letters."
-    },
-    "Unlock Playback Controls" : {
-
-    },
-    "Use System Defaults" : {
-      "comment" : "Keep subtitle appearance linked to the device's Subtitles & Captioning preferences."
-    },
-    "Video Zoom" : {
-
-    },
-    "Window Color" : {
-      "comment" : "Subtitle appearance: color of the larger box surrounding the text background."
-    },
-    "Window Opacity" : {
-      "comment" : "Subtitle appearance: opacity of the larger box surrounding the text background."
-    },
-    "Your changes apply to this playback, but could not be saved. Open Playback Settings and try again." : {
-
     },
     "Pause" : {
       "comment" : "Pauses video playback\nRule sheet: pause the rule"
@@ -4476,11 +4419,38 @@
     "Personal Access Token" : {
 
     },
+    "Picture in Picture" : {
+      "comment" : "Toolbar button that moves the playing video into a Picture in Picture window"
+    },
+    "Placement" : {
+      "comment" : "Label for the subtitle placement picker"
+    },
     "Planning" : {
 
     },
+    "Play" : {
+      "comment" : "Starts or resumes video playback"
+    },
+    "Playback" : {
+      "comment" : "Video player settings section."
+    },
+    "Playback Position" : {
+      "comment" : "Accessibility label for the video timeline slider"
+    },
+    "Playback Settings" : {
+
+    },
+    "Playback Volume" : {
+
+    },
+    "Playback couldn’t continue." : {
+      "comment" : "Error shown when the video player fails after loading a stream"
+    },
     "Playback stopped because the source or network settings changed. Try again." : {
       "comment" : "Video player error when settings changed while an episode was loading or playing."
+    },
+    "Playing in Picture in Picture" : {
+      "comment" : "Placeholder shown in the player while its video plays in a Picture in Picture window"
     },
     "Please drop a valid .ito plugin file." : {
 
@@ -4517,6 +4487,9 @@
     },
     "Popular This Season" : {
 
+    },
+    "Position" : {
+      "comment" : "Section header for subtitle position settings"
     },
     "Prefer %@" : {
       "comment" : "Automatic downloads: the rule prefers the chapters of one group. The placeholder is the group's name."
@@ -4573,8 +4546,11 @@
     "Preserved local" : {
 
     },
+    "Presets" : {
+      "comment" : "Section header for subtitle appearance presets"
+    },
     "Preview" : {
-      "comment" : "Section header above the counts of what will be sent\nSubtitle appearance settings section containing a live sample."
+      "comment" : "Section header above the counts of what will be sent"
     },
     "Previous" : {
       "comment" : "Featured carousel control: shows the previous item."
@@ -4846,6 +4822,9 @@
     "Refreshing sources" : {
       "comment" : "VoiceOver label of the progress indicator shown while every repository's source list is being refreshed."
     },
+    "Regular" : {
+      "comment" : "Subtitle font weight option for regular text"
+    },
     "Reject" : {
 
     },
@@ -5014,6 +4993,9 @@
     "Reset Network and Prefetch Settings?" : {
       "comment" : "Confirmation of scoped settings reset"
     },
+    "Reset to Default" : {
+      "comment" : "Button that restores the default subtitle appearance"
+    },
     "Resolve Conflicting Data" : {
 
     },
@@ -5021,6 +5003,9 @@
 
     },
     "Restore Failed" : {
+
+    },
+    "Restore Orientation" : {
 
     },
     "Restore Report" : {
@@ -5140,8 +5125,14 @@
     "Right to Left" : {
       "comment" : "Reading mode"
     },
+    "Rotate to Landscape" : {
+
+    },
+    "Rotate your device to change the video orientation. The current window may not allow rotation." : {
+
+    },
     "Rounded" : {
-      "comment" : "Reading font: the system rounded face"
+      "comment" : "Reading font: the system rounded face\nSubtitle font option that uses a rounded system design"
     },
     "Run" : {
 
@@ -5502,7 +5493,7 @@
 
     },
     "Serif" : {
-      "comment" : "Reading font: generic serif face"
+      "comment" : "Reading font: generic serif face\nSubtitle font option that uses a serif system design"
     },
     "Server" : {
       "comment" : "Label for the server address being connected"
@@ -5573,6 +5564,9 @@
     "Settings unavailable" : {
 
     },
+    "Shadow" : {
+      "comment" : "Subtitle text edge option with a drop shadow"
+    },
     "Shared or saved from this iPhone." : {
 
     },
@@ -5585,11 +5579,14 @@
     "Show Details" : {
       "comment" : "Toolbar button that reveals the detail column beside the list."
     },
-    "Show less" : {
-
-    },
     "Show List" : {
       "comment" : "Toolbar button that reveals the list column beside the detail."
+    },
+    "Show Playback Controls" : {
+      "comment" : "Accessibility action on the video surface"
+    },
+    "Show less" : {
+
     },
     "Show management pages" : {
       "comment" : "Capability: browse this server's management pages"
@@ -5618,6 +5615,9 @@
     "Sign Out" : {
 
     },
+    "Sign in to Bangumi with a personal access token." : {
+
+    },
     "Sign in to MangaBaka again." : {
 
     },
@@ -5625,6 +5625,9 @@
       "comment" : "Capability: sign in to this server"
     },
     "Sign in to this source to continue." : {
+
+    },
+    "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed." : {
 
     },
     "Signing in through" : {
@@ -5639,6 +5642,9 @@
     "Site verification" : {
       "comment" : "VoiceOver label of the web page that completes a website's human-verification check."
     },
+    "Size" : {
+      "comment" : "Label for the subtitle font size slider"
+    },
     "Size is known after download." : {
       "comment" : "Download preview: the size of the chapters cannot be known before they are downloaded."
     },
@@ -5647,6 +5653,12 @@
     },
     "Skip Completed Series" : {
 
+    },
+    "Skip Intro" : {
+      "comment" : "Button that seeks to the end of an anime opening"
+    },
+    "Skip Outro" : {
+      "comment" : "Button that seeks to the end of an anime ending"
     },
     "Skipped" : {
 
@@ -5786,11 +5798,17 @@
     "Status" : {
       "comment" : "Section header for waiting and paused sync counts"
     },
+    "Stay Above Controls" : {
+      "comment" : "Toggle that keeps subtitles above the playback controls"
+    },
     "Still in library" : {
 
     },
     "Still queuing downloads" : {
       "comment" : "Series details: a download was tapped while an earlier download request was still being queued, so nothing was queued for the new one."
+    },
+    "Stop Picture in Picture" : {
+      "comment" : "Button that closes the Picture in Picture window while the player stays open"
     },
     "Stop Tracking" : {
 
@@ -5867,8 +5885,23 @@
         }
       }
     },
+    "Style" : {
+      "comment" : "Label for the subtitle text edge style picker"
+    },
+    "Subtitle Appearance" : {
+      "comment" : "Navigation title for the subtitle appearance editor"
+    },
+    "Subtitle Styling" : {
+      "comment" : "Section header for the subtitle styling toggle"
+    },
     "Subtitles" : {
       "comment" : "Subtitle button when no subtitle is selected"
+    },
+    "Subtitles can't be shown in Picture in Picture for this video." : {
+      "comment" : "VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture"
+    },
+    "Subtitles will look like this." : {
+      "comment" : "Sample spoken line shown in the subtitle appearance preview"
     },
     "Suggested: %@" : {
       "comment" : "Category mapping suggestion. The placeholder is an Ito category with the same name."
@@ -5941,7 +5974,7 @@
 
     },
     "System" : {
-      "comment" : "Reader background theme: follows the system appearance\nReading font: the system font"
+      "comment" : "Reader background theme: follows the system appearance\nReading font: the system font\nSubtitle font option that uses the system font"
     },
     "System follows your device's Light or Dark Mode setting." : {
 
@@ -5974,7 +6007,10 @@
 
     },
     "Text" : {
-      "comment" : "Reader settings tab: font size and family"
+      "comment" : "Reader settings tab: font size and family\nSection header for subtitle text settings"
+    },
+    "Text Color" : {
+      "comment" : "Label for the subtitle text color swatches"
     },
     "That doesn't look like this provider's return address." : {
 
@@ -6102,6 +6138,9 @@
     "The library update check could not finish. Please try again." : {
 
     },
+    "The linked Bangumi id is invalid." : {
+
+    },
     "The linked MangaBaka id is invalid." : {
 
     },
@@ -6178,6 +6217,12 @@
 
     },
     "The request may have reached the server. It may still be running or may have finished. Check its current state before trying again; Ito doesn't roll back or resend anything on its own." : {
+
+    },
+    "The requested progress is outside Bangumi's supported range." : {
+
+    },
+    "The saved Bangumi credential could not be read. Sign in again." : {
 
     },
     "The saved chapter list can't be used, so nothing was queued. Wait for the next check." : {
@@ -6459,6 +6504,9 @@
     "This copy can't be replaced." : {
       "comment" : "Series details: a saved chapter cannot be replaced, because its source settings changed after it was saved or it was saved under another series."
     },
+    "This entry is unavailable or private on Bangumi. Make sure it is accessible to your account." : {
+
+    },
     "This episode is locked on the source." : {
 
     },
@@ -6656,6 +6704,9 @@
     "Too many chapters showed up at once to decide automatically." : {
       "comment" : "Automatic downloads review: why new chapters need a decision"
     },
+    "Top" : {
+      "comment" : "Subtitle placement option at the top of the screen"
+    },
     "Top Rated" : {
 
     },
@@ -6824,6 +6875,9 @@
     "Unknown revision" : {
       "comment" : "Replacement confirmation: the source does not provide a revision for this chapter"
     },
+    "Unlock Playback Controls" : {
+
+    },
     "Unlock your device to read this chapter." : {
       "comment" : "Reader failure: the offline copy is stored under data protection and the device is locked."
     },
@@ -6983,8 +7037,14 @@
     "Use Selection" : {
       "comment" : "Button on the scanlator sheet: apply the choice and continue with the download."
     },
+    "Use Subtitle Styling" : {
+      "comment" : "Toggle that applies the subtitle file's own styling"
+    },
     "Use Suggestion" : {
       "comment" : "Button that maps a server category to the suggested Ito category"
+    },
+    "Use System Style" : {
+      "comment" : "Toggle that uses the system subtitle font and colors"
     },
     "Use a Personal Access Token" : {
 
@@ -7003,6 +7063,9 @@
     "Use this when a source stays blocked by Cloudflare or a website login stops working." : {
 
     },
+    "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning." : {
+      "comment" : "Footer explaining the use system style toggle"
+    },
     "Validating plugin settings…" : {
 
     },
@@ -7014,6 +7077,9 @@
     },
     "Vertical" : {
       "comment" : "Reading mode"
+    },
+    "Video Zoom" : {
+
     },
     "View App On GitHub" : {
       "comment" : "Discord status button"
@@ -7175,6 +7241,9 @@
     "Webtoon" : {
       "comment" : "Reading mode"
     },
+    "Weight" : {
+      "comment" : "Label for the subtitle font weight picker"
+    },
     "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated." : {
 
     },
@@ -7203,6 +7272,9 @@
     },
     "White" : {
       "comment" : "Reader background theme"
+    },
+    "Width" : {
+      "comment" : "Label for the subtitle outline width slider"
     },
     "Winter" : {
       "comment" : "Anime season"
@@ -7251,6 +7323,9 @@
     },
     "Your change could not be saved. Try again." : {
       "comment" : "Automatic downloads: the alert when a limit or setting could not be saved"
+    },
+    "Your changes apply to this playback, but could not be saved. Open Playback Settings and try again." : {
+
     },
     "Your changes could not be saved. Please try again." : {
 

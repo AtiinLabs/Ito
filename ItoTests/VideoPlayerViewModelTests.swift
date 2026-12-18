@@ -44,9 +44,9 @@ final class VideoPlayerViewModelTests: XCTestCase {
         subject.viewModel.selectSubtitle(captions)
         await subject.viewModel.waitForAllOperationsForTesting()
         subject.playback.emitTransport(VideoTransportState(status: .paused, wantsPlayback: false, position: 2, duration: 10, itemGeneration: 1))
-        XCTAssertEqual(subject.viewModel.currentSubtitleText, "First")
+        XCTAssertEqual(subtitleText(subject.viewModel), "First")
         subject.viewModel.seek(to: 9)
-        XCTAssertEqual(subject.viewModel.currentSubtitleText, "Last")
+        XCTAssertEqual(subtitleText(subject.viewModel), "Last")
         XCTAssertFalse(subject.viewModel.hasTrackedProgress)
     }
 
@@ -448,13 +448,13 @@ final class VideoPlayerViewModelTests: XCTestCase {
         subject.viewModel.start()
         await subject.viewModel.waitForAllOperationsForTesting()
         subject.viewModel.playbackTimeDidChange(currentTime: 2, duration: 10)
-        XCTAssertEqual(subject.viewModel.currentSubtitleText, "Hello")
+        XCTAssertEqual(subtitleText(subject.viewModel), "Hello")
 
         subject.viewModel.selectSubtitle(nil)
 
         XCTAssertNil(subject.viewModel.selectedSubtitle)
         XCTAssertTrue(subject.viewModel.parsedSubtitles.isEmpty)
-        XCTAssertNil(subject.viewModel.currentSubtitleText)
+        XCTAssertNil(subtitleText(subject.viewModel))
     }
 
     func testSubtitleSuccessfulVTTLoadUsesExactURLAndPR12Parser() async {
@@ -474,7 +474,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         XCTAssertEqual(subject.subtitleLoader.requestedURLs.last, "exact-subtitle-url")
         XCTAssertEqual(
             subject.viewModel.parsedSubtitles,
-            [VTTCue(start: 1, end: 2, text: "First\nSecond")]
+            [VTTCue(start: 1, end: 2, runs: [VTTRun(text: "First\nSecond", isItalic: false, isBold: false, isUnderlined: false)], placement: .bottom)]
         )
     }
 
@@ -507,6 +507,61 @@ final class VideoPlayerViewModelTests: XCTestCase {
         await subject.viewModel.waitForAllOperationsForTesting()
         XCTAssertEqual(subject.viewModel.parsedSubtitles.first?.text, "Original")
         XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "decode-failure")
+    }
+
+    func testHeaderOnlyAndOffSubtitleTracksAreExcludedAndNeverAutoSelected() async {
+        let headerOnly = subtitle("data:text/vtt;base64,V0VCVlRUCg==", language: "English")
+        let off = subtitle("off-track", language: "Off")
+        let real = subtitle("real", language: "English")
+        let subject = makeVideoPlayerSubject()
+        subject.streamLoader.responses = [.success([video("stream", subtitles: [headerOnly, off, real])])]
+        subject.subtitleLoader.enqueue(.success("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nReal\n"), for: "real")
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertEqual(subject.viewModel.selectedVideo?.subtitles?.map(\.url), ["real"])
+        XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "real")
+        XCTAssertFalse(subject.subtitleLoader.requestedURLs.contains("off-track"))
+    }
+
+    func testOnlyPlaceholderSubtitleTracksLeaveNothingSelected() async {
+        let headerOnly = subtitle("data:text/vtt;base64,V0VCVlRUCg==", language: "English")
+        let off = subtitle("off-track", language: "Off")
+        let subject = makeVideoPlayerSubject()
+        subject.streamLoader.responses = [.success([video("stream", subtitles: [headerOnly, off])])]
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertNil(subject.viewModel.selectedSubtitle)
+        XCTAssertTrue(subject.viewModel.parsedSubtitles.isEmpty)
+        XCTAssertTrue(subject.subtitleLoader.requestedURLs.isEmpty)
+    }
+
+    func testZeroCueSubtitleBodyFailsLoadAndKeepsPreviousCues() async {
+        let original = subtitle("original", language: "English")
+        let empty = subtitle("empty-body", language: "Spanish")
+        let subject = makeVideoPlayerSubject()
+        subject.streamLoader.responses = [.success([video("stream", subtitles: [original, empty])])]
+        subject.subtitleLoader.enqueue(
+            .success("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nOriginal\n"),
+            for: "original"
+        )
+        subject.viewModel.start()
+        await subject.viewModel.waitForAllOperationsForTesting()
+        subject.viewModel.selectSubtitle(original)
+        await subject.viewModel.waitForAllOperationsForTesting()
+        let previousParsed = subject.viewModel.parsedSubtitles
+        XCTAssertEqual(previousParsed.map(\.text), ["Original"])
+        subject.viewModel.playbackTimeDidChange(currentTime: 1.5, duration: 10)
+        XCTAssertEqual(subject.viewModel.currentSubtitleCues.map(\.text), ["Original"])
+
+        subject.subtitleLoader.enqueue(.success("WEBVTT\n\nNOTE nothing to show\n"), for: "empty-body")
+        subject.viewModel.selectSubtitle(empty)
+        await subject.viewModel.waitForAllOperationsForTesting()
+
+        XCTAssertEqual(subject.viewModel.parsedSubtitles, previousParsed)
+        XCTAssertEqual(subject.viewModel.currentSubtitleCues.map(\.text), ["Original"])
+        XCTAssertEqual(subject.viewModel.loadPhase, .content)
     }
 
     func testIdenticalOverlappingSubtitleLoadIsSuppressed() async {
@@ -548,7 +603,7 @@ final class VideoPlayerViewModelTests: XCTestCase {
         XCTAssertEqual(subject.viewModel.selectedSubtitle?.url, "subtitle-b")
         XCTAssertEqual(subject.viewModel.parsedSubtitles.first?.text, "B cue")
         subject.viewModel.playbackTimeDidChange(currentTime: 1.5, duration: 10)
-        XCTAssertEqual(subject.viewModel.currentSubtitleText, "B cue")
+        XCTAssertEqual(subtitleText(subject.viewModel), "B cue")
     }
 
     func testLateSubtitleCompletionAfterDisappearCannotPublishCues() async {
@@ -566,10 +621,10 @@ final class VideoPlayerViewModelTests: XCTestCase {
         await subject.viewModel.waitForAllOperationsForTesting()
 
         XCTAssertTrue(subject.viewModel.parsedSubtitles.isEmpty)
-        XCTAssertNil(subject.viewModel.currentSubtitleText)
+        XCTAssertNil(subtitleText(subject.viewModel))
     }
 
-    func testActiveCueUsesInclusiveBoundariesFirstMatchAndClearsOutside() async {
+    func testActiveCueUsesStartInclusiveEndExclusiveBoundariesAndClearsOutside() async {
         let selected = subtitle("sub", language: "English")
         let subject = makeVideoPlayerSubject()
         subject.subtitleLoader.enqueue(
@@ -583,13 +638,13 @@ final class VideoPlayerViewModelTests: XCTestCase {
         await subject.viewModel.waitForAllOperationsForTesting()
 
         subject.viewModel.playbackTimeDidChange(currentTime: 1, duration: 10)
-        XCTAssertEqual(subject.viewModel.currentSubtitleText, "First")
+        XCTAssertEqual(subtitleText(subject.viewModel), "First")
         subject.viewModel.playbackTimeDidChange(currentTime: 2, duration: 10)
-        XCTAssertEqual(subject.viewModel.currentSubtitleText, "First")
+        XCTAssertEqual(subtitleText(subject.viewModel), "Second")
         subject.viewModel.playbackTimeDidChange(currentTime: 2.5, duration: 10)
-        XCTAssertEqual(subject.viewModel.currentSubtitleText, "Second")
+        XCTAssertEqual(subtitleText(subject.viewModel), "Second")
         subject.viewModel.playbackTimeDidChange(currentTime: 3.1, duration: 10)
-        XCTAssertNil(subject.viewModel.currentSubtitleText)
+        XCTAssertNil(subtitleText(subject.viewModel))
     }
 
     func testProgressThresholdRequiresFinitePositiveDurationAndStartsAtExactEightyPercent() async {
@@ -966,4 +1021,10 @@ final class VideoPlayerViewModelTests: XCTestCase {
             XCTAssertFalse(logs.contains(secret), "Typed logs contain \(secret)")
         }
     }
+}
+
+@MainActor
+private func subtitleText(_ viewModel: VideoPlayerViewModel) -> String? {
+    let cues = viewModel.currentSubtitleCues
+    return cues.isEmpty ? nil : cues.map(\.text).joined(separator: "\n")
 }
