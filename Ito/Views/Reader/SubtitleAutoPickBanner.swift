@@ -13,7 +13,7 @@ struct SubtitleAutoPickBanner: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var drag: CGSize = .zero
 
-    private static let autoHideNanoseconds: UInt64 = 8_000_000_000
+    private static let autoHideNanoseconds: UInt64 = 3_000_000_000
     /// How far a swipe up or sideways must travel to dismiss.
     private static let dismissDistance: CGFloat = 40
 
