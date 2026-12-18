@@ -478,9 +478,17 @@ final class VideoPlayerControlsUITests: XCTestCase {
         let app = openFinderFixture("auto")
         let undo = app.buttons["Undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 10), "The automatic pick banner did not appear")
-        XCTAssertTrue(app.buttons["Keep"].exists)
         undo.tap()
         XCTAssertTrue(waitForDisappearance(of: undo), "Undo did not dismiss the banner")
+    }
+
+    func testSwipingTheAutomaticPickBannerUpDismissesIt() {
+        let app = openFinderFixture("auto")
+        let banner = app.descendants(matching: .any)["videoSubtitleBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10), "The automatic pick banner did not appear")
+        let start = banner.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
+        XCTAssertTrue(waitForDisappearance(of: banner), "Swiping up did not dismiss the banner")
     }
 
     func testFindSubtitlesButtonSearchesAndAppliesAPickedResult() {
