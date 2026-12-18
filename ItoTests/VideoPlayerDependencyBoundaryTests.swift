@@ -53,9 +53,10 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
         XCTAssertFalse(captions.contains("@ObservedObject"))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Quality\""))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Audio Track\""))
-        XCTAssertTrue(view.contains("confirmationDialog(\"Select Subtitles\""))
-        XCTAssertTrue(view.contains("subtitleFindingButtons"))
-        XCTAssertTrue(captions.contains("var subtitleFindingButtons: some View"))
+        XCTAssertTrue(view.contains("subtitlesMenu(video: video)"))
+        XCTAssertTrue(view.contains("findSubtitlesButton"))
+        XCTAssertTrue(captions.contains("func subtitlesMenu(video: Anime.Video) -> some View"))
+        XCTAssertTrue(captions.contains("var findSubtitlesButton: some View"))
         XCTAssertTrue(view.contains("@Environment(\\.dismiss)"))
     }
 
