@@ -221,6 +221,9 @@ History filter: every kind of media */
 
 "All-Time Popular" = "All-Time Popular";
 
+/* Shown when saving a poster fails because photo library access was denied. */
+"Allow Ito to add photos in Settings to save images." = "Allow Ito to add photos in Settings to save images.";
+
 /* Toggle that lets subtitle search match series by title */
 "Allow Matching by Title" = "Allow Matching by Title";
 
@@ -718,6 +721,7 @@ Confirm button that clears the cached subtitle files */
 "Clearing the cache doesn't remove downloaded chapters." = "Clearing the cache doesn't remove downloaded chapters.";
 
 /* Backfill sheet: close
+Closes the full-size poster view.
 Rule sheet: close without changing anything */
 "Close" = "Close";
 
@@ -819,6 +823,9 @@ Source home shelf combining saved reading and watching progress. */
 
 "Couldn't Load Saved Item" = "Couldn't Load Saved Item";
 
+/* Title of the alert shown when saving a poster to the photo library fails. */
+"Couldn't Save" = "Couldn't Save";
+
 "Couldn't Save Subtitle Appearance" = "Couldn't Save Subtitle Appearance";
 
 /* Shown when a sync topic change was rejected or failed. */
@@ -841,6 +848,9 @@ Source home shelf combining saved reading and watching progress. */
 "Couldn't load the next chapter" = "Couldn't load the next chapter";
 
 "Couldn't load the next chapter. Tap to try again." = "Couldn't load the next chapter. Tap to try again.";
+
+/* Shown in the full-size poster view when the image fails to load. */
+"Couldn't load the poster." = "Couldn't load the poster.";
 
 "Couldn't load the previous chapter. Tap to try again." = "Couldn't load the previous chapter. Tap to try again.";
 
@@ -891,6 +901,9 @@ Source home shelf combining saved reading and watching progress. */
 
 /* Shown when a category mapping change failed */
 "Couldn't save that choice. Ito reloaded the current mapping." = "Couldn't save that choice. Ito reloaded the current mapping.";
+
+/* Shown when saving a poster to the photo library fails. */
+"Couldn't save the image." = "Couldn't save the image.";
 
 /* Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept. */
 "Couldn't save the preset. Try again." = "Couldn't save the preset. Try again.";
@@ -2708,6 +2721,9 @@ Sync status row: changes that stopped and need review */
 /* Section header for subtitle position settings */
 "Position" = "Position";
 
+/* VoiceOver label of the full-size poster. The placeholder is the series title. */
+"Poster for %@" = "Poster for %@";
+
 /* Automatic downloads: the rule prefers the chapters of one group. The placeholder is the group's name. */
 "Prefer %@" = "Prefer %@";
 
@@ -3185,6 +3201,9 @@ Subtitle font option that uses a rounded system design */
 
 "Save to Files…" = "Save to Files…";
 
+/* Saves the poster image to the photo library. */
+"Save to Photos" = "Save to Photos";
+
 "Saved" = "Saved";
 
 "Saved Source • %@ • Confirmed" = "Saved Source • %@ • Confirmed";
@@ -3230,6 +3249,9 @@ Subtitle font option that uses a rounded system design */
 "Saved scanlator choice unavailable" = "Saved scanlator choice unavailable";
 
 "Saved sign-in data in the backup could not be used." = "Saved sign-in data in the backup could not be used.";
+
+/* Confirmation after a poster image was saved to the photo library. */
+"Saved to Photos" = "Saved to Photos";
 
 "Saved to Uncategorized" = "Saved to Uncategorized";
 
@@ -3505,6 +3527,9 @@ History: which kinds of media to list */
 
 /* Accessibility action on the video surface */
 "Show Playback Controls" = "Show Playback Controls";
+
+/* Opens the series poster at full size. */
+"Show Poster" = "Show Poster";
 
 "Show less" = "Show less";
 

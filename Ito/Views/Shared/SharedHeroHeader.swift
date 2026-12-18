@@ -49,6 +49,8 @@ struct SharedHeroHeader<Actions: View>: View {
     @Environment(\.sourceCoverRequests) private var coverRequests
 
     @State private var failedArtworkURLs: Set<URL> = []
+    @State private var showsPoster = false
+    @StateObject private var posterSaver = PosterSaveModel()
 
     private let imageSourceID: String?
     private let actions: () -> Actions
@@ -211,6 +213,12 @@ struct SharedHeroHeader<Actions: View>: View {
             }
     }
 
+    /// The full-size poster request: the same source request as the header, without the header's downscaling.
+    private var posterRequest: ImageRequest? {
+        guard let coverURL, let url = URL(string: coverURL) else { return nil }
+        return imageRequest(url)
+    }
+
     private var sharpCoverView: some View {
         Group {
             if let coverURL, let url = URL(string: coverURL) {
@@ -241,7 +249,12 @@ struct SharedHeroHeader<Actions: View>: View {
         .frame(width: 108, height: 162)
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .shadow(color: .black.opacity(0.24), radius: 12, x: 0, y: 5)
-        .accessibilityHidden(true)
+        .overlay {
+            PosterSavedBadge(visible: posterSaver.succeeded)
+                .animation(.easeInOut(duration: 0.2), value: posterSaver.succeeded)
+        }
+        .posterSaveFailureAlert(posterSaver)
+        .modifier(PosterInteractions(request: posterRequest, title: title, showsPoster: $showsPoster, saver: posterSaver))
     }
 
     private var heroMetadata: some View {
@@ -267,6 +280,55 @@ struct SharedHeroHeader<Actions: View>: View {
                 }
                 HeroBadge(label: sourceLabel)
             }
+        }
+    }
+}
+
+/// Tap opens the full-size poster; press and hold offers Save to Photos. Without a poster the cover stays decorative.
+private struct PosterInteractions: ViewModifier {
+    let request: ImageRequest?
+    let title: String
+    @Binding var showsPoster: Bool
+    @ObservedObject var saver: PosterSaveModel
+
+    func body(content: Content) -> some View {
+        if let request {
+            content
+                .contentShape(RoundedRectangle(cornerRadius: 10))
+                .onTapGesture { showsPoster = true }
+                .contextMenu {
+                    Button {
+                        showsPoster = true
+                    } label: {
+                        Label {
+                            Text("Show Poster", comment: "Opens the series poster at full size.")
+                        } icon: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        }
+                    }
+                    Button {
+                        saver.save(request)
+                    } label: {
+                        Label {
+                            Text("Save to Photos", comment: "Saves the poster image to the photo library.")
+                        } icon: {
+                            Image(systemName: "square.and.arrow.down")
+                        }
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel(Text("Show Poster", comment: "Opens the series poster at full size."))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { showsPoster = true }
+                .accessibilityAction(named: Text("Save to Photos", comment: "Saves the poster image to the photo library.")) {
+                    saver.save(request)
+                }
+                .accessibilityIdentifier("seriesPoster")
+                .fullScreenCover(isPresented: $showsPoster) {
+                    PosterViewer(request: request, title: title)
+                }
+        } else {
+            content.accessibilityHidden(true)
         }
     }
 }

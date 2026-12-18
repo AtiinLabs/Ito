@@ -1464,6 +1464,9 @@
     "All-Time Popular" : {
 
     },
+    "Allow Ito to add photos in Settings to save images." : {
+      "comment" : "Shown when saving a poster fails because photo library access was denied."
+    },
     "Allow Matching by Title" : {
       "comment" : "Toggle that lets subtitle search match series by title"
     },
@@ -2082,7 +2085,7 @@
       "comment" : "Offline chapters are durable data, separate from the image and network cache"
     },
     "Close" : {
-      "comment" : "Backfill sheet: close\nRule sheet: close without changing anything"
+      "comment" : "Backfill sheet: close\nCloses the full-size poster view.\nRule sheet: close without changing anything"
     },
     "Close Reader" : {
 
@@ -2228,6 +2231,9 @@
     "Couldn't Load Saved Item" : {
 
     },
+    "Couldn't Save" : {
+      "comment" : "Title of the alert shown when saving a poster to the photo library fails."
+    },
     "Couldn't Save Subtitle Appearance" : {
 
     },
@@ -2254,6 +2260,9 @@
     },
     "Couldn't load the next chapter. Tap to try again." : {
 
+    },
+    "Couldn't load the poster." : {
+      "comment" : "Shown in the full-size poster view when the image fails to load."
     },
     "Couldn't load the previous chapter. Tap to try again." : {
 
@@ -2314,6 +2323,9 @@
     },
     "Couldn't save that choice. Ito reloaded the current mapping." : {
       "comment" : "Shown when a category mapping change failed"
+    },
+    "Couldn't save the image." : {
+      "comment" : "Shown when saving a poster to the photo library fails."
     },
     "Couldn't save the preset. Try again." : {
       "comment" : "Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept."
@@ -4726,6 +4738,9 @@
     "Position" : {
       "comment" : "Section header for subtitle position settings"
     },
+    "Poster for %@" : {
+      "comment" : "VoiceOver label of the full-size poster. The placeholder is the series title."
+    },
     "Prefer %@" : {
       "comment" : "Automatic downloads: the rule prefers the chapters of one group. The placeholder is the group's name."
     },
@@ -5402,6 +5417,9 @@
     "Save to Files…" : {
 
     },
+    "Save to Photos" : {
+      "comment" : "Saves the poster image to the photo library."
+    },
     "Saved" : {
 
     },
@@ -5491,6 +5509,9 @@
     },
     "Saved sign-in data in the backup could not be used." : {
 
+    },
+    "Saved to Photos" : {
+      "comment" : "Confirmation after a poster image was saved to the photo library."
     },
     "Saved to Uncategorized" : {
 
@@ -5855,6 +5876,9 @@
     },
     "Show Playback Controls" : {
       "comment" : "Accessibility action on the video surface"
+    },
+    "Show Poster" : {
+      "comment" : "Opens the series poster at full size."
     },
     "Show less" : {
 
