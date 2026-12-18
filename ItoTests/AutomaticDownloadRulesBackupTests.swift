@@ -1,4 +1,3 @@
-// swiftlint:disable file_length
 import Foundation
 import GRDB
 import ito_runner
@@ -248,7 +247,7 @@ struct AutomaticDownloadRulesBackupTests {
     @Test func b2_aRuleWhoseSelectionIsStoredAsTextFailsTheExportAndPublishesNothing() async throws {
         let f = try await Fixture()
         _ = try await f.enable().id
-        let text = String(decoding: Self.storage(.sourceList), as: UTF8.self)
+        let text = try #require(String(bytes: Self.storage(.sourceList), encoding: .utf8))
         try await f.write { db in
             try db.execute(sql: "UPDATE seriesSubscription SET selection = ?", arguments: [text])
             #expect(try String.fetchOne(db, sql: "SELECT typeof(selection) FROM seriesSubscription") == "text")
@@ -901,7 +900,7 @@ struct AutomaticDownloadRulesBackupTests {
         let queue = try DatabaseQueue()
         try AppDatabase.makeMigrator().migrate(queue, upTo: "v27")
         // The v27 constraint predates every component introduced by v28 and later.
-        let introducedAfterV27: Set<BackupComponent> = [.automaticDownloadRules, .chapterBookmarks, .pluginSyncConfiguration]
+        let introducedAfterV27: Set<BackupComponent> = [.automaticDownloadRules, .chapterBookmarks, .pluginSyncConfiguration, .subtitleSeriesChoices]
         let older = BackupComponent.allCases.filter { !introducedAfterV27.contains($0) }
         var before: [String: String] = [:]
         try queue.write { db in

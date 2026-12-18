@@ -144,13 +144,15 @@ struct VideoSubtitleOverlay: UIViewRepresentable {
     let controlsVisible: Bool
     /// Distance from the bottom edge that bottom cues must stay above, such as a visible Skip Intro button.
     var bottomClearance: CGFloat = 0
+    /// The video picture in view coordinates. Drawings are placed on it, and anchored cues are positioned against it.
+    var videoRect: CGRect?
 
     func makeUIView(context: Context) -> VideoSubtitleOverlayView {
         VideoSubtitleOverlayView()
     }
 
     func updateUIView(_ view: VideoSubtitleOverlayView, context: Context) {
-        view.update(cues: cues, style: style, controlsVisible: controlsVisible, bottomClearance: bottomClearance)
+        view.update(cues: cues, style: style, controlsVisible: controlsVisible, bottomClearance: bottomClearance, videoRect: videoRect)
     }
 }
 
@@ -159,11 +161,17 @@ final class VideoSubtitleOverlayView: UIView {
     private var style: VideoSubtitleStyle?
     private var controlsVisible = false
     private var bottomClearance: CGFloat = 0
+    /// Hosts the drawing layers. Added before any text box, so it sits beneath them.
+    private let drawingHost = CALayer()
+    private var drawingLayers: [VideoSubtitleDrawingLayers] = []
+    private var drawings: [SubtitleDrawing] = []
+    private var videoRect: CGRect?
 
     init() {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         backgroundColor = .clear
+        layer.addSublayer(drawingHost)
     }
 
     @available(*, unavailable)
@@ -171,7 +179,7 @@ final class VideoSubtitleOverlayView: UIView {
         fatalError("init(coder:) is unavailable")
     }
 
-    func update(cues: [VTTCue], style: VideoSubtitleStyle, controlsVisible: Bool, bottomClearance: CGFloat = 0) {
+    func update(cues: [VTTCue], style: VideoSubtitleStyle, controlsVisible: Bool, bottomClearance: CGFloat = 0, videoRect: CGRect? = nil) {
         let visible = cues.filter { $0.runs.contains { !$0.text.isEmpty } }
         while boxes.count > visible.count {
             boxes.removeLast().removeFromSuperview()
@@ -184,14 +192,17 @@ final class VideoSubtitleOverlayView: UIView {
         for (box, cue) in zip(boxes, visible) {
             box.configure(runs: cue.runs, style: style, slot: VideoSubtitleCueSlot(cue: cue, style: style))
         }
+        updateDrawings(cues.compactMap(\.drawing))
         self.style = style
         self.controlsVisible = controlsVisible
         self.bottomClearance = bottomClearance
+        self.videoRect = videoRect
         setNeedsLayout()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        layoutDrawings()
         guard let style else { return }
         let area = bounds.inset(by: safeAreaInsets)
         let maxWidth = max(0, area.width - 2 * VideoSubtitleOverlayMetrics.sideMargin)
@@ -208,7 +219,7 @@ final class VideoSubtitleOverlayView: UIView {
         for box in boxes {
             switch box.slot {
             case let .anchored(anchor):
-                placeAnchored(box, anchor: anchor, area: area, maxWidth: maxWidth)
+                placeAnchored(box, anchor: anchor, picture: videoRect ?? area, area: area, maxWidth: maxWidth)
                 anchored.append(box)
             case .edge(.top):
                 topStack.append(box)
@@ -255,12 +266,12 @@ final class VideoSubtitleOverlayView: UIView {
         }
     }
 
-    private func placeAnchored(_ box: VideoSubtitleBoxView, anchor: VTTCueAnchor, area: CGRect, maxWidth: CGFloat) {
-        let anchoredWidth = anchor.size.map { min(maxWidth, CGFloat($0) / 100 * area.width) } ?? maxWidth
+    private func placeAnchored(_ box: VideoSubtitleBoxView, anchor: VTTCueAnchor, picture: CGRect, area: CGRect, maxWidth: CGFloat) {
+        let anchoredWidth = anchor.size.map { min(maxWidth, CGFloat($0) / 100 * picture.width) } ?? maxWidth
         let size = box.fittedSize(maxWidth: anchoredWidth)
-        var left = area.midX - size.width / 2
+        var left = picture.midX - size.width / 2
         if let position = anchor.position {
-            let x = area.minX + CGFloat(position) / 100 * area.width
+            let x = picture.minX + CGFloat(position) / 100 * picture.width
             switch anchor.align {
             case .start: left = x
             case .center: left = x - size.width / 2
@@ -268,10 +279,60 @@ final class VideoSubtitleOverlayView: UIView {
             }
         }
         left = min(max(left, area.minX), area.maxX - size.width)
-        let line = area.minY + CGFloat(anchor.line ?? 0) / 100 * area.height
+        let line = picture.minY + CGFloat(anchor.line ?? 0) / 100 * picture.height
         let top = min(max(line, area.minY), area.maxY - size.height)
         box.frame = CGRect(x: left, y: top, width: size.width, height: size.height)
     }
+
+    private func updateDrawings(_ drawings: [SubtitleDrawing]) {
+        while drawingLayers.count > drawings.count {
+            drawingLayers.removeLast().all.forEach { $0.removeFromSuperlayer() }
+        }
+        while drawingLayers.count < drawings.count {
+            let layers = VideoSubtitleDrawingLayers()
+            layers.all.forEach { drawingHost.addSublayer($0) }
+            drawingLayers.append(layers)
+        }
+        self.drawings = drawings
+    }
+
+    /// Places every drawing on the video picture. Without a picture, or where a drawing has no commands, its layers are hidden.
+    private func layoutDrawings() {
+        drawingHost.frame = bounds
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let picture = videoRect ?? .zero
+        for (layers, drawing) in zip(drawingLayers, drawings) {
+            let path = videoRect.flatMap { drawing.path(in: $0) }
+            let offset = drawing.shadowOffset(in: picture)
+            layers.shadow.path = path
+            layers.shadow.setAffineTransform(CGAffineTransform(translationX: offset, y: offset))
+            layers.shadow.fillColor = drawing.shadow?.cgColor
+            layers.shadow.isHidden = path == nil || drawing.shadow == nil
+            layers.outline.path = path
+            layers.outline.lineWidth = 2 * drawing.outlineWidth(in: picture)
+            layers.outline.strokeColor = drawing.outline?.cgColor
+            layers.outline.isHidden = path == nil || drawing.outline == nil
+            layers.fill.path = path
+            layers.fill.fillColor = drawing.fill?.cgColor
+            layers.fill.isHidden = path == nil || drawing.fill == nil
+        }
+        CATransaction.commit()
+    }
+}
+
+/// The three layers that draw one `\p` drawing, bottom to top: edge shadow, outline, fill.
+private struct VideoSubtitleDrawingLayers {
+    let shadow = CAShapeLayer()
+    let outline = CAShapeLayer()
+    let fill = CAShapeLayer()
+
+    init() {
+        outline.fillColor = nil
+        outline.lineJoin = .round
+    }
+
+    var all: [CAShapeLayer] { [shadow, outline, fill] }
 }
 
 /// One cue: a window box holding a background box that holds the centered, wrapped label. An outline label with
@@ -399,5 +460,12 @@ nonisolated struct VideoSubtitleRGBA: Equatable {
 
     private static func linear(_ channel: CGFloat) -> CGFloat {
         channel <= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+    }
+}
+
+extension SubtitleRGBA {
+    /// sRGB colour for the overlay layers and the Picture-in-Picture rasterizer.
+    nonisolated var cgColor: CGColor {
+        CGColor(srgbRed: CGFloat(red), green: CGFloat(green), blue: CGFloat(blue), alpha: CGFloat(alpha))
     }
 }

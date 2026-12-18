@@ -90,6 +90,15 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
 
     private var cachedCues: [VideoSubtitlePlacement: CachedCue] = [:]
 
+    private struct CachedDrawings {
+        let drawings: [SubtitleDrawing]
+        let width: Int
+        let height: Int
+        let image: CGImage
+    }
+
+    private var cachedDrawings: CachedDrawings?
+
     // MARK: - Main-actor API
 
     /// Attaches a new item output. Replaces any previous output without displaying stale frames.
@@ -108,6 +117,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             self.consecutiveFailures = 0
             self.idleTicks = 0
             self.cachedCues.removeAll()
+            self.cachedDrawings = nil
             self.formatDescription = nil
             resetFramesDelivered()
             startTimerIfNeeded()
@@ -126,6 +136,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             timebase = nil
             onDecodeFailure = nil
             cachedCues.removeAll()
+            cachedDrawings = nil
             formatDescription = nil
             pool = nil
             resumeTimerIfNeededThenCancel()
@@ -160,13 +171,17 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             self.screenScale = screenScale
             self.screenWidthPoints = screenWidthPoints
             self.cachedCues.removeAll()
+            self.cachedDrawings = nil
         }
     }
 
     func setBurnInEnabled(_ enabled: Bool) {
         queue.async { [self] in
             burnInEnabled = enabled
-            if !enabled { cachedCues.removeAll() }
+            if !enabled {
+                cachedCues.removeAll()
+                cachedDrawings = nil
+            }
         }
     }
 
@@ -174,6 +189,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         queue.async { [self] in
             renderSize = size.width > 0 && size.height > 0 ? size : nil
             cachedCues.removeAll()
+            cachedDrawings = nil
         }
     }
 
@@ -262,10 +278,11 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         var frame = pixelBuffer
         if burnInEnabled, let style {
             let activeCues = cues.activeCues(at: presentation.seconds)
+            let drawings = activeCues.compactMap(\.drawing)
             let bottomRuns = edgeRuns(activeCues, edge: .bottom, style: style.source)
             let topRuns = edgeRuns(activeCues, edge: .top, style: style.source)
-            if !bottomRuns.isEmpty || !topRuns.isEmpty {
-                frame = subtitled(pixelBuffer, bottom: bottomRuns, top: topRuns, style: style) ?? pixelBuffer
+            if !drawings.isEmpty || !bottomRuns.isEmpty || !topRuns.isEmpty {
+                frame = subtitled(pixelBuffer, drawings: drawings, bottom: bottomRuns, top: topRuns, style: style) ?? pixelBuffer
             }
         }
         guard let sample = makeSampleBuffer(frame, at: presentation) else {
@@ -291,6 +308,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
 
     private func subtitled(
         _ source: CVPixelBuffer,
+        drawings: [SubtitleDrawing],
         bottom: [VTTRun],
         top: [VTTRun],
         style: VideoSubtitleBurnInStyle
@@ -312,6 +330,16 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         let margin = VideoSubtitleBurnInLayout.bottomMargin(style: style, videoHeight: CGFloat(height), renderHeight: renderHeight)
         let frameSize = CGSize(width: width, height: height)
         var output = source
+        // Drawings sit beneath the edge text, so they are composited first.
+        if !drawings.isEmpty, let image = drawingImage(drawings, width: width, height: height) {
+            guard let composited = VideoFrameCompositor.composite(
+                source: output,
+                pool: pool,
+                cue: image,
+                rect: CGRect(origin: .zero, size: frameSize)
+            ) else { return nil }
+            output = composited
+        }
         for (placement, runs) in [(VideoSubtitlePlacement.bottom, bottom), (.top, top)] where !runs.isEmpty {
             guard let cue = cueImage(
                 runs,
@@ -336,7 +364,7 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
     /// Runs of every active cue drawn on one screen edge, with a line break between cues.
     private func edgeRuns(_ active: [VTTCue], edge: VideoSubtitlePlacement, style: VideoSubtitleStyle) -> [VTTRun] {
         var runs: [VTTRun] = []
-        for cue in active where VideoSubtitleCueSlot(cue: cue, style: style).edge == edge {
+        for cue in active where cue.drawing == nil && VideoSubtitleCueSlot(cue: cue, style: style).edge == edge {
             if !runs.isEmpty {
                 runs.append(VTTRun(text: "\n", isItalic: false, isBold: false, isUnderlined: false, color: nil, backgroundColor: nil))
             }
@@ -362,6 +390,17 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
             maxWidth: maxWidth
         ) else { return nil }
         cachedCues[placement] = CachedCue(runs: runs, fontPixels: fontPixels, image: image)
+        return image
+    }
+
+    private func drawingImage(_ drawings: [SubtitleDrawing], width: Int, height: Int) -> CGImage? {
+        if let cached = cachedDrawings, cached.drawings == drawings, cached.width == width, cached.height == height {
+            return cached.image
+        }
+        guard let image = VideoSubtitleDrawingRasterizer.image(drawings: drawings, width: width, height: height) else {
+            return nil
+        }
+        cachedDrawings = CachedDrawings(drawings: drawings, width: width, height: height, image: image)
         return image
     }
 

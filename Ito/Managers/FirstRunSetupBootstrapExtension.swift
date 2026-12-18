@@ -17,6 +17,7 @@ struct FirstRunSetupBootstrapExtension: DurableStateBootstrapExtension {
     private let cookies: PluginCookieJar
     private let tokens: PluginSecretStore
     private let trust: PluginTrustStore
+    private let subtitleCredentials: SubtitleCredentialStore
     private let defaultRepositoryURL: String
     private let clock: @Sendable () -> Date
 
@@ -25,6 +26,7 @@ struct FirstRunSetupBootstrapExtension: DurableStateBootstrapExtension {
         cookies: PluginCookieJar,
         tokens: PluginSecretStore,
         trust: PluginTrustStore,
+        subtitleCredentials: SubtitleCredentialStore = SubtitleCredentialStore(),
         defaultRepositoryURL: String = RepoManager.defaultRepositoryURL,
         clock: @escaping @Sendable () -> Date = Date.init
     ) {
@@ -32,6 +34,7 @@ struct FirstRunSetupBootstrapExtension: DurableStateBootstrapExtension {
         self.cookies = cookies
         self.tokens = tokens
         self.trust = trust
+        self.subtitleCredentials = subtitleCredentials
         self.defaultRepositoryURL = defaultRepositoryURL
         self.clock = clock
     }
@@ -47,6 +50,7 @@ struct FirstRunSetupBootstrapExtension: DurableStateBootstrapExtension {
             try secrets.removeAll()
             try cookies.removeEveryPlugin()
             try tokens.removeAll()
+            try await subtitleCredentials.removeAllKeys()
         } catch {
             AppLogger.plugin.error("First-run setup deferred: plugin credentials could not be cleared.")
             return

@@ -334,7 +334,7 @@ struct BackupDurableStateTests {
             "appPreference", "readProgressKey", "readProgressNumber",
             "mediaReadProgress", "trackerLink", "updateBadge", "repository",
             "pluginMigrationAlias", "pluginIdentityRegistry", "pluginIdentityAlias",
-            "pluginSetting", "legacyUnscopedMediaState", "legacyStateArchive"
+            "pluginSetting", "legacyUnscopedMediaState", "legacyStateArchive", "subtitleSeriesChoices"
         ]
         return try await database.dbPool.read { db in
             try Dictionary(uniqueKeysWithValues: tables.map { table in

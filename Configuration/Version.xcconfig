@@ -8,3 +8,8 @@ MARKETING_VERSION = 1.10.0
 // CI overrides this with the commit count of the built commit
 // (`git rev-list --count HEAD`). Local builds use 1.
 CURRENT_PROJECT_VERSION = 1
+
+// OpenSubtitles app key, read from Configuration/Secrets.xcconfig (git-ignored). CI writes that
+// file from a repository secret. Stays empty when the file is absent.
+OPENSUBTITLES_API_KEY =
+#include? "Secrets.xcconfig"

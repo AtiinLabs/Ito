@@ -245,6 +245,7 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
         try restoreSavedThumbnails(plan, db: db, outcomes: &outcomes)
         try restoreDownloadPresets(plan, db: db, outcomes: &outcomes)
         try restoreAutomaticDownloadRules(plan, db: db, outcomes: &outcomes)
+        try restoreSubtitleSeriesChoices(plan, db: db, outcomes: &outcomes)
 
         try restoreArchives(plan, db: db, outcomes: &outcomes)
         // The Library is final. A rule must not outlive its series, whatever the restore kept or removed, so its
@@ -454,6 +455,8 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
             !backup.automaticDownloadRules.isEmpty
         case .chapterBookmarks:
             !backup.chapterBookmarks.isEmpty
+        case .subtitleSeriesChoices:
+            !backup.subtitleSeriesChoices.isEmpty
         case .pluginSyncConfiguration:
             !backup.pluginSyncConfigurations.isEmpty || !backup.pluginCategoryMappings.isEmpty
         case .legacyStateArchive:
@@ -502,6 +505,16 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
         else {
             throw rejection(.invalidComponentData(component: .automaticDownloadRules, code: "invalidRule"))
         }
+        guard backup.subtitleSeriesChoices.count <= BackupSubtitleSeriesChoice.maximumCount,
+              backup.subtitleSeriesChoices.allSatisfy(\.isStructurallyValid)
+        else {
+            throw rejection(.invalidComponentData(component: .subtitleSeriesChoices, code: "invalidChoice"))
+        }
+        try requireUnique(
+            backup.subtitleSeriesChoices.map { "\($0.pluginId)\u{1F}\($0.canonicalMediaId)\u{1F}\($0.family)" },
+            component: .subtitleSeriesChoices,
+            code: "duplicateChoice"
+        )
         try requireUnique(
             backup.links.map { "\($0.itemId)\u{1F}\($0.categoryId)" },
             component: .libraryCore,
@@ -1871,6 +1884,38 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
                 db: db,
                 outcomes: &outcomes
             )
+        }
+    }
+
+    /// Subtitle choices carry stored identity as-is: they have no media kind, so they are not remapped on restore.
+    private func restoreSubtitleSeriesChoices(
+        _ plan: RestorePlan,
+        db: Database,
+        outcomes: inout [BackupComponent: MutableOutcome]
+    ) throws {
+        guard plan.represented.contains(.subtitleSeriesChoices) else { return }
+        if plan.mode == .wipe {
+            try db.execute(sql: "DELETE FROM subtitleSeriesChoices")
+            outcomes[.subtitleSeriesChoices]?.replaced += db.changesCount
+        }
+        for row in plan.backup.subtitleSeriesChoices {
+            let exists = try Bool.fetchOne(db, sql: """
+                SELECT EXISTS(SELECT 1 FROM subtitleSeriesChoices
+                WHERE pluginId = ? AND canonicalMediaId = ? AND family = ?)
+                """, arguments: [row.pluginId, row.canonicalMediaId, row.family]) == true
+            if exists {
+                outcomes[.subtitleSeriesChoices]?.skipped += 1
+            } else {
+                try db.execute(sql: """
+                    INSERT INTO subtitleSeriesChoices (pluginId, canonicalMediaId, family, providerSeriesKey,
+                    seasonNumber, episodeOffset, delayMilliseconds, chosenAt)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, arguments: [
+                        row.pluginId, row.canonicalMediaId, row.family, row.providerSeriesKey,
+                        row.seasonNumber, row.episodeOffset, row.delayMilliseconds, row.chosenAt
+                    ])
+                outcomes[.subtitleSeriesChoices]?.inserted += 1
+            }
         }
     }
 

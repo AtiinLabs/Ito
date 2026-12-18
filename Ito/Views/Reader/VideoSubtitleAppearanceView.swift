@@ -65,19 +65,36 @@ struct VideoSubtitleAppearanceView: View {
     }
 
     private func previewSection(system: VideoSubtitleStyle) -> some View {
-        Section {
+        let style = system.applying(appearance)
+        return Section {
             ZStack {
                 LinearGradient(colors: [Color(white: 0.22), Color(white: 0.05)], startPoint: .top, endPoint: .bottom)
                 VideoSubtitleOverlay(
                     cues: Self.sampleCues,
-                    style: system.applying(appearance),
+                    style: style,
                     controlsVisible: false
                 )
             }
             .frame(height: 220)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+            if Self.isLowContrast(style) {
+                Label(
+                    String(
+                        localized: "May be hard to read on bright scenes",
+                        comment: "Warning shown under the subtitle appearance preview when text has no outline and no background box"
+                    ),
+                    systemImage: "exclamationmark.triangle"
+                )
+                .font(.footnote)
+                .foregroundColor(.secondary)
+            }
         }
+    }
+
+    /// No outline and no background box: text on a bright scene can fall below readable contrast.
+    private static func isLowContrast(_ style: VideoSubtitleStyle) -> Bool {
+        style.textEdgeStyle == .none && style.uiWindowColor.cgColor.alpha == 0
     }
 
     private func presetsSection(system: VideoSubtitleStyle) -> some View {
@@ -105,6 +122,7 @@ struct VideoSubtitleAppearanceView: View {
                     .foregroundColor(Color(style.uiTextColor))
                     .frame(width: 84, height: 56)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(white: 0.2)))
+                    .accessibilityHidden(true)
                 Text(verbatim: preset.title)
                     .font(.caption)
                     .foregroundColor(.primary)

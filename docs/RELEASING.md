@@ -85,6 +85,7 @@ notification: the commands exist behind `AutomaticDownloads`, and no rule can be
 4. Add a tag ruleset for `v*` that blocks tag updates and deletion.
 5. Pin `ito-runner` and `anilist-sdk` in the Xcode project to reviewed commits; `Package.resolved` pins them and WasmKit for every build.
 6. Ensure the repository's Actions token has `contents: write` for release workflows.
+7. Optionally add the `OPENSUBTITLES_API_KEY` repository secret. CI writes it to the git-ignored `Configuration/Secrets.xcconfig` before building; for local builds, copy `Configuration/Secrets.example.xcconfig` to that name.
 
 ## Dev channel
 

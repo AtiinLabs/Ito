@@ -515,6 +515,7 @@ final class AppScopeIdentityTests: XCTestCase {
             storageManager: storageManager,
             discordRPCManager: discordRPCManager,
             sourceMappingRepository: sourceMappingRepository,
+            databasePool: database.dbPool,
             discoverDetailService: DiscoverManager.shared,
             discoverDetailThemeService: ThemeManager.shared,
             recentSearchDefaults: fixtureDefaults,

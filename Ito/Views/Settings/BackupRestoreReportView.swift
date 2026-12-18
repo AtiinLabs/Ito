@@ -118,6 +118,10 @@ extension BackupComponent {
             localized: "Automatic download rules",
             comment: "Backup restore report: the component holding automatic download rules, restored paused."
         )
+        case .subtitleSeriesChoices: String(
+            localized: "Subtitle series choices",
+            comment: "Backup restore report: subtitle series picks and per-series delays."
+        )
         case .legacyStateArchive: String(localized: "Legacy archive")
         }
     }

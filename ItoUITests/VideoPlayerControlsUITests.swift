@@ -455,4 +455,42 @@ final class VideoPlayerControlsUITests: XCTestCase {
         }
         return element.exists && element.isHittable
     }
+
+    func testAutomaticSubtitlePickShowsBannerThatUndoDismisses() {
+        let app = openFinderFixture("auto")
+        let undo = app.buttons["Undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 10), "The automatic pick banner did not appear")
+        XCTAssertTrue(app.buttons["Keep"].exists)
+        undo.tap()
+        XCTAssertTrue(waitForDisappearance(of: undo), "Undo did not dismiss the banner")
+    }
+
+    func testFindSubtitlesButtonSearchesAndAppliesAPickedResult() {
+        let app = openFinderFixture("manual")
+        let find = app.buttons["videoFindSubtitles"]
+        XCTAssertTrue(find.waitForExistence(timeout: 5), "Find Subtitles is missing from the top bar")
+        find.tap()
+        let result = app.buttons.matching(NSPredicate(format: "label CONTAINS 'en.srt'")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 10), "The search sheet showed no results")
+        result.tap()
+        XCTAssertTrue(waitForDisappearance(of: result), "The sheet did not close after the subtitle was applied")
+    }
+
+    private func openFinderFixture(_ mode: String) -> XCUIApplication {
+        let app = XCUIApplication.english(arguments: ["--ui-test-reset-storage", "--ui-test-video-player"])
+        app.launchEnvironment["ITO_UI_TEST_VIDEO_BASE64"] = Self.videoFixtureBase64
+        app.launchEnvironment["ITO_UI_TEST_VIDEO_SUBTITLE_FINDER"] = mode
+        app.launch()
+        let surface = app.buttons["videoControlsToggle"]
+        XCTAssertTrue(surface.waitForExistence(timeout: 20), "The local H.264 player did not become ready")
+        if surface.label == "Show Playback Controls" {
+            surface.tap()
+        }
+        return app
+    }
+
+    private func waitForDisappearance(of element: XCUIElement) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        return XCTWaiter.wait(for: [expectation], timeout: 10) == .completed
+    }
 }

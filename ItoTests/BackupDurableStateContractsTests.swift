@@ -193,6 +193,18 @@ struct BackupDurableStateContractsTests {
                     createdAt: date
                 )
             ],
+            subtitleSeriesChoices: [
+                BackupSubtitleSeriesChoice(
+                    pluginId: "plugin",
+                    canonicalMediaId: "media",
+                    family: SubtitleSeriesChoice.anilistFamily,
+                    providerSeriesKey: "series",
+                    seasonNumber: nil,
+                    episodeOffset: 0,
+                    delayMilliseconds: 0,
+                    chosenAt: date
+                )
+            ],
             pluginSyncConfigurations: [
                 BackupPluginSyncConfiguration(pluginId: "plugin", outboundMask: 1, inboundMask: 0)
             ]

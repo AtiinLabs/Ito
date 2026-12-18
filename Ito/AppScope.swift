@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 
 @MainActor
 struct PreparedApplicationDependencies {
@@ -129,6 +130,7 @@ struct PreparedApplicationDependencies {
         storageManager: StorageManager,
         discordRPCManager: DiscordRPCManager,
         sourceMappingRepository: any SourceMappingRepository,
+        databasePool: DatabasePool,
         discoverDetailService: any DiscoverDetailServing,
         discoverDetailThemeService: any DiscoverDetailThemeServing,
         recentSearchDefaults: UserDefaults = .standard,
@@ -222,6 +224,7 @@ struct PreparedApplicationDependencies {
                 discordRPCManager: discordRPCManager,
                 pluginManager: pluginManager,
                 presentationLogger: presentationLogger,
+                databasePool: databasePool,
                 pictureInPictureHost: VideoPictureInPictureHandoff()
             ),
             backupSettings: .production(backupManager: backupManager),
@@ -640,6 +643,7 @@ final class AppScope {
         storageManager: StorageManager,
         discordRPCManager: DiscordRPCManager,
         sourceMappingRepository: any SourceMappingRepository,
+        databasePool: DatabasePool,
         discoverDetailService: any DiscoverDetailServing,
         discoverDetailThemeService: any DiscoverDetailThemeServing,
         recentSearchDefaults: UserDefaults = .standard,
@@ -669,6 +673,7 @@ final class AppScope {
                 storageManager: storageManager,
                 discordRPCManager: discordRPCManager,
                 sourceMappingRepository: sourceMappingRepository,
+                databasePool: databasePool,
                 discoverDetailService: discoverDetailService,
                 discoverDetailThemeService: discoverDetailThemeService,
                 recentSearchDefaults: recentSearchDefaults,

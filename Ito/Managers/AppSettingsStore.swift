@@ -78,6 +78,13 @@ public final class AppSettingsStore: ObservableObject {
     @Published public private(set) var subscriptionAttentionNotifications = AppPreferenceCatalog.subscriptionAttentionNotifications.defaultValue
     @Published public private(set) var loadIssues: [AppSettingsLoadIssue] = []
     @Published public private(set) var videoSubtitleAppearance = AppPreferenceCatalog.videoSubtitleAppearance.defaultValue
+    @Published public private(set) var subtitleSearchLanguages = AppPreferenceCatalog.subtitleSearchLanguages.defaultValue
+    @Published public private(set) var subtitleAutoFindMode = AppPreferenceCatalog.subtitleAutoFindMode.defaultValue
+    @Published public private(set) var subtitlePreferSDH = AppPreferenceCatalog.subtitlePreferSDH.defaultValue
+    @Published public private(set) var subtitleUseQuotaAutomatically = AppPreferenceCatalog.subtitleUseQuotaAutomatically.defaultValue
+    @Published public private(set) var subtitleAllowTitleMatching = AppPreferenceCatalog.subtitleAllowTitleMatching.defaultValue
+    @Published public private(set) var subtitleProviderOrder = AppPreferenceCatalog.subtitleProviderOrder.defaultValue
+    @Published public private(set) var subtitleProviderEnabled = AppPreferenceCatalog.subtitleProviderEnabled.defaultValue
 
     private let persistence: any AppSettingsPersistence
     /// The live network policy this store feeds. It is told the configured values only after they are stored.
@@ -240,6 +247,13 @@ public final class AppSettingsStore: ObservableObject {
         automaticDownloadQuotaGiB = snapshot.automaticDownloadQuotaGiB
         subscriptionAttentionNotifications = snapshot.subscriptionAttentionNotifications
         videoSubtitleAppearance = snapshot.videoSubtitleAppearance
+        subtitleSearchLanguages = snapshot.subtitleSearchLanguages
+        subtitleAutoFindMode = snapshot.subtitleAutoFindMode
+        subtitlePreferSDH = snapshot.subtitlePreferSDH
+        subtitleUseQuotaAutomatically = snapshot.subtitleUseQuotaAutomatically
+        subtitleAllowTitleMatching = snapshot.subtitleAllowTitleMatching
+        subtitleProviderOrder = snapshot.subtitleProviderOrder
+        subtitleProviderEnabled = snapshot.subtitleProviderEnabled
         loadIssues = issues
         // The configuration is published only here, after persistence acknowledged it, so the live policy
         // revision never runs ahead of what is stored.
@@ -312,6 +326,13 @@ private struct AppSettingsSnapshot: Sendable {
     let automaticDownloadQuotaGiB: Int
     let subscriptionAttentionNotifications: Bool
     let videoSubtitleAppearance: String
+    let subtitleSearchLanguages: String
+    let subtitleAutoFindMode: String
+    let subtitlePreferSDH: Bool
+    let subtitleUseQuotaAutomatically: Bool
+    let subtitleAllowTitleMatching: Bool
+    let subtitleProviderOrder: String
+    let subtitleProviderEnabled: String
 
     var networkConfiguration: NetworkPolicyConfiguration {
         NetworkPolicyConfiguration(
@@ -371,7 +392,14 @@ private struct AppSettingsSnapshot: Sendable {
                 automaticDownloadQueueLimit: value(AppPreferenceCatalog.automaticDownloadQueueLimit),
                 automaticDownloadQuotaGiB: value(AppPreferenceCatalog.automaticDownloadQuotaGiB),
                 subscriptionAttentionNotifications: value(AppPreferenceCatalog.subscriptionAttentionNotifications),
-                videoSubtitleAppearance: value(AppPreferenceCatalog.videoSubtitleAppearance)
+                videoSubtitleAppearance: value(AppPreferenceCatalog.videoSubtitleAppearance),
+                subtitleSearchLanguages: value(AppPreferenceCatalog.subtitleSearchLanguages),
+                subtitleAutoFindMode: value(AppPreferenceCatalog.subtitleAutoFindMode),
+                subtitlePreferSDH: value(AppPreferenceCatalog.subtitlePreferSDH),
+                subtitleUseQuotaAutomatically: value(AppPreferenceCatalog.subtitleUseQuotaAutomatically),
+                subtitleAllowTitleMatching: value(AppPreferenceCatalog.subtitleAllowTitleMatching),
+                subtitleProviderOrder: value(AppPreferenceCatalog.subtitleProviderOrder),
+                subtitleProviderEnabled: value(AppPreferenceCatalog.subtitleProviderEnabled)
             ),
             repairs,
             issues

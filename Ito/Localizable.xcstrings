@@ -204,6 +204,17 @@
     "%@ theme" : {
 
     },
+    "%@ · %@" : {
+      "comment" : "Found subtitle track label: language name, then the subtitle service name\nLabel for the found subtitle currently shown: the language, then the subtitle provider. Example: English · OpenSubtitles",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "%@ —" : {
 
     },
@@ -628,7 +639,7 @@
       }
     },
     "%lld episodes" : {
-      "comment" : "Featured carousel metadata: how many episodes the source lists.",
+      "comment" : "Episode count for a series in the match picker; the number is the count\nFeatured carousel metadata: how many episodes the source lists.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1324,6 +1335,9 @@
     "A web view is not available while syncing read progress." : {
 
     },
+    "API key" : {
+      "comment" : "Placeholder for a subtitle provider API key field"
+    },
     "About" : {
 
     },
@@ -1363,11 +1377,20 @@
     "Add Bookmark" : {
       "comment" : "Chapter menu: bookmark this chapter on this device"
     },
+    "Add Key" : {
+      "comment" : "Subtitle provider status when no optional API key is saved"
+    },
+    "Add Language" : {
+      "comment" : "Button that opens the list of languages to add to preferences\nTitle of the sheet that lists languages to add"
+    },
     "Add Preset" : {
       "comment" : "Download presets settings: add a custom preset."
     },
     "Add Repository" : {
 
+    },
+    "Add a key to search this provider." : {
+      "comment" : "Skipped provider: no API key is saved"
     },
     "Add a preset to download a set number of chapters from a series' download menu." : {
       "comment" : "Download presets settings empty state: what a preset is for."
@@ -1420,6 +1443,9 @@
     "All Chapters" : {
       "comment" : "Download menu item: download every chapter, including those already read."
     },
+    "All Languages" : {
+      "comment" : "Language filter option that shows every language"
+    },
     "All Series" : {
       "comment" : "Library filter: every series in the Library, whether or not any of its chapters is saved."
     },
@@ -1434,6 +1460,9 @@
     },
     "All-Time Popular" : {
 
+    },
+    "Allow Matching by Title" : {
+      "comment" : "Toggle that lets subtitle search match series by title"
     },
     "Allow Metered Networks" : {
       "comment" : "Download mode permitting cellular and hotspots"
@@ -1464,6 +1493,9 @@
     },
     "Also read on %@" : {
       "comment" : "History: other sources the same series was read on"
+    },
+    "Always" : {
+      "comment" : "Auto-find subtitles mode: search for every video"
     },
     "An HTTP header name contains invalid characters." : {
 
@@ -1574,8 +1606,14 @@
     "Authentication failed. Please try again." : {
 
     },
+    "Auto-Find Subtitles" : {
+      "comment" : "Settings row that opens the automatic subtitle search options"
+    },
     "Automatic" : {
-      "comment" : "Reading mode: follow the series' default direction"
+      "comment" : "Reading mode: follow the series' default direction\nSubtitle language summary when no languages can be chosen automatically"
+    },
+    "Automatic (%@)" : {
+      "comment" : "Subtitle language summary when none are chosen; names are the languages Ito uses by default"
     },
     "Automatic Downloads" : {
       "comment" : "Downloads manager: opens the automatic download rules\nTitle of a notification saying that new chapters of a series wait for the person's decision\nTitle of the screen that lists the automatic download rules\nTitle of the sheet that sets up automatic downloads for a series"
@@ -1613,6 +1651,9 @@
     },
     "Automatic uses this series' mode: %@." : {
 
+    },
+    "Automatically Find Subtitles" : {
+      "comment" : "Title of the auto-find subtitles mode screen"
     },
     "Automatically fetch and append the next chapter as you approach the end of the current one." : {
 
@@ -1700,6 +1741,12 @@
     "Best Match" : {
 
     },
+    "Black" : {
+      "comment" : "Name of the black subtitle color swatch"
+    },
+    "Blocked by the app's network settings." : {
+      "comment" : "Provider error: the app's network policy refused the request"
+    },
     "Bold" : {
       "comment" : "Subtitle font weight option for bold text"
     },
@@ -1760,6 +1807,12 @@
     "Browsing at %@" : {
       "comment" : "Discord status: source name"
     },
+    "Built In" : {
+      "comment" : "Subtitle provider status: built-in provider that needs no setup"
+    },
+    "Built In · Signed In" : {
+      "comment" : "OpenSubtitles.com status when the account is saved"
+    },
     "Built for an older Ito" : {
       "comment" : "Label under a source that is offered only in a build for an older version of Ito, which this version can't run. It is a status, not a button."
     },
@@ -1773,7 +1826,7 @@
       "comment" : "Offline storage total is being measured"
     },
     "Cancel" : {
-      "comment" : "Button that dismisses the Mark Previous as Read preview without marking anything\nDismisses a confirmation without revoking\nDismisses the confirmation; nothing is written\nDismisses the discard confirmation\nDismisses the transfer without changing anything\nDismisses the transfer without sending"
+      "comment" : "Button that closes the subtitle search sheet\nButton that dismisses the Mark Previous as Read preview without marking anything\nButton that dismisses the add language sheet\nButton that dismisses the clear subtitle cache confirmation\nDismisses a confirmation without revoking\nDismisses the confirmation; nothing is written\nDismisses the discard confirmation\nDismisses the transfer without changing anything\nDismisses the transfer without sending"
     },
     "Cancel Action" : {
 
@@ -1804,6 +1857,9 @@
     },
     "Certificate Fingerprint (SHA-256)" : {
 
+    },
+    "Change" : {
+      "comment" : "Button that changes the series used for subtitle search"
     },
     "Change these limits under Downloads, Automatic Downloads." : {
       "comment" : "Rule sheet: where the limits are changed"
@@ -1924,6 +1980,9 @@
     "Choose List on Save" : {
 
     },
+    "Choose Series" : {
+      "comment" : "Button that opens the series picker for subtitle search"
+    },
     "Choose a category." : {
       "comment" : "Message shown in the Settings detail column when no category is selected"
     },
@@ -1968,14 +2027,20 @@
     "Choose the Ito plugin that matches \"%@\". This mapping will be remembered for future imports." : {
 
     },
+    "Choose the series to search this provider." : {
+      "comment" : "Skipped provider: it needs the series to be identified first"
+    },
     "Choose where each server category goes in Ito." : {
       "comment" : "Instruction at the top of Category Mapping"
+    },
+    "Choose which series this is to search for subtitles." : {
+      "comment" : "Shown when the series for subtitle search could not be identified automatically"
     },
     "Classic Yellow" : {
       "comment" : "Subtitle appearance preset with yellow text and an outline"
     },
     "Clear" : {
-      "comment" : "Button that clears the chapter selection\nButton: clear all history entries"
+      "comment" : "Button that clears the cached subtitle files\nButton that clears the chapter selection\nButton: clear all history entries\nConfirm button that clears the cached subtitle files"
     },
     "Clear All History?" : {
 
@@ -1995,8 +2060,14 @@
     "Clear Score" : {
 
     },
+    "Clear Subtitle Cache?" : {
+      "comment" : "Title of the confirmation shown before clearing downloaded subtitles"
+    },
     "Clear selection" : {
 
+    },
+    "Clearing keeps your saved matches." : {
+      "comment" : "Footer stating that clearing the subtitle cache keeps saved matches"
     },
     "Clearing the cache doesn't remove downloaded chapters." : {
       "comment" : "Offline chapters are durable data, separate from the image and network cache"
@@ -2009,9 +2080,6 @@
     },
     "Close Settings" : {
 
-    },
-    "Color swatch" : {
-      "comment" : "Accessibility label for a preset subtitle color swatch"
     },
     "Community" : {
 
@@ -2053,7 +2121,7 @@
       "comment" : "Title for connecting a plugin to its server"
     },
     "Connected" : {
-
+      "comment" : "Status when a subtitle provider key is saved and accepted\nSubtitle provider status when an API key is saved"
     },
     "Connecting never turns on saved Sync choices." : {
       "comment" : "Caption clarifying that connecting does not enable any previously saved Sync topics"
@@ -2157,6 +2225,9 @@
     "Couldn't change this setting. Ito reloaded the current server state." : {
       "comment" : "Shown when a sync topic change was rejected or failed."
     },
+    "Couldn't clear the subtitle cache." : {
+      "comment" : "Error shown when the downloaded subtitle cache cannot be cleared"
+    },
     "Couldn't confirm the server action" : {
       "comment" : "Banner: the server's result for an action could not be confirmed"
     },
@@ -2196,6 +2267,9 @@
     "Couldn't load trending titles: %@" : {
 
     },
+    "Couldn't measure the subtitle cache." : {
+      "comment" : "Error shown when the downloaded subtitle cache size cannot be read"
+    },
     "Couldn't open %@." : {
       "comment" : "Reader route status: a chapter picked from the chapter list failed to open in the other reader; the interpolated title is untranslated source content"
     },
@@ -2217,6 +2291,9 @@
     "Couldn't reach the server" : {
 
     },
+    "Couldn't reach this provider." : {
+      "comment" : "Provider error: the network request failed"
+    },
     "Couldn't read the saved scanlator choice" : {
       "comment" : "Series details: reading the scanlators remembered for this series failed this time. The choice itself may be fine."
     },
@@ -2231,6 +2308,15 @@
     },
     "Couldn't save the preset. Try again." : {
       "comment" : "Download presets settings: a preset could not be saved, reordered or deleted. The draft is kept."
+    },
+    "Couldn't save this setting. Try again." : {
+      "comment" : "Error shown when a subtitle setting cannot be saved"
+    },
+    "Couldn't search series." : {
+      "comment" : "Error when the series search for subtitle matching fails"
+    },
+    "Couldn't search subtitles." : {
+      "comment" : "Error when the subtitle search fails as a whole"
     },
     "Couldn't update the download" : {
       "comment" : "Series details: a Download, Cancel, Retry or Delete Download action did not take effect."
@@ -2475,7 +2561,7 @@
       "comment" : "Choice that leaves a server category unmapped"
     },
     "Done" : {
-      "comment" : "Button that leaves chapter selection mode\nReview sheet: close"
+      "comment" : "Button that closes the subtitle delay controls\nButton that closes the subtitle provider setup sheet\nButton that leaves chapter selection mode\nReview sheet: close"
     },
     "Done on the server" : {
       "comment" : "Series details: a server action finished and the server reported it done."
@@ -2594,11 +2680,17 @@
     "Downloaded chapters stay. Queued automatic downloads are removed." : {
       "comment" : "Rule sheet: what turning a rule off does"
     },
+    "Downloaded subtitle files are removed. Saved matches are kept." : {
+      "comment" : "Message explaining what clearing the subtitle cache removes"
+    },
     "Downloading" : {
       "comment" : "Chapter download status"
     },
+    "Downloading subtitle" : {
+      "comment" : "Accessibility label for the spinner while one subtitle downloads"
+    },
     "Downloads" : {
-      "comment" : "Downloads action error alert title\nDownloads manager title\nEmpty downloaded series title\nLibrary toolbar: open the downloads manager\nStorage settings offline downloads section"
+      "comment" : "Downloads action error alert title\nDownloads manager title\nEmpty downloaded series title\nLibrary toolbar: open the downloads manager\nSettings section header for subtitle download limits\nStorage settings offline downloads section"
     },
     "Downloads aren't deleted. Each list opens in full." : {
       "comment" : "Footer under the Match Server State change list"
@@ -2669,6 +2761,21 @@
     },
     "Dropped" : {
 
+    },
+    "Dual language" : {
+      "comment" : "Subtitle flag: shows two languages at once"
+    },
+    "Earlier by 0.1 seconds" : {
+      "comment" : "VoiceOver label for the button that moves subtitles 0.1 seconds earlier"
+    },
+    "Earlier by 0.5 seconds" : {
+      "comment" : "VoiceOver label for the button that moves subtitles 0.5 seconds earlier"
+    },
+    "Earlier languages are tried first when Ito chooses a subtitle." : {
+      "comment" : "Footer explaining that the language order sets search priority"
+    },
+    "Earlier shows subtitles sooner; Later shows them after the speech." : {
+      "comment" : "Explains what the subtitle delay buttons do"
     },
     "Edit" : {
 
@@ -2760,6 +2867,9 @@
     "Episode %@" : {
       "comment" : "Discord status: episode number\nHistory: an episode without a title\nLatest updated episode number in a source home shelf.\nSeries page 'Up next' card: an episode number, such as Episode 3.\nSubtitle naming the currently watched episode"
     },
+    "Episode %lld" : {
+      "comment" : "Header line showing which episode the subtitle search is for; the number is the episode"
+    },
     "Episode locked" : {
 
     },
@@ -2780,6 +2890,9 @@
     },
     "Error: %@" : {
 
+    },
+    "Every episode in this entry uses the same subtitles." : {
+      "comment" : "Footer explaining that a series match applies to all its episodes"
     },
     "Every upload of every group" : {
       "comment" : "Automatic downloads: the rule takes every upload of a chapter"
@@ -2942,6 +3055,12 @@
     "Find Manga, Anime, and Novels across all your plugins." : {
 
     },
+    "Find Subtitles" : {
+      "comment" : "Player HUD button that opens the subtitle search sheet\nTitle of the subtitle search sheet"
+    },
+    "Find Subtitles…" : {
+      "comment" : "Subtitles menu item that opens the subtitle search sheet"
+    },
     "Finding uploads…" : {
       "comment" : "Scanlator sheet: the source is being asked to list every upload of the series."
     },
@@ -2971,6 +3090,12 @@
     "Font" : {
       "comment" : "Navigation title for the subtitle font list\nRow label that opens the subtitle font list"
     },
+    "For this session" : {
+      "comment" : "Footer when the subtitle delay applies only to this playback session"
+    },
+    "Forced" : {
+      "comment" : "Subtitle flag: only translates foreign-language dialogue"
+    },
     "Format" : {
 
     },
@@ -2998,6 +3123,9 @@
     "Go to Settings > Trackers and sign in to AniList, MyAnimeList or MangaBaka before tracking." : {
 
     },
+    "Gray" : {
+      "comment" : "Name of the gray subtitle color swatch"
+    },
     "Group ID %@" : {
       "comment" : "Accessibility label for the untranslated source-provided group ID.\nDownloaded versions sheet: the source's identifier of a translation group. The placeholder is that identifier, shown as the source wrote it."
     },
@@ -3018,6 +3146,9 @@
     },
     "Has Saved Chapters" : {
       "comment" : "Library filter: series with at least one chapter saved on this device."
+    },
+    "Hearing impaired" : {
+      "comment" : "Subtitle flag: written for people who are deaf or hard of hearing"
     },
     "Hiatus" : {
       "comment" : "Series status: paused"
@@ -3138,6 +3269,9 @@
     },
     "Invalid URL" : {
 
+    },
+    "Invalid username or password." : {
+      "comment" : "Error when OpenSubtitles rejects the username or password"
     },
     "It may not be finished yet. Nothing changed on this iPhone." : {
       "comment" : "Series details: detail saying a started server action is not complete and did not change this device."
@@ -3278,6 +3412,12 @@
     "Ito posts a notification only while it is closed, and only when a background Library update finds something that needs your decision. Turn on background updates in Settings under Library. It never notifies about finished downloads." : {
       "comment" : "Automatic downloads screen: when notifications are posted"
     },
+    "Ito searches only when you ask it to." : {
+      "comment" : "Auto-find subtitles mode description: no automatic search"
+    },
+    "Ito searches the providers that are on when a video opens, using your preferred languages." : {
+      "comment" : "Footer explaining when automatic subtitle search runs"
+    },
     "Ito stopped loading more results." : {
 
     },
@@ -3304,6 +3444,9 @@
     },
     "Join the Ito Discord" : {
 
+    },
+    "Keep" : {
+      "comment" : "Button that keeps the automatically chosen subtitles."
     },
     "Keep All Backup" : {
 
@@ -3357,6 +3500,9 @@
     "Keeps the colors and positions set by the subtitle file. Your font, size, and outline still apply." : {
       "comment" : "Footer explaining that the subtitle styling toggle keeps the subtitle file's own colors and positions"
     },
+    "Key Saved" : {
+      "comment" : "Subtitle provider status when an API key is saved\nSubtitle provider status when an optional API key is saved"
+    },
     "Key: %@" : {
 
     },
@@ -3382,11 +3528,20 @@
     "Keychain protected data is unavailable (status %@)." : {
 
     },
+    "Keys are stored in the Keychain on this device and are never included in backups." : {
+      "comment" : "Footer explaining where subtitle provider keys are stored"
+    },
     "Labels unavailable" : {
 
     },
     "Labels unavailable." : {
 
+    },
+    "Language" : {
+      "comment" : "Label for the subtitle language filter"
+    },
+    "Language and Search" : {
+      "comment" : "Settings section header for subtitle language and search behavior"
     },
     "Large" : {
       "comment" : "Subtitle appearance preset with larger text"
@@ -3396,6 +3551,12 @@
     },
     "Last checked %@" : {
       "comment" : "Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'."
+    },
+    "Later by 0.1 seconds" : {
+      "comment" : "VoiceOver label for the button that moves subtitles 0.1 seconds later"
+    },
+    "Later by 0.5 seconds" : {
+      "comment" : "VoiceOver label for the button that moves subtitles 0.5 seconds later"
     },
     "Layout not saved" : {
 
@@ -3442,6 +3603,12 @@
     },
     "Light" : {
 
+    },
+    "Light Blue" : {
+      "comment" : "Name of the light blue subtitle color swatch"
+    },
+    "Light Green" : {
+      "comment" : "Name of the light green subtitle color swatch"
     },
     "Limits" : {
       "comment" : "Automatic downloads screen: section for the limits\nRule sheet: section that shows the limits of automatic downloads"
@@ -3659,14 +3826,29 @@
     "Marks read; never unread." : {
       "comment" : "Caption under the receive read-state topic: incoming changes only mark chapters read."
     },
+    "Match Series" : {
+      "comment" : "Title of the series match picker sheet"
+    },
     "Match Server State" : {
       "comment" : "Title of the screen previewing copying server state into Ito"
     },
     "Match Server State…" : {
       "comment" : "Row that opens the destructive preview of copying server state into Ito"
     },
+    "Matched automatically" : {
+      "comment" : "Caption under the series name when it was matched automatically by an identifier"
+    },
+    "Matched by title" : {
+      "comment" : "Caption under the series name when it was matched by title search"
+    },
+    "Matched from your AniList link" : {
+      "comment" : "Caption under the series name when it came from the AniList link"
+    },
     "Maximum" : {
 
+    },
+    "May be hard to read on bright scenes" : {
+      "comment" : "Warning shown under the subtitle appearance preview when text has no outline and no background box"
     },
     "Media details are unavailable." : {
 
@@ -3749,13 +3931,13 @@
       }
     },
     "Movie" : {
-      "comment" : "Anime format: movie"
+      "comment" : "AniList format: a feature film\nAnime format: movie"
     },
     "Multiple imported items would map to \"%@\"." : {
 
     },
     "Music" : {
-      "comment" : "Anime format: music video"
+      "comment" : "AniList format: a music video or music release\nAnime format: music video"
     },
     "MyAnimeList did not confirm the saved changes. Reload the entry before trying again." : {
 
@@ -3915,6 +4097,9 @@
     "No History" : {
 
     },
+    "No Key Saved" : {
+      "comment" : "Subtitle provider status when no API key is saved"
+    },
     "No Match" : {
       "comment" : "Source match: no match found"
     },
@@ -4020,6 +4205,9 @@
     "No results found. Try again." : {
 
     },
+    "No series found" : {
+      "comment" : "Empty state title when a series search has no results"
+    },
     "No series match this filter." : {
       "comment" : "Library: shown when the saved-chapter filter matches no series and the search is empty."
     },
@@ -4034,6 +4222,9 @@
     },
     "No sources installed" : {
 
+    },
+    "No subtitles found" : {
+      "comment" : "Empty state for one provider in subtitle search"
     },
     "No tags matching \"%@\"" : {
 
@@ -4055,6 +4246,9 @@
     },
     "Not connected." : {
       "comment" : "Message after the user dismissed the connection review"
+    },
+    "Not matched — results found by title" : {
+      "comment" : "Caption under the series name when no series was identified and results come from a title search"
     },
     "Not on list" : {
 
@@ -4158,7 +4352,7 @@
 
     },
     "OK" : {
-      "comment" : "Dismiss downloads action error"
+      "comment" : "Dismiss button for a Player settings error alert\nDismiss downloads action error"
     },
     "ONA" : {
       "comment" : "Anime format: original net animation"
@@ -4167,7 +4361,7 @@
       "comment" : "Anime format: original video animation"
     },
     "Off" : {
-      "comment" : "Automatic downloads: status of a series whose rule is turned off"
+      "comment" : "Auto-find subtitles mode: never search automatically\nAutomatic downloads: status of a series whose rule is turned off\nSubtitle track choice that turns subtitles off\nSubtitles button value when no subtitles are shown"
     },
     "Off in sync settings" : {
       "comment" : "Mark Previous preview: sending read state to the server is turned off in sync settings"
@@ -4201,6 +4395,9 @@
     },
     "Ongoing" : {
 
+    },
+    "Only When the Video Has No Subtitles" : {
+      "comment" : "Auto-find subtitles mode: search only when the video has no subtitle track"
     },
     "Only library membership is queued, then delivered in order. Ratings, notes, dates and read history aren't sent." : {
       "comment" : "Footer explaining exactly what Send My Library queues"
@@ -4255,6 +4452,9 @@
     },
     "Open this source to continue in the foreground." : {
       "comment" : "A source needs user interaction that background work cannot perform."
+    },
+    "OpenSubtitles couldn't be reached. Try again." : {
+      "comment" : "Error when the OpenSubtitles sign-in request fails for a temporary reason"
     },
     "Opening %@..." : {
       "comment" : "Reader route status: a chapter picked from the chapter list is opening in the other reader; the interpolated title is untranslated source content"
@@ -4365,6 +4565,9 @@
     "Partly done on the server" : {
       "comment" : "Banner: a server action finished for some chapters and failed for others\nSeries details: a server action finished for some chapters and failed for others."
     },
+    "Password" : {
+      "comment" : "Placeholder for the OpenSubtitles password field"
+    },
     "Pause" : {
       "comment" : "Pauses video playback\nRule sheet: pause the rule"
     },
@@ -4422,6 +4625,9 @@
     "Picture in Picture" : {
       "comment" : "Toolbar button that moves the playing video into a Picture in Picture window"
     },
+    "Picture in Picture isn't available while found subtitles are shown" : {
+      "comment" : "Short notice shown when Picture in Picture is tapped while found subtitles are displayed, which cannot be drawn in Picture in Picture"
+    },
     "Placement" : {
       "comment" : "Label for the subtitle placement picker"
     },
@@ -4448,6 +4654,9 @@
     },
     "Playback stopped because the source or network settings changed. Try again." : {
       "comment" : "Video player error when settings changed while an episode was loading or playing."
+    },
+    "Player" : {
+      "comment" : "Title of the Player settings pane"
     },
     "Playing in Picture in Picture" : {
       "comment" : "Placeholder shown in the player while its video plays in a Picture in Picture window"
@@ -4494,11 +4703,17 @@
     "Prefer %@" : {
       "comment" : "Automatic downloads: the rule prefers the chapters of one group. The placeholder is the group's name."
     },
+    "Prefer Hearing-Impaired Subtitles" : {
+      "comment" : "Toggle that prefers hearing-impaired subtitle files"
+    },
     "Preference not saved" : {
 
     },
     "Preferences" : {
 
+    },
+    "Preferred Languages" : {
+      "comment" : "Settings row that opens the ordered list of subtitle search languages\nTitle of the preferred subtitle languages list"
     },
     "Preferred edition unavailable" : {
       "comment" : "Some positions are not currently offered by the preferred group.",
@@ -4683,6 +4898,9 @@
           }
         }
       }
+    },
+    "Rate limited. Try again later." : {
+      "comment" : "Provider error: too many requests from this device"
     },
     "Rating %@ out of 10" : {
       "comment" : "Accessibility label for an entry's rating, read as a number out of 10."
@@ -4876,6 +5094,9 @@
     "Remove Bookmark" : {
       "comment" : "Chapter menu: remove this chapter's bookmark on this device"
     },
+    "Remove Key" : {
+      "comment" : "Button that removes a saved subtitle provider API key"
+    },
     "Remove Library and Downloads" : {
       "comment" : "Removes the series from the Library and deletes its saved chapters and queued downloads"
     },
@@ -4982,7 +5203,7 @@
 
     },
     "Reset" : {
-
+      "comment" : "Button that resets the subtitle delay to zero"
     },
     "Reset Filters" : {
 
@@ -5149,6 +5370,9 @@
     "Save Changes" : {
       "comment" : "Rule sheet: save the edited rule"
     },
+    "Save Key" : {
+      "comment" : "Button that saves a subtitle provider API key"
+    },
     "Save to Files…" : {
 
     },
@@ -5226,6 +5450,9 @@
     },
     "Saved credentials will be checked when protected data is available." : {
 
+    },
+    "Saved for this series" : {
+      "comment" : "Footer when the subtitle delay is stored for the series"
     },
     "Saved only · not in current list" : {
       "comment" : "Caption on a chapter row: this saved copy is not in the source's current chapter list, but it can still be read from this device."
@@ -5314,7 +5541,7 @@
 
     },
     "Search Again" : {
-
+      "comment" : "Button that repeats the series search"
     },
     "Search History" : {
 
@@ -5324,6 +5551,9 @@
     },
     "Search Repositories & Install" : {
 
+    },
+    "Search Subtitles" : {
+      "comment" : "Button that starts the subtitle search"
     },
     "Search anime..." : {
 
@@ -5376,6 +5606,12 @@
     "Search was cancelled." : {
 
     },
+    "Searches only when the video has no subtitle track." : {
+      "comment" : "Auto-find subtitles mode description: search when the video has no subtitles"
+    },
+    "Searching" : {
+      "comment" : "VoiceOver value for the Find Subtitles button while a search runs"
+    },
     "Searching for \"%@\"…" : {
 
     },
@@ -5393,6 +5629,9 @@
     },
     "Searching..." : {
 
+    },
+    "Searching…" : {
+      "comment" : "Status while subtitle providers are being searched\nStatus while the series search is running"
     },
     "Season" : {
 
@@ -5421,14 +5660,11 @@
     "Select Series" : {
 
     },
-    "Select Subtitles" : {
-
-    },
     "Select Tracker" : {
 
     },
     "Selected" : {
-
+      "comment" : "Accessibility label for the selected series row"
     },
     "Selected groups only" : {
       "comment" : "Strict allowed set: only the ticked groups are used. Their order is not a fallback order and never authorizes another group.",
@@ -5492,6 +5728,12 @@
     "Series from these sources stay in your library. Install their sources from Browse to read them again." : {
 
     },
+    "Series title" : {
+      "comment" : "Accessibility label for the series search field\nPlaceholder in the series search field"
+    },
+    "Series you picked" : {
+      "comment" : "Caption under the series name when the user picked the series"
+    },
     "Serif" : {
       "comment" : "Reading font: generic serif face\nSubtitle font option that uses a serif system design"
     },
@@ -5549,6 +5791,9 @@
     "Set" : {
 
     },
+    "Set Up…" : {
+      "comment" : "Button that opens the key or sign-in setup for one subtitle provider"
+    },
     "Set the maximum amount of disk space Ito is allowed to use for caching images and network responses." : {
 
     },
@@ -5574,7 +5819,7 @@
 
     },
     "Show" : {
-      "comment" : "History: which kinds of media to list"
+      "comment" : "Button that opens the subtitle search sheet to choose from found subtitles.\nHistory: which kinds of media to list"
     },
     "Show Details" : {
       "comment" : "Toolbar button that reveals the detail column beside the list."
@@ -5604,7 +5849,7 @@
 
     },
     "Sign In" : {
-
+      "comment" : "Button that checks OpenSubtitles credentials and saves them\nOpenSubtitles.com status when no account is saved"
     },
     "Sign In to %@" : {
 
@@ -5613,13 +5858,16 @@
 
     },
     "Sign Out" : {
-
+      "comment" : "Button that removes the saved OpenSubtitles account"
     },
     "Sign in to Bangumi with a personal access token." : {
 
     },
     "Sign in to MangaBaka again." : {
 
+    },
+    "Sign in to this provider to download." : {
+      "comment" : "Download failure: the provider requires a signed-in account"
     },
     "Sign in to this server" : {
       "comment" : "Capability: sign in to this server"
@@ -5630,8 +5878,14 @@
     "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed." : {
 
     },
+    "Signed in" : {
+      "comment" : "OpenSubtitles status when the account is saved"
+    },
     "Signing in through" : {
 
+    },
+    "Signs only" : {
+      "comment" : "Subtitle flag: covers on-screen signs and text only"
     },
     "Site Data" : {
 
@@ -5772,7 +6026,7 @@
       "comment" : "Country of origin"
     },
     "Special" : {
-      "comment" : "Anime format: special episode or release"
+      "comment" : "AniList format: a special or one-off episode\nAnime format: special episode or release"
     },
     "Spring" : {
       "comment" : "Anime season"
@@ -5796,7 +6050,7 @@
       "comment" : "Series details: the server accepted a server action as work that is still running."
     },
     "Status" : {
-      "comment" : "Section header for waiting and paused sync counts"
+      "comment" : "Label for the OpenSubtitles sign-in status row\nSection header for waiting and paused sync counts\nSubtitle provider key status row title"
     },
     "Stay Above Controls" : {
       "comment" : "Toggle that keeps subtitles above the playback controls"
@@ -5888,17 +6142,50 @@
     "Style" : {
       "comment" : "Label for the subtitle text edge style picker"
     },
+    "SubDL has a daily download limit. Off means automatic search skips SubDL downloads; you can still pick SubDL results yourself." : {
+      "comment" : "Footer explaining the SubDL daily download limit and the automatic search setting"
+    },
     "Subtitle Appearance" : {
-      "comment" : "Navigation title for the subtitle appearance editor"
+      "comment" : "Navigation title for the subtitle appearance editor\nSettings row that opens the subtitle appearance editor"
+    },
+    "Subtitle Appearance…" : {
+      "comment" : "Subtitles menu item that opens the subtitle appearance editor"
+    },
+    "Subtitle Cache" : {
+      "comment" : "Row label for the cached subtitle size"
+    },
+    "Subtitle Delay" : {
+      "comment" : "Title of the subtitle delay controls shown over the video"
+    },
+    "Subtitle Delay…" : {
+      "comment" : "Subtitles menu item that opens the subtitle delay controls over the player"
+    },
+    "Subtitle Providers" : {
+      "comment" : "Settings section header for subtitle providers"
     },
     "Subtitle Styling" : {
       "comment" : "Section header for the subtitle styling toggle"
     },
+    "Subtitle Track" : {
+      "comment" : "Label for the subtitle track picker inside the Subtitles menu"
+    },
+    "Subtitle delay" : {
+      "comment" : "VoiceOver label for the current subtitle delay value"
+    },
+    "Subtitle keys couldn't be read from the Keychain." : {
+      "comment" : "Error shown when subtitle provider keys cannot be read from the Keychain"
+    },
+    "Subtitle series choices" : {
+      "comment" : "Backup restore report: subtitle series picks and per-series delays."
+    },
     "Subtitles" : {
-      "comment" : "Subtitle button when no subtitle is selected"
+      "comment" : "Player HUD button that opens the Subtitles menu\nTitle of the alert shown when a Player setting fails"
     },
     "Subtitles can't be shown in Picture in Picture for this video." : {
-      "comment" : "VoiceOver hint on the disabled Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture"
+      "comment" : "VoiceOver hint on the Picture in Picture button when the video's subtitles can't be drawn in Picture in Picture; activating the button shows the same explanation"
+    },
+    "Subtitles found" : {
+      "comment" : "Banner shown when subtitles were found for this episode but none is selected yet.\nVoiceOver value for the Find Subtitles button when subtitles are found"
     },
     "Subtitles will look like this." : {
       "comment" : "Sample spoken line shown in the subtitle appearance preview"
@@ -5983,7 +6270,7 @@
       "comment" : "Anime format: TV series"
     },
     "TV Short" : {
-      "comment" : "Anime format: short TV series"
+      "comment" : "AniList format: a short television series\nAnime format: short TV series"
     },
     "Tags" : {
 
@@ -6026,6 +6313,15 @@
     },
     "The MyAnimeList session expired. Sign in again." : {
 
+    },
+    "The account couldn't be read from the Keychain. Unlock your device and try again." : {
+      "comment" : "Error when the OpenSubtitles account cannot be read from the Keychain"
+    },
+    "The account couldn't be removed. Try again." : {
+      "comment" : "Error when the OpenSubtitles account cannot be removed from the Keychain"
+    },
+    "The account couldn't be saved. Try again." : {
+      "comment" : "Error when the OpenSubtitles account cannot be saved to the Keychain"
     },
     "The account this progress was recorded under could not be verified." : {
 
@@ -6116,6 +6412,15 @@
     },
     "The installed extension could not be loaded." : {
 
+    },
+    "The key couldn't be read from the Keychain. Unlock your device and try again." : {
+      "comment" : "Error when a subtitle provider key cannot be read from the Keychain"
+    },
+    "The key couldn't be removed. Try again." : {
+      "comment" : "Error when a subtitle provider key cannot be removed"
+    },
+    "The key couldn't be saved. Try again." : {
+      "comment" : "Error when a subtitle provider key cannot be saved"
     },
     "The last check failed. If the source needs you to sign in or has changed its settings, check them. Ito tries again later." : {
       "comment" : "Automatic downloads: note on a rule whose last check failed, whatever the reason"
@@ -6239,6 +6544,9 @@
     },
     "The saved item and extension types do not match." : {
 
+    },
+    "The saved key was rejected. Update it to search this provider." : {
+      "comment" : "Provider error: the saved API key is no longer accepted"
     },
     "The saved media data is invalid or incompatible." : {
 
@@ -6570,6 +6878,15 @@
     "This preset no longer exists." : {
       "comment" : "Download preset editor: the preset was deleted while it was being edited."
     },
+    "This provider isn't set up." : {
+      "comment" : "Skipped provider: the provider is not configured"
+    },
+    "This provider returned something the app couldn't use." : {
+      "comment" : "Provider error: the response could not be read"
+    },
+    "This provider took too long to respond." : {
+      "comment" : "Skipped provider: the search timed out"
+    },
     "This removes all reading and watch history." : {
 
     },
@@ -6663,11 +6980,17 @@
     "This source's settings changed. Close this and choose again." : {
       "comment" : "Downloaded versions sheet: the source's configuration changed after the list was read"
     },
+    "This subtitle couldn't be read. Try another result." : {
+      "comment" : "Download failure: the downloaded subtitle file could not be read"
+    },
     "This tracker does not support manual scoring." : {
 
     },
     "Those chapters can't be approved any more. It was reloaded, so look again." : {
       "comment" : "Automatic downloads: chosen chapters are no longer part of the event, so nothing was done"
+    },
+    "Titles can match the wrong series. Off uses only your AniList link." : {
+      "comment" : "Footer explaining the title matching toggle"
     },
     "To download · %lld" : {
       "comment" : "Download preview section: the chapters that will be queued. The placeholder is their number.",
@@ -6698,11 +7021,20 @@
     "Today" : {
       "comment" : "History section"
     },
+    "Today's download limit is used up." : {
+      "comment" : "Provider error: the daily download quota is spent"
+    },
+    "Today's download limit is used up. Try another result." : {
+      "comment" : "Download failure: the provider's daily download limit is spent; the user should pick another result"
+    },
     "Too many attempts failed." : {
 
     },
     "Too many chapters showed up at once to decide automatically." : {
       "comment" : "Automatic downloads review: why new chapters need a decision"
+    },
+    "Too many requests. Try another result or wait a moment." : {
+      "comment" : "Download failure: the provider is rate limiting requests"
     },
     "Top" : {
       "comment" : "Subtitle placement option at the top of the screen"
@@ -6780,7 +7112,13 @@
 
     },
     "Try Again" : {
-      "comment" : "Backfill sheet: read the unread chapters again\nButton that reloads the server connection status after an error\nReloads the server's categories\nReview sheet: read the waiting chapters again"
+      "comment" : "Backfill sheet: read the unread chapters again\nButton that reloads the server connection status after an error\nButton that repeats a failed subtitle search\nReloads the server's categories\nReview sheet: read the waiting chapters again"
+    },
+    "Try Another" : {
+      "comment" : "Button that searches again after one provider failed"
+    },
+    "Try a different title or a shorter name." : {
+      "comment" : "Empty state detail when a series search has no results"
     },
     "Try again." : {
       "comment" : "Series details: detail asking the user to retry a bookmark change that was not saved.\nSeries details: detail asking the user to retry a read-state change that was not saved."
@@ -6840,7 +7178,7 @@
 
     },
     "Unavailable" : {
-
+      "comment" : "Subtitle cache size when the cache folder cannot be opened"
     },
     "Unavailable option" : {
 
@@ -6850,6 +7188,9 @@
     },
     "Uncategorized" : {
 
+    },
+    "Undo" : {
+      "comment" : "Button that undoes an automatic subtitle choice and returns to the previous subtitle track."
     },
     "Unexpected response" : {
 
@@ -6871,6 +7212,9 @@
     },
     "Unknown group" : {
       "comment" : "Replacement confirmation: the source gave this chapter no scanlator group"
+    },
+    "Unknown language" : {
+      "comment" : "Found subtitle track label when the language is not known\nName shown for a found subtitle whose language is unknown"
     },
     "Unknown revision" : {
       "comment" : "Replacement confirmation: the source does not provide a revision for this chapter"
@@ -7028,6 +7372,9 @@
         }
       }
     },
+    "Use Download Limits Automatically" : {
+      "comment" : "Toggle that lets automatic subtitle search use providers with download limits"
+    },
     "Use Metered Data for This Batch" : {
       "comment" : "Grants cellular permission only to this exact download batch"
     },
@@ -7063,8 +7410,25 @@
     "Use this when a source stays blocked by Cloudflare or a website login stops working." : {
 
     },
+    "Username" : {
+      "comment" : "Placeholder for the OpenSubtitles username field"
+    },
+    "Uses found subtitles when the video's own subtitles aren't in your first language." : {
+      "comment" : "Auto-find subtitles mode description: search for every video when its subtitles don't match the first language"
+    },
     "Uses the font, size, and colors from Settings > Accessibility > Subtitles & Captioning." : {
       "comment" : "Footer explaining the use system style toggle"
+    },
+    "Using %@ subtitles from %@" : {
+      "comment" : "Banner after an automatic subtitle choice. First placeholder is the subtitle language name, second is the subtitle provider name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Using %1$@ subtitles from %2$@"
+          }
+        }
+      }
     },
     "Validating plugin settings…" : {
 
@@ -7253,6 +7617,9 @@
     "When on, saving a new series opens the list picker instead of saving to Uncategorized. Only applies when you have at least one list of your own." : {
 
     },
+    "When subtitles are searched, the show's title and episode number are sent to the providers that are on. Keys are optional." : {
+      "comment" : "Footer explaining what is sent to subtitle providers and that API keys are optional"
+    },
     "When unavailable" : {
       "comment" : "Fallback policy for a missing preferred edition.",
       "localizations" : {
@@ -7271,7 +7638,7 @@
       "comment" : "Rule sheet: accessibility label of the choice of which chapters the rule downloads; it is not shown"
     },
     "White" : {
-      "comment" : "Reader background theme"
+      "comment" : "Name of the white subtitle color swatch\nReader background theme"
     },
     "Width" : {
       "comment" : "Label for the subtitle outline width slider"
@@ -7300,6 +7667,9 @@
     "Year & Season" : {
 
     },
+    "Yellow" : {
+      "comment" : "Name of the yellow subtitle color swatch"
+    },
     "Yesterday" : {
       "comment" : "History section"
     },
@@ -7314,6 +7684,9 @@
     },
     "You're offline. Connect to the internet to play this episode." : {
       "comment" : "Video player error when playback needs a network connection that is not available."
+    },
+    "You're offline. Downloaded subtitles are still available." : {
+      "comment" : "Message when the device has no network during subtitle search"
     },
     "Your Library is Empty" : {
 
@@ -7353,6 +7726,9 @@
     },
     "Your network settings don't allow this episode to play right now." : {
       "comment" : "Video player error when the network policy refuses to start or continue playback."
+    },
+    "Your password is checked with OpenSubtitles and then stored in the Keychain on this device." : {
+      "comment" : "Footer explaining how OpenSubtitles credentials are checked and stored"
     },
     "Your read marks only record chapter numbers, so Ito can't tell which exact chapters you have read." : {
       "comment" : "Automatic downloads review: why the next chapters cannot be chosen"

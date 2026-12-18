@@ -44,12 +44,19 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
 
     func testViewOwnsExactlyOneInjectedScreenStateObjectAndTrackSelectors() throws {
         let view = try source("Ito/Views/Reader/VideoPlayerView.swift")
+        let captions = try source("Ito/Views/Reader/VideoPlayerView+Captions.swift")
+        let screen = try swiftSources(in: "Ito/Views/Reader") { $0.hasPrefix("VideoPlayerView") }
 
-        XCTAssertEqual(view.components(separatedBy: "@StateObject").count - 1, 1)
-        XCTAssertTrue(view.contains("@StateObject private var viewModel: VideoPlayerViewModel"))
+        XCTAssertEqual(screen.components(separatedBy: "@StateObject").count - 1, 1)
+        XCTAssertTrue(view.contains("@StateObject var viewModel: VideoPlayerViewModel"))
+        XCTAssertFalse(captions.contains("@StateObject"))
+        XCTAssertFalse(captions.contains("@ObservedObject"))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Quality\""))
         XCTAssertTrue(view.contains("confirmationDialog(\"Select Audio Track\""))
-        XCTAssertTrue(view.contains("confirmationDialog(\"Select Subtitles\""))
+        XCTAssertTrue(view.contains("subtitlesMenu(video: video)"))
+        XCTAssertTrue(view.contains("findSubtitlesButton"))
+        XCTAssertTrue(captions.contains("func subtitlesMenu(video: Anime.Video) -> some View"))
+        XCTAssertTrue(captions.contains("var findSubtitlesButton: some View"))
         XCTAssertTrue(view.contains("@Environment(\\.dismiss)"))
     }
 
@@ -177,7 +184,8 @@ final class VideoPlayerDependencyBoundaryTests: XCTestCase {
             settingsStore: AppSettingsStore(dbPool: database.dbPool, networkPolicy: NetworkPolicyCenter()),
             discordRPCManager: discord,
             pluginManager: plugin,
-            presentationLogger: logger
+            presentationLogger: logger,
+            databasePool: database.dbPool
         )
 
         XCTAssertTrue(dependencies.progress as AnyObject === progress)

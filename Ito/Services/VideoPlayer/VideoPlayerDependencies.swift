@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import Foundation
+import GRDB
 import UIKit
 import ito_runner
 
@@ -882,6 +883,18 @@ struct PreparedVideoPlayerDependencies {
     }
     /// Hosts PiP playback outside the presenting view. Nil where PiP handoff is unavailable (tests, previews).
     var pictureInPictureHost: (any VideoPlayerPictureInPictureHosting)?
+    /// Searches and downloads found subtitles. Nil where no provider is configured (tests, previews).
+    var subtitleFinder: (any SubtitleFinding)?
+    /// Resolves a plugin media to its AniList series. Nil where identity resolution is not composed (tests, previews).
+    var subtitleSeriesResolver: SubtitleSeriesResolver?
+    /// Saved series choices and subtitle delays. Nil where no database is composed (tests, previews).
+    var subtitleSeriesChoices: SubtitleSeriesChoiceStore?
+    /// Searches AniList by title for the Change Match picker. Nil where not composed (tests, previews).
+    var subtitleSeriesSearch: (@Sendable (String) async throws -> [AniListSeriesCandidate])?
+    /// Auto-find mode, search languages and title matching, read when a search starts. Defaults to off (tests, previews).
+    var subtitleFinderPreferences: @MainActor () -> SubtitleFinderPreferences = { SubtitleFinderPreferences() }
+    /// True when a provider holds a usable credential, so automatic and manual search can run. Nil where no credential store is composed (tests, previews).
+    var subtitleProviderConfigured: (@Sendable () async -> Bool)?
 
     static func production(
         readProgressManager: ReadProgressManager,
@@ -891,11 +904,18 @@ struct PreparedVideoPlayerDependencies {
         discordRPCManager: DiscordRPCManager,
         pluginManager: PluginManager,
         presentationLogger: any PresentationEventLogging,
+        databasePool: DatabasePool,
         pictureInPictureHost: (any VideoPlayerPictureInPictureHosting)? = nil
     ) -> Self {
         let contexts = pluginManager.pluginSettingsStore.networkContexts
         let authorities = AppNetworkAuthorityProvider()
         authorities.set(contexts)
+        let subtitles = SubtitleFinderFactory.makeProduction(
+            databasePool: databasePool,
+            settingsStore: settingsStore,
+            trackerManager: trackerManager,
+            authorities: authorities
+        )
         return Self(
             progress: readProgressManager,
             history: historyManager,
@@ -910,7 +930,13 @@ struct PreparedVideoPlayerDependencies {
             },
             subtitleAppearanceUpdates: settingsStore.$videoSubtitleAppearance.eraseToAnyPublisher(),
             saveSubtitleAppearance: { try await settingsStore.set($0, for: AppPreferenceCatalog.videoSubtitleAppearance) },
-            pictureInPictureHost: pictureInPictureHost
+            pictureInPictureHost: pictureInPictureHost,
+            subtitleFinder: subtitles.finder,
+            subtitleSeriesResolver: subtitles.seriesResolver,
+            subtitleSeriesChoices: subtitles.choices,
+            subtitleSeriesSearch: subtitles.seriesSearch,
+            subtitleFinderPreferences: subtitles.preferences,
+            subtitleProviderConfigured: subtitles.providerConfigured
         )
     }
 
@@ -998,6 +1024,11 @@ private final class UnavailableVideoPlayerDependencies:
     func videoPlayerPluginDisplayName(for pluginID: String) -> String? {
         _ = pluginID
         return nil
+    }
+
+    func data(from urlString: String, authority: NetworkRequestAuthority?) async throws -> Data {
+        _ = urlString
+        throw VideoSubtitleLoaderError.invalidURL
     }
 
     func text(from urlString: String, authority: NetworkRequestAuthority?) async throws -> String {

@@ -37,6 +37,7 @@ struct BackupImporterCapabilityTests {
                     component: component,
                     representation: component == .savedLibraryThumbnails || component == .downloadPresets
                         || component == .automaticDownloadRules
+                        || component == .subtitleSeriesChoices
                         ? .representedEmpty
                         : .representedNonempty
                 ).insert(db)
