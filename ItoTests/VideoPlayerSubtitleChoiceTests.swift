@@ -156,6 +156,53 @@ final class VideoPlayerSubtitleChoiceTests: XCTestCase {
         XCTAssertTrue(isUsingAuto(viewModel.subtitleFinderState))
     }
 
+    func test_hidingTheAutomaticPickNoticeKeepsTheFoundSubtitles() async throws {
+        let finder = ChoiceSubtitleFinder(
+            outcomes: [.candidates(.opensubtitles, [candidate("frieren-match", featureTitle: "Frieren")])],
+            downloadError: nil
+        )
+        let viewModel = makeViewModel(
+            finder: finder,
+            preferences: automaticPreferences,
+            anime: Anime(key: "frieren", title: "Frieren"),
+            episode: episode,
+            streamResponses: [.success([video("first", subtitles: [subtitle("https://example.com/es.vtt", language: "es")])])]
+        )
+        viewModel.start()
+        await settle(viewModel)
+        XCTAssertTrue(isUsingAuto(viewModel.subtitleFinderState))
+
+        // The notice's timer and a swipe both call this.
+        viewModel.acceptAutomaticSubtitle()
+
+        XCTAssertEqual(viewModel.subtitleFinderState, .hidden)
+        guard case .found? = viewModel.selectedSubtitleTrack else {
+            return XCTFail("Hiding the notice must keep the automatically found subtitles")
+        }
+    }
+
+    func test_undoingTheAutomaticPickReturnsToTheSourceSubtitles() async throws {
+        let finder = ChoiceSubtitleFinder(
+            outcomes: [.candidates(.opensubtitles, [candidate("frieren-match", featureTitle: "Frieren")])],
+            downloadError: nil
+        )
+        let spanishTrack = subtitle("https://example.com/es.vtt", language: "es")
+        let viewModel = makeViewModel(
+            finder: finder,
+            preferences: automaticPreferences,
+            anime: Anime(key: "frieren", title: "Frieren"),
+            episode: episode,
+            streamResponses: [.success([video("first", subtitles: [spanishTrack])])]
+        )
+        viewModel.start()
+        await settle(viewModel)
+
+        viewModel.dismissAutomaticSubtitle()
+
+        XCTAssertEqual(viewModel.subtitleFinderState, .hidden)
+        XCTAssertEqual(selectedSource(viewModel)?.language, "es")
+    }
+
     func test_disabledProviderIsExcludedFromSearchRequest() async throws {
         let finder = ChoiceSubtitleFinder(outcomes: [], downloadError: nil)
         let preferences = SubtitleFinderPreferences(

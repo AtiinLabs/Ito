@@ -482,6 +482,14 @@ final class VideoPlayerControlsUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: undo), "Undo did not dismiss the banner")
     }
 
+    func testTheAutomaticPickBannerHidesItself() {
+        let app = openFinderFixture("auto")
+        let banner = app.descendants(matching: .any)["videoSubtitleBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10), "The automatic pick banner did not appear")
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: banner)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 15), .completed, "The banner did not hide itself")
+    }
+
     func testSwipingTheAutomaticPickBannerUpDismissesIt() {
         let app = openFinderFixture("auto")
         let banner = app.descendants(matching: .any)["videoSubtitleBanner"]
