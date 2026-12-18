@@ -33,6 +33,9 @@ Rule sheet: how much space stored downloads use. The placeholder is a size such 
 
 "%@ progress only moves forward from Ito. Choose Repeating to start over, or change it on %@." = "%1$@ progress only moves forward from Ito. Choose Repeating to start over, or change it on %2$@.";
 
+/* Subtitle notice title after an automatic choice. The placeholder is the subtitle language name. */
+"%@ subtitles" = "%@ subtitles";
+
 "%@ theme" = "%@ theme";
 
 "%@, maximum" = "%@, maximum";
@@ -1052,7 +1055,8 @@ Confirm permanent deletion of selected downloads */
 
 /* Accessibility label of the button that closes the notice about downloads that were cancelled when a series was linked to another source.
 Banner button that closes the partly finished server action notice
-Review sheet: decide not to download these chapters */
+Review sheet: decide not to download these chapters
+VoiceOver action that hides the subtitle notice and keeps the current subtitles. */
 "Dismiss" = "Dismiss";
 
 /* Label for the subtitle distance from the screen edge slider */
@@ -1684,9 +1688,6 @@ Button. The person states they looked at the server themselves after a request w
 "Japan" = "Japan";
 
 "Join the Ito Discord" = "Join the Ito Discord";
-
-/* Button that keeps the automatically chosen subtitles. */
-"Keep" = "Keep";
 
 "Keep All Backup" = "Keep All Backup";
 
