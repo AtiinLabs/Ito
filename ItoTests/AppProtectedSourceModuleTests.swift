@@ -6,7 +6,9 @@ import ito_runner
 struct AppProtectedSourceModuleTests {
     @Test func capabilitiesAndCacheAreBoundToManifestSiteAndArtifact() async throws {
         let contexts = PluginNetworkContexts(policy: NetworkPolicyCenter())
-        let cache = DerivedMaterialCache()
+        // A fixed clock: snapshots report the time left until expiry, so a real clock makes the
+        // cached copy differ from the committed one by however many milliseconds passed.
+        let cache = DerivedMaterialCache(now: { 1_000 })
         let trustGeneration = UUID()
         let firstContext = contexts.context(pluginID: "plugin.test", makeTestNetworkOperation())
         let firstModule = module(

@@ -14,13 +14,11 @@ struct PluginCompletionNetModuleTests {
             .respond(status: 204, headers: ["Set-Cookie": "sid=from-server; Path=/"], body: Data())
         )
         let url = try #require(URL(string: "https://\(host)/api/v1/books/B1/read-progress"))
-        let ambient = try #require(HTTPCookie(properties: [
-            .domain: host, .path: "/", .name: "ambient", .value: "AMBIENT_COOKIE", .secure: "TRUE"
-        ]))
-        HTTPCookieStorage.shared.setCookie(ambient)
-        defer { HTTPCookieStorage.shared.deleteCookie(ambient) }
+        let configuration = CompletionTransportProtocol.configuration(withAmbientCookieFor: host)
+        let jar = try #require(configuration.httpCookieStorage)
+        #expect(jar.cookies(for: url)?.contains { $0.name == "ambient" } == true)
 
-        let module = PluginCompletionNetModule(configuration: CompletionTransportProtocol.configuration())
+        let module = PluginCompletionNetModule(configuration: configuration)
         let response = try await module.fetch(request: NetRequest(
             url: url.absoluteString,
             method: "PATCH",
@@ -38,21 +36,17 @@ struct PluginCompletionNetModuleTests {
         #expect(seen.headers["cookie"] == "plugin=explicit")
         #expect(seen.body == Data(#"{"completed":true}"#.utf8))
         // A cookie the server sets is not kept anywhere.
-        let jar = HTTPCookieStorage.shared.cookies(for: url) ?? []
-        #expect(!jar.contains { $0.name == "sid" })
+        #expect(!(jar.cookies(for: url) ?? []).contains { $0.name == "sid" })
     }
 
     @Test func noCookieIsSentWhenThePluginSetsNoneEvenIfTheAmbientJarHoldsOne() async throws {
         let host = CompletionTransportProtocol.makeHost()
         CompletionTransportProtocol.register(host, .respond(status: 200, headers: [:], body: Data()))
         let url = try #require(URL(string: "https://\(host)/ping"))
-        let ambient = try #require(HTTPCookie(properties: [
-            .domain: host, .path: "/", .name: "ambient", .value: "AMBIENT_COOKIE"
-        ]))
-        HTTPCookieStorage.shared.setCookie(ambient)
-        defer { HTTPCookieStorage.shared.deleteCookie(ambient) }
+        let configuration = CompletionTransportProtocol.configuration(withAmbientCookieFor: host)
+        #expect(configuration.httpCookieStorage?.cookies(for: url)?.contains { $0.name == "ambient" } == true)
 
-        let module = PluginCompletionNetModule(configuration: CompletionTransportProtocol.configuration())
+        let module = PluginCompletionNetModule(configuration: configuration)
         _ = try await module.fetch(request: NetRequest(url: url.absoluteString, method: "GET", headers: [:], body: nil), context: makeTestNetworkContext())
 
         let seen = try #require(CompletionTransportProtocol.requests(to: host).first)
@@ -600,14 +594,9 @@ struct PluginCompletionExecutorTests {
         )
         let harness = try await ExecutorHarness(
             wasm: TestWasm.build(try TestWasm.sending(request)),
-            networkConfiguration: CompletionTransportProtocol.configuration
+            networkConfiguration: { CompletionTransportProtocol.configuration(withAmbientCookieFor: host) }
         )
         defer { harness.cleanup() }
-        let ambient = try #require(HTTPCookie(properties: [
-            .domain: host, .path: "/", .name: "ambient", .value: "AMBIENT_COOKIE"
-        ]))
-        HTTPCookieStorage.shared.setCookie(ambient)
-        defer { HTTPCookieStorage.shared.deleteCookie(ambient) }
 
         let outcome = await harness.outcome()
         #expect(outcome == "acknowledged")
@@ -840,6 +829,19 @@ private final class CompletionTransportProtocol: URLProtocol, @unchecked Sendabl
     static func configuration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [CompletionTransportProtocol.self]
+        return configuration
+    }
+
+    /// A configuration whose own cookie jar already holds an ambient cookie for `host`, so a
+    /// transport that used the jar would send it. The jar is the session's in-memory one: the
+    /// shared jar is persistent and system-backed in the simulator, and it hung CI runs.
+    static func configuration(withAmbientCookieFor host: String) -> URLSessionConfiguration {
+        let configuration = configuration()
+        if let cookie = HTTPCookie(properties: [
+            .domain: host, .path: "/", .name: "ambient", .value: "AMBIENT_COOKIE", .secure: "TRUE"
+        ]) {
+            configuration.httpCookieStorage?.setCookie(cookie)
+        }
         return configuration
     }
 

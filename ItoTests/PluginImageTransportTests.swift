@@ -448,8 +448,9 @@ final class PluginImageTransportTests: XCTestCase {
     func testNoAmbientCookiesTransmittedOrStored() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [PluginImageTransportTestURLProtocol.self]
-        let customCookieStorage = HTTPCookieStorage.shared
-        config.httpCookieStorage = customCookieStorage
+        // The session's own in-memory jar, filled with an ambient cookie. The shared jar is
+        // persistent and system-backed in the simulator: slow, and it hung CI runs.
+        let customCookieStorage = try XCTUnwrap(config.httpCookieStorage)
         config.httpShouldSetCookies = true
 
         let targetURL = try XCTUnwrap(URL(string: "https://cdn.example.com/cookie-test.jpg"))
