@@ -16,6 +16,18 @@
         }
       }
     },
+    "NSPhotoLibraryAddUsageDescription": {
+      "comment": "System permission prompt shown when the user saves a series poster to the photo library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ito saves posters you choose to your photo library."
+          }
+        }
+      }
+    },
     "Plugin archive": {
       "comment": "File type name for a packaged source plugin."
     },

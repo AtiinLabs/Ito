@@ -67,6 +67,8 @@
 	</dict>
 	<key>ITOOpenSubtitlesAPIKey</key>
 	<string>$(OPENSUBTITLES_API_KEY)</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Ito saves posters you choose to your photo library.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Ito connects to servers you choose on your local network.</string>
 	<key>UIBackgroundModes</key>
