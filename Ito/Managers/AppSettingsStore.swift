@@ -83,6 +83,7 @@ public final class AppSettingsStore: ObservableObject {
     @Published public private(set) var subtitlePreferSDH = AppPreferenceCatalog.subtitlePreferSDH.defaultValue
     @Published public private(set) var subtitleUseQuotaAutomatically = AppPreferenceCatalog.subtitleUseQuotaAutomatically.defaultValue
     @Published public private(set) var subtitleAllowTitleMatching = AppPreferenceCatalog.subtitleAllowTitleMatching.defaultValue
+    @Published public private(set) var autoplayNextEpisode = AppPreferenceCatalog.autoplayNextEpisode.defaultValue
     @Published public private(set) var subtitleProviderOrder = AppPreferenceCatalog.subtitleProviderOrder.defaultValue
     @Published public private(set) var subtitleProviderEnabled = AppPreferenceCatalog.subtitleProviderEnabled.defaultValue
 
@@ -252,6 +253,7 @@ public final class AppSettingsStore: ObservableObject {
         subtitlePreferSDH = snapshot.subtitlePreferSDH
         subtitleUseQuotaAutomatically = snapshot.subtitleUseQuotaAutomatically
         subtitleAllowTitleMatching = snapshot.subtitleAllowTitleMatching
+        autoplayNextEpisode = snapshot.autoplayNextEpisode
         subtitleProviderOrder = snapshot.subtitleProviderOrder
         subtitleProviderEnabled = snapshot.subtitleProviderEnabled
         loadIssues = issues
@@ -331,6 +333,7 @@ private struct AppSettingsSnapshot: Sendable {
     let subtitlePreferSDH: Bool
     let subtitleUseQuotaAutomatically: Bool
     let subtitleAllowTitleMatching: Bool
+    let autoplayNextEpisode: Bool
     let subtitleProviderOrder: String
     let subtitleProviderEnabled: String
 
@@ -398,6 +401,7 @@ private struct AppSettingsSnapshot: Sendable {
                 subtitlePreferSDH: value(AppPreferenceCatalog.subtitlePreferSDH),
                 subtitleUseQuotaAutomatically: value(AppPreferenceCatalog.subtitleUseQuotaAutomatically),
                 subtitleAllowTitleMatching: value(AppPreferenceCatalog.subtitleAllowTitleMatching),
+                autoplayNextEpisode: value(AppPreferenceCatalog.autoplayNextEpisode),
                 subtitleProviderOrder: value(AppPreferenceCatalog.subtitleProviderOrder),
                 subtitleProviderEnabled: value(AppPreferenceCatalog.subtitleProviderEnabled)
             ),

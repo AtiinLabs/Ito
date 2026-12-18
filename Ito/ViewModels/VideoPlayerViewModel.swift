@@ -69,6 +69,8 @@ final class VideoPlayerViewModel: ObservableObject {
     let episodeCatalog: VideoEpisodeCatalog
     private(set) var selectedEpisodeIndex: Int?
     private(set) var nextEpisodeIndex: Int?
+    /// Set when the person closes the Next Episode button for this episode; cleared when the episode changes.
+    @Published var upNextDismissed = false
 
     let streamLoader: any VideoStreamLoading
     let pluginID: String
@@ -234,6 +236,7 @@ final class VideoPlayerViewModel: ObservableObject {
         transport = .idle
         resetVisitProgress()
         selectedEpisodeIndex = index
+        upNextDismissed = false
         nextEpisodeIndex = episodeCatalog.next(after: index)
         episode = next
         bindPlaybackHandlers()
@@ -346,6 +349,7 @@ final class VideoPlayerViewModel: ObservableObject {
         } else if previous.itemGeneration != state.itemGeneration {
             clearSkipLookup()
         }
+        handleUpNextTransport(previous: previous, current: state)
         if state.status == .failed {
             clearSkipLookup()
             endIfDetached()
@@ -880,30 +884,6 @@ final class VideoPlayerViewModel: ObservableObject {
             return number
         }
         return TrackerProgressParser.number(inTitle: episode.title ?? episode.key)
-    }
-
-    // MARK: - Presence
-
-    private func presentPresence(resetTimer: Bool) {
-        guard isActive else { return }
-        let anilistID = dependencies.tracker.videoPlayerAnilistID(for: mediaIdentity)
-        let detailsURL = anilistID.map { "https://anilist.co/anime/\($0)" }
-        let pluginName = dependencies.pluginMetadata
-            .videoPlayerPluginDisplayName(for: pluginID) ?? String(localized: "Unknown Plugin")
-        let subgroup = episode.lang?.uppercased() ?? String(localized: "Original", comment: "Discord status: video in its original language")
-        let episodeTitle = episode.title
-            ?? String(localized: "Episode \(String(episode.chapterNumber ?? 0))", comment: "Discord status: episode number")
-        dependencies.presence.presentVideoPlayerPresence(
-            VideoPlayerPresence(
-                details: anime.title,
-                state: String(localized: "Watching \(episodeTitle)", comment: "Discord status: the episode being watched"),
-                activityType: 3,
-                detailsURL: detailsURL,
-                largeImageText: String(localized: "Watching from \(subgroup) at \(pluginName)", comment: "Discord status: language group, then source name"),
-                imageURL: anime.cover,
-                resetTimer: resetTimer
-            )
-        )
     }
 
     // MARK: - Cancellation and typed logging

@@ -46,6 +46,7 @@ struct VideoPlayerView: View {
         return ResumePrompt(visit: visit, time: time)
     }
     @State var controlsVisible = true
+    @State var upNextAnnouncedEpisode: Int?
     @State private var controlInteraction: UInt = 0
     @State var scrubPosition: Double?
     @State var screenLocked = false
@@ -73,8 +74,8 @@ struct VideoPlayerView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .largeTitle) private var errorIconSize: CGFloat = 56
@@ -341,9 +342,10 @@ struct VideoPlayerView: View {
                     }
                     // Above the controls, so the centre play button never covers the delay steps.
                     subtitleDelayPanel
-                    if !screenLocked, let segment = viewModel.activeSkipSegment, scrubPosition == nil {
+                    if !screenLocked, let segment = viewModel.activeSkipSegment, scrubPosition == nil, !upNextReplacesSkip(segment) {
                         skipOverlay(segment)
                     }
+                    upNextOverlay
                     gestureFeedback
                 }
             }

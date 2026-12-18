@@ -374,6 +374,9 @@ Title of the sheet that sets up automatic downloads for a series */
 
 "Automatically fetch and append the next chapter as you approach the end of the current one." = "Automatically fetch and append the next chapter as you approach the end of the current one.";
 
+/* Toggle that plays the next episode automatically when the current one ends */
+"Autoplay Next Episode" = "Autoplay Next Episode";
+
 "Available Plugins" = "Available Plugins";
 
 /* Effective network policy status */
@@ -532,6 +535,9 @@ Downloads queue: cancel one job */
 
 /* Series status */
 "Cancelled" = "Cancelled";
+
+/* VoiceOver hint of the small close button beside the next episode button */
+"Cancels autoplay for this episode." = "Cancels autoplay for this episode.";
 
 /* Sync topic: whether library categories are sent to the server. */
 "Categories" = "Categories";
@@ -1249,8 +1255,12 @@ Download preset editor: the count must be a whole number in the range. The place
 History: an episode without a title
 Latest updated episode number in a source home shelf.
 Series page 'Up next' card: an episode number, such as Episode 3.
-Subtitle naming the currently watched episode */
+Subtitle naming the currently watched episode
+VoiceOver hint of the next episode button with only the episode number */
 "Episode %@" = "Episode %@";
+
+/* VoiceOver hint of the next episode button with the episode number and title; the · separates them */
+"Episode %@ · %@" = "Episode %1$@ · %2$@";
 
 /* Header line showing which episode the subtitle search is for; the number is the episode */
 "Episode %lld" = "Episode %lld";
@@ -1463,6 +1473,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 /* Toolbar button that hides the list column so the detail fills the width. */
 "Hide List" = "Hide List";
+
+/* VoiceOver label of the small close button beside the next episode button; hiding it also cancels autoplay for this episode */
+"Hide Next Episode" = "Hide Next Episode";
 
 /* Accessibility action on the video surface */
 "Hide Playback Controls" = "Hide Playback Controls";
@@ -2120,6 +2133,7 @@ Anime format: music video */
 /* Download preset editor: the Next type. */
 "Next Chapters" = "Next Chapters";
 
+/* Button that plays the next episode now */
 "Next Episode" = "Next Episode";
 
 "Next Page" = "Next Page";
@@ -2144,6 +2158,9 @@ Anime format: music video */
 
 /* Reader boundary: the next chapter is text; tapping opens it in the text reader without leaving the series */
 "Next chapter opens in the text reader. Tap to continue" = "Next chapter opens in the text reader. Tap to continue";
+
+/* VoiceOver hint of the next episode button when the episode has neither a number nor a title */
+"Next episode" = "Next episode";
 
 /* When a queued change is next attempted. The placeholder is a relative time such as “in 1 min”. */
 "Next try %@" = "Next try %@";
@@ -2636,7 +2653,7 @@ Sync status row: changes that stopped and need review */
 /* Starts or resumes video playback */
 "Play" = "Play";
 
-/* Video player settings section. */
+/* Settings section header for video playback behavior */
 "Playback" = "Playback";
 
 /* Accessibility label for the video timeline slider */
@@ -2657,6 +2674,9 @@ Sync status row: changes that stopped and need review */
 
 /* Placeholder shown in the player while its video plays in a Picture in Picture window */
 "Playing in Picture in Picture" = "Playing in Picture in Picture";
+
+/* Footer explaining autoplay of the next episode, and that closing the next episode button in the player cancels it */
+"Plays the next episode when one ends. Close or swipe away Next Episode to stay on the current one." = "Plays the next episode when one ends. Close or swipe away Next Episode to stay on the current one.";
 
 "Please drop a valid .ito plugin file." = "Please drop a valid .ito plugin file.";
 
@@ -4614,8 +4634,18 @@ Reader consent: shown in place of the group name when the source supplies none *
 "Up Next" = "Up Next";
 
 /* Accessibility value of the chapter row on the series page that Resume opens.
-Heading of the series page card for the unit that Resume opens. */
+Heading of the series page card for the unit that Resume opens.
+VoiceOver announcement when the next episode card appears for an episode with no number or title */
 "Up next" = "Up next";
+
+/* VoiceOver announcement when the next episode card appears, with only the episode title */
+"Up next: %@" = "Up next: %@";
+
+/* VoiceOver announcement when the next episode card appears, with only the episode number */
+"Up next: Episode %@" = "Up next: Episode %@";
+
+/* VoiceOver announcement when the next episode card appears, with episode number and title */
+"Up next: Episode %@ · %@" = "Up next: Episode %1$@ · %2$@";
 
 /* Automatic downloads screen: the space automatic downloads may fill. The placeholder is a size such as 5 GB.
 Rule sheet: the space automatic downloads may fill. The placeholder is a size such as 5 GB. */

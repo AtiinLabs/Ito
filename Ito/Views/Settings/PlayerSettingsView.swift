@@ -19,6 +19,7 @@ struct PlayerSettingsView: View {
     @Binding var allowTitleMatching: Bool
     @Binding var preferHearingImpaired: Bool
     @Binding var useQuotaAutomatically: Bool
+    @Binding var autoplayNextEpisode: Bool
     let onOpenProvider: (SubtitleProviderID) -> Void
     let onSetProviderEnabled: (SubtitleProviderID, Bool) -> Void
     let onEditLanguages: () -> Void
@@ -31,6 +32,20 @@ struct PlayerSettingsView: View {
 
     var body: some View {
         List {
+            Section {
+                Toggle(isOn: $autoplayNextEpisode) {
+                    Text("Autoplay Next Episode", comment: "Toggle that plays the next episode automatically when the current one ends")
+                }
+                .accessibilityIdentifier("player.autoplayNextEpisode")
+            } header: {
+                Text("Playback", comment: "Settings section header for video playback behavior")
+            } footer: {
+                Text(
+                    "Plays the next episode when one ends. Close or swipe away Next Episode to stay on the current one.",
+                    comment: "Footer explaining autoplay of the next episode, and that closing the next episode button in the player cancels it"
+                )
+            }
+
             Section {
                 ForEach(providers) { row in
                     providerRow(row)

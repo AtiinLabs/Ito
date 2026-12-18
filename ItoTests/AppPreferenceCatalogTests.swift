@@ -124,6 +124,7 @@ struct AppPreferenceCatalogTests {
             .init(entry: .subtitlePreferSDH, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .subtitleUseQuotaAutomatically, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .subtitleAllowTitleMatching, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
+            .init(entry: .autoplayNextEpisode, source: .booleanNSNumber, defaultJSON: "true", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .subtitleProviderOrder, source: .string, defaultJSON: #""[\"jimaku\",\"subdl\"]""#, accepted: ["[]", "[\"jimaku\"]"], invalid: ["{}", "[1]", "not json", NSNumber(value: 1)]),
             .init(entry: .subtitleProviderEnabled, source: .string, defaultJSON: #""{\"jimaku\":true,\"subdl\":true}""#, accepted: ["{}", "{\"jimaku\":false}"], invalid: ["[]", "{\"jimaku\":1}", "not json", NSNumber(value: 1)]),
             .init(entry: .diskCacheLimitGB, source: .numericNSNumber, defaultJSON: "10", accepted: [NSNumber(value: 1), NSNumber(value: 50)], invalid: numericInvalid + [NSNumber(value: 0), NSNumber(value: 2.5), NSNumber(value: 51)])
@@ -164,6 +165,7 @@ struct AppPreferenceCatalogTests {
         case .subtitlePreferSDH: AppPreferenceKeys.subtitlePreferSDH
         case .subtitleUseQuotaAutomatically: AppPreferenceKeys.subtitleUseQuotaAutomatically
         case .subtitleAllowTitleMatching: AppPreferenceKeys.subtitleAllowTitleMatching
+        case .autoplayNextEpisode: AppPreferenceKeys.autoplayNextEpisode
         case .subtitleProviderOrder: AppPreferenceKeys.subtitleProviderOrder
         case .subtitleProviderEnabled: AppPreferenceKeys.subtitleProviderEnabled
         case .retiredSourceHomeWideLayout: entry.rawValue
@@ -204,6 +206,7 @@ struct AppPreferenceCatalogTests {
         case .subtitlePreferSDH: try assertRoundTrip(AppPreferenceCatalog.subtitlePreferSDH)
         case .subtitleUseQuotaAutomatically: try assertRoundTrip(AppPreferenceCatalog.subtitleUseQuotaAutomatically)
         case .subtitleAllowTitleMatching: try assertRoundTrip(AppPreferenceCatalog.subtitleAllowTitleMatching)
+        case .autoplayNextEpisode: try assertRoundTrip(AppPreferenceCatalog.autoplayNextEpisode)
         case .subtitleProviderOrder: try assertRoundTrip(AppPreferenceCatalog.subtitleProviderOrder)
         case .subtitleProviderEnabled: try assertRoundTrip(AppPreferenceCatalog.subtitleProviderEnabled)
         case .retiredSourceHomeWideLayout: break
