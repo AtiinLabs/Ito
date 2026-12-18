@@ -2,12 +2,14 @@ import SwiftUI
 
 struct MainTabView: View {
     let appScope: AppScope
+    let language: AppLanguageController
 
     var body: some View {
         MainTabContentView(
             appScope: appScope,
             router: appScope.router,
-            messageCenter: appScope.messageCenter
+            messageCenter: appScope.messageCenter,
+            language: language
         )
         .environment(\.sourceCoverRequests, appScope.viewFactory.sourceCoverRequests)
         .modifier(PluginActionPresentationAttachment(presenter: appScope.dependencies.platform?.actionPresenter))
@@ -32,7 +34,8 @@ private struct MainTabContentView: View {
     let appScope: AppScope
     @ObservedObject var router: AppRouter
     @ObservedObject var messageCenter: AppMessageCenter
-    @EnvironmentObject private var language: AppLanguageController
+    /// Only told when the person changes tabs; the tabs themselves are rebuilt from above on a language change.
+    let language: AppLanguageController
 
     var body: some View {
         ZStack {

@@ -41,7 +41,24 @@ nonisolated enum AppLocalization {
     static func context(for code: String, in resources: Bundle = .main) -> AppLocalizationSnapshot {
         let directory = resources.path(forResource: code, ofType: "lproj")
         let bundle = directory.flatMap { Bundle(path: $0) } ?? resources
-        return AppLocalizationSnapshot(code: code, bundle: bundle, locale: Locale(identifier: code))
+        return AppLocalizationSnapshot(code: code, bundle: bundle, locale: locale(for: code))
+    }
+
+    /// The locale for app text in `code` that keeps the device's formats.
+    ///
+    /// Only the language and script change. The region (dates, numbers, first weekday) and the person's format
+    /// choices stay the device's, and when `code` already is the device's language the device locale is used as is.
+    static func locale(for code: String, device: Locale = .current) -> Locale {
+        let languageKey = NSLocale.Key.languageCode.rawValue
+        let scriptKey = NSLocale.Key.scriptCode.rawValue
+        let chosen = Locale.components(fromIdentifier: code)
+        var components = Locale.components(fromIdentifier: device.identifier)
+        if components[languageKey] == chosen[languageKey], components[scriptKey] == chosen[scriptKey] {
+            return device
+        }
+        components[languageKey] = chosen[languageKey]
+        components[scriptKey] = chosen[scriptKey]
+        return Locale(identifier: Locale.identifier(fromComponents: components))
     }
 
     /// The controller publishes both lookup inputs at once, before notifying views about the selection.

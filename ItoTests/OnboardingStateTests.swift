@@ -73,6 +73,11 @@ struct OnboardingStateTests {
         try await store.record(.notStarted)
         #expect(store.currentState() == .choosing)
 
+        try await store.record(.trackers)
+        #expect(store.currentState() == .trackers)
+        try await store.record(.choosing)
+        #expect(store.currentState() == .trackers)
+
         try await store.record(.completed)
         try await store.record(.completed)
         #expect(store.currentState() == .completed)
@@ -120,6 +125,37 @@ struct OnboardingGateBootstrapExtensionTests {
         try await OnboardingGateBootstrapExtension().prepare(dbPool: database.dbPool)
 
         #expect(OnboardingStateStore(dbPool: database.dbPool).currentState() == .completed)
+    }
+
+    @Test func pluginsAlreadyOnDiskCompleteOnboarding() async throws {
+        let database = try TestDatabase()
+        defer { database.cleanup() }
+        try await registerPlugin(in: database.dbPool)
+
+        try await OnboardingGateBootstrapExtension().prepare(dbPool: database.dbPool)
+
+        #expect(OnboardingStateStore(dbPool: database.dbPool).currentState() == .completed)
+    }
+
+    @Test func aPluginInstalledDuringOnboardingDoesNotEndIt() async throws {
+        let database = try TestDatabase()
+        defer { database.cleanup() }
+        let store = OnboardingStateStore(dbPool: database.dbPool)
+        try await store.record(.choosing)
+        try await registerPlugin(in: database.dbPool)
+
+        try await OnboardingGateBootstrapExtension().prepare(dbPool: database.dbPool)
+
+        #expect(store.currentState() == .choosing)
+    }
+
+    private func registerPlugin(in dbPool: DatabasePool) async throws {
+        try await dbPool.write { db in
+            try db.execute(
+                sql: "INSERT INTO pluginIdentityRegistry (pluginId, manifestId, lastSeenAt) VALUES (?, ?, ?)",
+                arguments: ["moe.itoapp.kavita", "moe.itoapp.kavita", Date(timeIntervalSince1970: 1)]
+            )
+        }
     }
 
     @Test func aFirstInstallWithNoLegacyStateStaysNotStarted() async throws {

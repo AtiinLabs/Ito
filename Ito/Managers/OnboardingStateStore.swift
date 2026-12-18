@@ -5,13 +5,16 @@ import GRDB
 nonisolated enum OnboardingPersistedState: String, Sendable, Equatable, Codable, CaseIterable {
     case notStarted
     case choosing
+    /// The plugin step is behind; the tracker step is where a relaunch resumes.
+    case trackers
     case completed
 
     fileprivate var rank: Int {
         switch self {
         case .notStarted: return 0
         case .choosing: return 1
-        case .completed: return 2
+        case .trackers: return 2
+        case .completed: return 3
         }
     }
 }

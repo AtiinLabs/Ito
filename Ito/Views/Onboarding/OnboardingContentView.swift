@@ -4,6 +4,7 @@ import SwiftUI
 struct OnboardingContentView: View {
     @ObservedObject var model: OnboardingFlowModel
     @ObservedObject var language: AppLanguageController
+    let trackers: TrackerSettingsViewModel
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -42,6 +43,8 @@ struct OnboardingContentView: View {
                     ChoosePluginStepView(model: model, layout: layout, isWide: false)
                 case .installed:
                     InstalledStepView(model: model, layout: layout, isWide: false)
+                case .trackers:
+                    TrackersStepView(model: model, trackers: trackers, layout: layout, isWide: false)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -70,17 +73,18 @@ struct OnboardingContentView: View {
 
             NavigationView {
                 Group {
-                    if model.step == .installed {
+                    switch model.step {
+                    case .installed:
                         InstalledStepView(model: model, layout: layout, isWide: true)
-                    } else {
+                    case .trackers:
+                        TrackersStepView(model: model, trackers: trackers, layout: layout, isWide: true)
+                    case .welcome, .choose:
                         ChoosePluginStepView(model: model, layout: layout, isWide: true)
                     }
                 }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        if model.step != .installed { skipOrCancelButton }
-                    }
+                    ToolbarItem(placement: .navigationBarTrailing) { trailingPaneItem }
                 }
             }
             .navigationViewStyle(.stack)
@@ -120,7 +124,24 @@ struct OnboardingContentView: View {
         case .welcome: languageButton
         case .choose: skipOrCancelButton
         case .installed: EmptyView()
+        case .trackers: skipTrackersButton
         }
+    }
+
+    @ViewBuilder
+    private var trailingPaneItem: some View {
+        switch model.step {
+        case .welcome, .choose: skipOrCancelButton
+        case .installed: EmptyView()
+        case .trackers: skipTrackersButton
+        }
+    }
+
+    private var skipTrackersButton: some View {
+        Button(action: model.finishTrackerStep) {
+            Text("Skip", comment: "Button that ends first-run setup without connecting a tracker.")
+        }
+        .accessibilityIdentifier("onboarding-skip")
     }
 
     private var languageButton: some View {

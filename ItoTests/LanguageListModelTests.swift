@@ -47,7 +47,10 @@ final class LanguageListModelTests: XCTestCase {
     func testRowsShowEachLanguageUnderItsOwnName() {
         let model = makeModel()
 
-        XCTAssertEqual(model.rows.map(\.title).dropFirst(), ["Bahasa Indonesia", "English", "简体中文"])
+        // Each language is named in itself. The system supplies Indonesian's own name, so compare with it rather than
+        // with a spelling one iOS version uses.
+        XCTAssertEqual(model.rows.map(\.title).dropFirst(), [AppLanguage(code: "id").endonym, "English", "简体中文"])
+        XCTAssertNotEqual(model.rows[1].title, model.rows[1].subtitle, "Indonesian is shown in Indonesian")
         XCTAssertEqual(model.rows[1].subtitle, "Indonesian")
         XCTAssertEqual(model.rows[3].subtitle, "Chinese, Simplified")
     }

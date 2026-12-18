@@ -13,7 +13,7 @@ extension AppDatabase {
             try db.execute(sql: """
                 CREATE TABLE onboardingState (
                     id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
-                    state TEXT NOT NULL CHECK (state IN ('notStarted', 'choosing', 'completed')),
+                    state TEXT NOT NULL CHECK (state IN ('notStarted', 'choosing', 'trackers', 'completed')),
                     updatedAt DATETIME NOT NULL
                 );
                 INSERT INTO onboardingState (id, state, updatedAt) VALUES (1, 'completed', CURRENT_TIMESTAMP);

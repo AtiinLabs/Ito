@@ -111,7 +111,7 @@ final class OnboardingFlowModelTests: XCTestCase {
         XCTAssertEqual(withoutSummary.subtitle, MediaKind.manga.localizedKindTitle)
     }
 
-    func testListWithNothingToChooseIsEmptyAndContinueFinishesOnLibrary() async {
+    func testListWithNothingToChooseIsEmptyAndContinueGoesToTrackersThenLibrary() async {
         let harness = Harness(packages: [
             makePackage("future", name: "Future"),
             makePackage("old", name: "Old", archived: true)
@@ -123,6 +123,11 @@ final class OnboardingFlowModelTests: XCTestCase {
         XCTAssertEqual(harness.model.chooseState, .empty)
         XCTAssertEqual(harness.model.choosePrimary, .finish)
         harness.model.performChoosePrimary()
+        await harness.model.settle()
+        XCTAssertEqual(harness.model.step, .trackers)
+        XCTAssertTrue(harness.model.isActive)
+
+        harness.model.finishTrackerStep()
         await harness.model.settle()
         XCTAssertFalse(harness.model.isActive)
         XCTAssertEqual(harness.state.recorded.last, .completed)
@@ -318,29 +323,76 @@ final class OnboardingFlowModelTests: XCTestCase {
 
     // MARK: Finishing
 
-    func testSkipRecordsCompletedAndLandsOnLibrary() async {
+    func testSkipGoesToTrackersAndFinishingThereLandsOnLibrary() async {
         let harness = Harness()
         await harness.reachChoose()
 
         harness.model.skip()
         await harness.model.settle()
 
+        XCTAssertEqual(harness.model.step, .trackers)
+        XCTAssertTrue(harness.model.isActive)
+        XCTAssertEqual(harness.state.recorded, [.choosing, .trackers])
+        XCTAssertTrue(harness.router.destinations.isEmpty)
+
+        harness.model.finishTrackerStep()
+        harness.model.finishTrackerStep()
+        await harness.model.settle()
+
         XCTAssertFalse(harness.model.isActive)
-        XCTAssertEqual(harness.state.recorded, [.choosing, .completed])
+        XCTAssertEqual(harness.state.recorded, [.choosing, .trackers, .completed])
         XCTAssertEqual(harness.router.destinations, [.library])
     }
 
-    func testStartUsingItoFinishesOnTheInstalledSource() async {
+    func testStartUsingItoGoesToTrackersThenFinishesOnTheInstalledSource() async {
         let harness = Harness()
         await harness.install("kavita")
 
         harness.model.startUsingIto()
         harness.model.startUsingIto()
         await harness.model.settle()
+        XCTAssertEqual(harness.model.step, .trackers)
+        XCTAssertTrue(harness.router.destinations.isEmpty)
+
+        harness.model.finishTrackerStep()
+        await harness.model.settle()
 
         XCTAssertFalse(harness.model.isActive)
         XCTAssertEqual(harness.state.recorded.last, .completed)
         XCTAssertEqual(harness.router.destinations, [.source("kavita")])
+    }
+
+    func testResumesAtTheTrackerStepAndFinishesOnLibrary() async {
+        let harness = Harness(persisted: .trackers)
+
+        XCTAssertTrue(harness.model.isActive)
+        XCTAssertEqual(harness.model.step, .trackers)
+        XCTAssertFalse(harness.model.canGoBack)
+
+        harness.model.finishTrackerStep()
+        await harness.model.settle()
+
+        XCTAssertFalse(harness.model.isActive)
+        XCTAssertEqual(harness.router.destinations, [.library])
+    }
+
+    func testTrackerStepIgnoresPluginStepActions() async {
+        let harness = Harness()
+        await harness.reachChoose()
+        harness.model.skip()
+        await harness.model.settle()
+
+        harness.model.skip()
+        harness.model.startUsingIto()
+        harness.model.continueWithInstalledSelection()
+        harness.model.finishWithoutPlugin()
+        harness.model.reloadPlugins()
+        harness.model.goBack()
+        await harness.model.settle()
+
+        XCTAssertEqual(harness.model.step, .trackers)
+        XCTAssertEqual(harness.state.recorded, [.choosing, .trackers])
+        XCTAssertTrue(harness.router.destinations.isEmpty)
     }
 
     func testSecondWindowObservingTheSameModelMirrorsEveryChange() async {
@@ -423,8 +475,13 @@ final class OnboardingFlowModelTests: XCTestCase {
         harness.model.sheetDidFinishDismissing()
         XCTAssertEqual(harness.model.sheet, .consent(pluginID: "kavita"))
 
-        // Connect and Not Now both end the consent sheet, which finishes on the source.
+        // Connect and Not Now both end the consent sheet; the tracker step follows, then the source.
         harness.model.sheetDismissed()
+        await harness.model.settle()
+        XCTAssertEqual(harness.model.step, .trackers)
+        XCTAssertTrue(harness.router.destinations.isEmpty)
+
+        harness.model.finishTrackerStep()
         await harness.model.settle()
         XCTAssertFalse(harness.model.isActive)
         XCTAssertEqual(harness.router.destinations, [.source("kavita")])

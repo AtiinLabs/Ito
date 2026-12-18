@@ -54,8 +54,8 @@ final class AppLanguageController: ObservableObject {
         applyLanguage(effectiveLanguage.code)
     }
 
-    /// The effective locale, for `.environment(\.locale, ...)`.
-    var locale: Locale { Locale(identifier: effectiveLanguage.code) }
+    /// The effective locale, for `.environment(\.locale, ...)`: the chosen language with the device's formats.
+    var locale: Locale { AppLocalization.locale(for: effectiveLanguage.code) }
 
     /// The language shown: the selected one, or what *Automatic* resolves to.
     var effectiveLanguage: AppLanguage {

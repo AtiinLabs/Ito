@@ -17,11 +17,11 @@ struct BackupSettingsView: View {
     #endif
 
     init(
-        viewModel: BackupSettingsViewModel,
+        viewModel: @autoclosure @escaping () -> BackupSettingsViewModel,
         makeMigrationReportViewModel: @escaping (MigrationReport) -> MigrationReportViewModel,
         layout: BackupSettingsLayout = .full
     ) {
-        _viewModel = StateObject(wrappedValue: viewModel)
+        _viewModel = StateObject(wrappedValue: viewModel())
         self.makeMigrationReportViewModel = makeMigrationReportViewModel
         self.layout = layout
     }

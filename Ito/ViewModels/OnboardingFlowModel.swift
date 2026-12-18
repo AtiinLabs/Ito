@@ -14,6 +14,8 @@ final class OnboardingFlowModel: ObservableObject {
         case welcome
         case choose
         case installed
+        /// Connect a tracker. Every way out of the plugin step comes here before setup finishes.
+        case trackers
     }
 
     /// What the Choose a Plugin list shows.
@@ -131,6 +133,8 @@ final class OnboardingFlowModel: ObservableObject {
     private var restoreCommitted = false
     private var sawRestoreReport = false
     private var queuedSheet: Sheet?
+    /// Where setup lands once the tracker step is done: the installed plugin's source, or the Library.
+    private var finalDestination: Destination = .library
     private var offlineWatch: AnyCancellable?
     private var subscriptions: Set<AnyCancellable> = []
     private var tasks: [UUID: Task<Void, Never>] = [:]
@@ -150,7 +154,11 @@ final class OnboardingFlowModel: ObservableObject {
 
         let persisted = dependencies.state.currentState()
         isActive = persisted != .completed
-        step = persisted == .choosing ? .choose : .welcome
+        switch persisted {
+        case .choosing: step = .choose
+        case .trackers: step = .trackers
+        case .notStarted, .completed: step = .welcome
+        }
         guard isActive else { return }
 
         plugins.installedPluginsPublisher
@@ -276,7 +284,7 @@ final class OnboardingFlowModel: ObservableObject {
 
     /// Try Again after the list could not be loaded.
     func reloadPlugins() {
-        guard chooseState != .loading else { return }
+        guard step == .choose, !isInstalling, chooseState != .loading else { return }
         startLoading()
     }
 
@@ -319,21 +327,21 @@ final class OnboardingFlowModel: ObservableObject {
     }
 
     func continueWithInstalledSelection() {
-        guard let row = selectedRow, row.availability == .installed else { return }
+        guard step == .choose, !isInstalling, let row = selectedRow, row.availability == .installed else { return }
         installedPackage = row.package
         step = .installed
     }
 
-    /// Skip: finish setup on the Library tab.
+    /// Skip on the Choose step: go on to the tracker step without a plugin.
     func skip() {
-        guard !isInstalling else { return }
-        finish(.library)
+        guard step == .choose, !isInstalling else { return }
+        goToTrackers(then: .library)
     }
 
-    /// Continue on an empty plugin list: finish setup without a plugin.
+    /// Continue on an empty plugin list: go on without a plugin.
     func finishWithoutPlugin() {
-        guard chooseState == .empty else { return }
-        finish(.library)
+        guard step == .choose, chooseState == .empty else { return }
+        goToTrackers(then: .library)
     }
 
     // MARK: - Installed
@@ -344,10 +352,25 @@ final class OnboardingFlowModel: ObservableObject {
         sheet = .settings(pluginID: package.id)
     }
 
-    /// Start Using Ito: finish and open the new source in Browse.
+    /// Start Using Ito: go on to the tracker step, then open the new source in Browse.
     func startUsingIto() {
         guard step == .installed, let package = installedPackage else { return }
-        finish(.source(pluginID: package.id))
+        goToTrackers(then: .source(pluginID: package.id))
+    }
+
+    // MARK: - Trackers
+
+    /// Continue or Skip on the tracker step: setup is done.
+    func finishTrackerStep() {
+        guard step == .trackers else { return }
+        finish(finalDestination)
+    }
+
+    private func goToTrackers(then destination: Destination) {
+        guard isActive, step != .trackers, !isFinishing else { return }
+        finalDestination = destination
+        step = .trackers
+        spawn { [weak self] in await self?.record(.trackers) }
     }
 
     // MARK: - Sheets
@@ -376,8 +399,8 @@ final class OnboardingFlowModel: ObservableObject {
                 queuedSheet = .consent(pluginID: pluginID)
             }
         case .consent(let pluginID):
-            // Connect and Not Now both finish setup.
-            finish(.source(pluginID: pluginID))
+            // Connect and Not Now both move on to the tracker step, then to the source.
+            goToTrackers(then: .source(pluginID: pluginID))
         }
     }
 
@@ -454,7 +477,7 @@ final class OnboardingFlowModel: ObservableObject {
             // An install that finished despite a cancel request is installed: the truth wins.
             installPhase = .idle
             installedPackage = package
-            step = .installed
+            if step == .choose { step = .installed }
         } catch {
             switch OnboardingInstallFailure.outcome(for: error, cancelRequested: cancelRequested) {
             case .cancelled:

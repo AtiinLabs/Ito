@@ -10,10 +10,19 @@ struct OnboardingRootView: View {
     @ObservedObject var model: OnboardingFlowModel
     let appScope: AppScope
     @ObservedObject var language: AppLanguageController
+    /// Held here, above the screens a language change rebuilds, so a sign-in in progress survives it.
+    @StateObject private var trackers: TrackerSettingsViewModel
+
+    init(model: OnboardingFlowModel, appScope: AppScope, language: AppLanguageController) {
+        self.model = model
+        self.appScope = appScope
+        self.language = language
+        _trackers = StateObject(wrappedValue: appScope.viewFactory.trackingViewFactory.makeTrackerSettingsViewModel())
+    }
 
     var body: some View {
         ZStack {
-            OnboardingContentView(model: model, language: language)
+            OnboardingContentView(model: model, language: language, trackers: trackers)
                 .id(language.contentRevision)
         }
         .sheet(
@@ -29,6 +38,9 @@ struct OnboardingRootView: View {
         .onReceive(model.announcements) { message in
             UIAccessibility.post(notification: .announcement, argument: message)
         }
+        // Leaving onboarding ends a tracker sign-in. A language change rebuilds the steps but not this view, so it
+        // doesn't end one.
+        .onDisappear(perform: trackers.cancelOwnedWork)
     }
 
     @ViewBuilder

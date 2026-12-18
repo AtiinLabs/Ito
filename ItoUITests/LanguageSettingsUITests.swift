@@ -37,12 +37,21 @@ final class LanguageSettingsUITests: XCTestCase {
         openLanguageScreen(app)
         let chinese = app.buttons["languageRow.zh-Hans"]
         XCTAssertTrue(chinese.waitForExistence(timeout: 10))
+        // Wide windows show Language beside the category list; narrow ones push it over the list.
+        let isSplit = app.buttons["settingsLanguageRow"].exists
         chinese.tap()
         XCTAssertTrue(chinese.isSelected)
         XCTAssertFalse(app.buttons["languageRow.automatic"].isSelected)
 
-        // Leaving the screen is when the rest of the app rebuilds its text.
-        leaveLanguageScreen(app)
+        if isSplit {
+            // Beside the list nothing is torn down, so the window changes at once and Language stays open.
+            XCTAssertTrue(app.staticTexts[Self.appearanceInChinese].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["languageRow.zh-Hans"].isSelected, "Language stays open, still on Chinese")
+        } else {
+            // A pushed screen applies the change when the person leaves it.
+            XCTAssertFalse(app.staticTexts[Self.appearanceInChinese].exists)
+            leaveLanguageScreen(app)
+        }
         XCTAssertTrue(
             app.staticTexts[Self.appearanceInChinese].waitForExistence(timeout: 10),
             "Settings reads in Simplified Chinese without a relaunch"
@@ -50,14 +59,14 @@ final class LanguageSettingsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts[Self.appearanceInEnglish].exists)
         XCTAssertTrue(app.buttons["settingsLanguageRow"].label.contains("简体中文"), "The row shows the chosen language")
 
-        openLanguageScreen(app)
+        if !isSplit { openLanguageScreen(app) }
         let automatic = app.buttons["languageRow.automatic"]
         XCTAssertTrue(automatic.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["languageRow.zh-Hans"].isSelected)
         automatic.tap()
         XCTAssertTrue(automatic.isSelected)
 
-        leaveLanguageScreen(app)
+        if !isSplit { leaveLanguageScreen(app) }
         XCTAssertTrue(
             app.staticTexts[Self.appearanceInEnglish].waitForExistence(timeout: 10),
             "Automatic follows the device, which is English for this run"
@@ -69,9 +78,15 @@ final class LanguageSettingsUITests: XCTestCase {
     private func launchOnSettings() -> XCUIApplication {
         let app = XCUIApplication.english(arguments: ["--ui-test-reset-storage"])
         app.launch()
-        let settingsTab = app.tabBars.buttons["Settings"]
-        XCTAssertTrue(settingsTab.waitForExistence(timeout: 20))
-        settingsTab.tap()
+        // A tab bar button on iPhone; a plain button in the floating tab bar on wider windows.
+        let inTabBar = app.tabBars.buttons["Settings"]
+        let plain = app.buttons["Settings"]
+        let appeared = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in inTabBar.exists || plain.exists },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [appeared], timeout: 20), .completed)
+        (inTabBar.exists ? inTabBar : plain.firstMatch).tap()
         XCTAssertTrue(app.staticTexts[Self.appearanceInEnglish].waitForExistence(timeout: 20))
         return app
     }
@@ -85,8 +100,14 @@ final class LanguageSettingsUITests: XCTestCase {
 
     @MainActor
     private func leaveLanguageScreen(_ app: XCUIApplication) {
-        let back = app.navigationBars.buttons.element(boundBy: 0)
-        XCTAssertTrue(back.waitForExistence(timeout: 10))
-        back.tap()
+        // The navigation bar's back button, or the floating one beside the side tab bar on the Duo.
+        let inBar = app.navigationBars.buttons.element(boundBy: 0)
+        let floating = app.buttons["BackButton"]
+        let appeared = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in inBar.exists || floating.exists },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [appeared], timeout: 10), .completed)
+        (inBar.exists ? inBar : floating).tap()
     }
 }

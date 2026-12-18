@@ -12,6 +12,9 @@ struct ItoApp: App {
     private static let refreshTaskIdentifier = "moe.itoapp.ito.refresh"
 
     init() {
+        // Applies the chosen language before anything else runs, including a background refresh launch that never
+        // builds a scene; its notifications read app text too.
+        _ = AppLanguageController.shared
         // The handler is MainActor-isolated in this target, so iOS must call it on the main queue;
         // with no queue it runs on a background one and fails the runtime isolation check.
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTaskIdentifier, using: .main) { task in
@@ -22,9 +25,8 @@ struct ItoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            BootstrapGateView(bootstrap: bootstrap)
+            BootstrapGateView(bootstrap: bootstrap, language: language)
                 .environment(\.locale, language.locale)
-                .environmentObject(language)
         }
         .onChange(of: scenePhase) { phase in
             switch phase {
@@ -115,6 +117,7 @@ private nonisolated final class BackgroundTaskCompletion: @unchecked Sendable {
 @MainActor
 private struct BootstrapGateView: View {
     @ObservedObject var bootstrap: DurableStateBootstrap
+    let language: AppLanguageController
 
     var body: some View {
         switch bootstrap.state {
@@ -154,7 +157,8 @@ private struct BootstrapGateView: View {
                     trackerManager: trackerManager,
                     libraryManager: libraryManager,
                     backupManager: backupManager,
-                    appScope: appScope
+                    appScope: appScope,
+                    language: language
                 )
             } else {
                 BootstrapFailureView(
@@ -205,7 +209,7 @@ private struct DurableApplicationView: View {
     let appScope: AppScope
     private let trackerCredentialLifecycle: TrackerCredentialLifecycle
     @ObservedObject private var onboarding: OnboardingFlowModel
-    @EnvironmentObject private var language: AppLanguageController
+    @ObservedObject private var language: AppLanguageController
     @Environment(\.scenePhase) private var scenePhase
 #if DEBUG
     @State private var videoUITestURL: URL?
@@ -217,12 +221,14 @@ private struct DurableApplicationView: View {
         trackerManager: TrackerManager,
         libraryManager: LibraryManager,
         backupManager: BackupManager,
-        appScope: AppScope
+        appScope: AppScope,
+        language: AppLanguageController
     ) {
         self.settingsStore = settingsStore
         self.libraryManager = libraryManager
         self.backupManager = backupManager
         self.appScope = appScope
+        _language = ObservedObject(wrappedValue: language)
         // The one flow every window of this app mirrors.
         _onboarding = ObservedObject(wrappedValue: appScope.rootModels.onboardingModel)
         trackerCredentialLifecycle = TrackerCredentialLifecycle(manager: trackerManager)
@@ -238,10 +244,10 @@ private struct DurableApplicationView: View {
                 Color.black
             }
         } else {
-            MainTabView(appScope: appScope)
+            MainTabView(appScope: appScope, language: language)
         }
 #else
-        MainTabView(appScope: appScope)
+        MainTabView(appScope: appScope, language: language)
 #endif
     }
 

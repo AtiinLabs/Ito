@@ -27,6 +27,28 @@ extension AppLanguageGlobalStateTests {
             #expect(result == "Fixture 新增 2 集。")
         }
 
+        @Test func theLocaleKeepsTheDeviceRegionAndChangesOnlyTheLanguage() {
+            let british = Locale(identifier: "en_GB")
+
+            // The device's own language keeps the device locale, with all its format choices.
+            #expect(AppLocalization.locale(for: "en", device: british) == british)
+
+            let chinese = AppLocalization.locale(for: "zh-Hans", device: british)
+            #expect(chinese.languageCode == "zh")
+            #expect(chinese.scriptCode == "Hans")
+            #expect(chinese.regionCode == "GB", "Dates and numbers stay British")
+
+            let englishInFrance = AppLocalization.locale(for: "en", device: Locale(identifier: "fr_FR"))
+            #expect(englishInFrance.languageCode == "en")
+            #expect(englishInFrance.regionCode == "FR")
+
+            // Choosing a script-less language drops the device's script instead of mixing the two.
+            let englishInTaiwan = AppLocalization.locale(for: "en", device: Locale(identifier: "zh-Hant_TW"))
+            #expect(englishInTaiwan.languageCode == "en")
+            #expect(englishInTaiwan.scriptCode == nil)
+            #expect(englishInTaiwan.regionCode == "TW")
+        }
+
         @Test func standaloneContextsCanBeReadConcurrentlyWithoutChangingTheApplication() async {
             let baseline = AppLocalization.snapshot().code
             await withTaskGroup(of: Bool.self) { group in

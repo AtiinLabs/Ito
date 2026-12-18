@@ -30,7 +30,9 @@ struct AppLanguageGlobalStateTests {
             let (controller, _, applied) = makeController(explicit: ["zh-Hans"])
             #expect(controller.selection == .language("zh-Hans"))
             #expect(applied.code == "zh-Hans")
-            #expect(controller.locale.identifier == "zh-Hans")
+            #expect(controller.locale.languageCode == "zh")
+            #expect(controller.locale.scriptCode == "Hans")
+            #expect(controller.locale.regionCode == Locale.current.regionCode)
         }
 
         @Test func anUnknownPersistedChoiceUsesTheNativeDeviceList() {
@@ -63,7 +65,8 @@ struct AppLanguageGlobalStateTests {
             let (controller, store, applied) = makeController(device: ["id-ID", "en-US"])
             controller.select(.language("zh-Hans"))
             #expect(store.explicitLanguages == ["zh-Hans"])
-            #expect(controller.locale.identifier == "zh-Hans")
+            #expect(controller.locale.languageCode == "zh")
+            #expect(controller.locale.regionCode == Locale.current.regionCode)
             #expect(applied.code == "zh-Hans")
             controller.select(.automatic)
             #expect(store.explicitLanguages == nil)

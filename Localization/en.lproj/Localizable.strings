@@ -1426,7 +1426,6 @@ Title of the subtitle search sheet */
 /* Navigation title for the subtitle font list
 Row label that opens the subtitle font list */
 "Font" = "Font";
-
 /* Footer when the subtitle delay applies only to this playback session */
 "For this session" = "For this session";
 

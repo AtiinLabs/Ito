@@ -52,7 +52,9 @@ struct RepoManagerOnboardingTests {
         #expect(manager.repositories.map(\.url) == [repositoryURL])
         #expect(manager.repositories.first?.index == index)
         let stored = try await database.dbPool.read { db in try RepositoryRecord.fetchOne(db, key: repositoryURL) }
-        #expect(stored?.indexPayload == payload)
+        // The manager stores the index it decoded, re-encoded; compare what it says, not its byte order.
+        let storedIndex = try stored?.indexPayload.map { try JSONDecoder().decode(RepoIndex.self, from: $0) }
+        #expect(storedIndex == index)
     }
 
     @Test func loadingAHeldRepositoryReplacesItsStoredIndex() async throws {
@@ -87,7 +89,8 @@ struct RepoManagerOnboardingTests {
         #expect(loaded.packages.count == 1)
         let stored = try await database.dbPool.read { db in try RepositoryRecord.fetchAll(db) }
         #expect(stored.map(\.url) == [repositoryURL])
-        #expect(stored.first?.indexPayload == payload)
+        let storedIndex = try stored.first?.indexPayload.map { try JSONDecoder().decode(RepoIndex.self, from: $0) }
+        #expect(storedIndex == makeIndex())
     }
 
     @Test func aFailedLoadThrowsTheUnderlyingErrorAndStoresNothing() async throws {
