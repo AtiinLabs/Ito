@@ -39,7 +39,7 @@ final class AniSkipClientTests: XCTestCase {
         XCTAssertEqual(url.path, "/v2/skip-times/12345/2.5")
         let queryItems = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         XCTAssertEqual(queryItems.filter { $0.name == "types" }.compactMap(\.value), ["op", "ed"])
-        XCTAssertEqual(queryItems.first { $0.name == "episodeLength" }?.value, "1432.0")
+        XCTAssertEqual(queryItems.first { $0.name == "episodeLength" }?.value, "0")
         XCTAssertEqual(request.httpMethod, "GET")
         XCTAssertFalse(request.httpShouldHandleCookies)
     }
@@ -64,6 +64,33 @@ final class AniSkipClientTests: XCTestCase {
         let segments = try await client.segments(for: AniSkipEpisode(malID: 1, number: 1), duration: 600)
 
         XCTAssertTrue(segments.isEmpty)
+    }
+
+    func testKeepsSubmissionsTimedAgainstASlightlyDifferentReleaseAndPicksTheClosestPerType() async throws {
+        // A stream 25 s longer than the release the opening was timed on, with two ending submissions.
+        let client = AniSkipClient { _ in
+            (Self.responseData("""
+            {
+              "found": true,
+              "results": [
+                { "interval": { "startTime": 186, "endTime": 270 }, "skipType": "op", "episodeLength": 1420 },
+                { "interval": { "startTime": 1290, "endTime": 1380 }, "skipType": "ed", "episodeLength": 1400 },
+                { "interval": { "startTime": 1310, "endTime": 1400 }, "skipType": "ed", "episodeLength": 1440 },
+                { "interval": { "startTime": 100, "endTime": 180 }, "skipType": "op", "episodeLength": 1300 }
+              ]
+            }
+            """), Self.httpResponse(statusCode: 200))
+        }
+
+        let segments = try await client.segments(for: AniSkipEpisode(malID: 59741, number: 2), duration: 1445)
+
+        XCTAssertEqual(
+            segments,
+            [
+                AniSkipSegment(kind: .intro, start: 186, end: 270),
+                AniSkipSegment(kind: .outro, start: 1310, end: 1400)
+            ]
+        )
     }
 
     nonisolated private static func responseData(_ json: String) -> Data {
