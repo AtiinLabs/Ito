@@ -225,17 +225,6 @@ jobs:
           # Only the test simulator may run: another booted device holds gigabytes the tests need.
           echo "Booted before the tests: $(xcrun simctl list devices booted | grep -c '(Booted)' || true)"
           xcrun simctl shutdown all || true
-          # Printed straight to the job log, so the numbers survive a runner that later freezes.
-          (
-            while sleep 60; do
-              free=$(memory_pressure -Q 2>/dev/null | awk -F': ' '/free percentage/ {print $2}')
-              largest=$(ps -A -o rss=,comm= | sort -rn | head -3 \
-                | awk '{n = split($2, path, "/"); printf "%s %d MB; ", path[n], $1 / 1024}')
-              echo "[memory $(date -u +%H:%M:%S)] free ${free:-?} | ${largest}"
-            done
-          ) &
-          memory_monitor=$!
-          trap 'kill "$memory_monitor" 2>/dev/null || true' EXIT
           # Boot here, not during the build: on the 3-core runner a background boot slowed
           # the build by more than the boot takes (paired runs: 1658 s vs 1203 s per job).
           started=$SECONDS
