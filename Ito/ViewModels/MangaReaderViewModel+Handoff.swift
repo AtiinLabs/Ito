@@ -236,10 +236,12 @@ extension MangaReaderViewModel: ReaderRouteModel, DownloadedCopyReopening {
 
     // MARK: - Held chapters
 
-    /// Keeps what a loaded chapter pins readable for as long as the chapter is in this reader's window.
+    /// Keeps what a loaded chapter pins readable for as long as the chapter is in this reader's window. The chapter
+    /// itself always survives this prune: callers retain it just before it joins the window.
     func retain(_ prepared: ReaderPreparedChapter) {
-        chapterResolvers[ExactChapterKey(prepared.chapter.key)] = prepared.resolver
-        pruneRetainedChapters()
+        let key = ExactChapterKey(prepared.chapter.key)
+        chapterResolvers[key] = prepared.resolver
+        pruneRetainedChapters(keeping: key)
     }
 
     /// A neighbor found to be made for the other reader stays a handoff boundary, with its payload.
@@ -249,9 +251,11 @@ extension MangaReaderViewModel: ReaderRouteModel, DownloadedCopyReopening {
         objectWillChange.send()
     }
 
-    /// Only the window and its immediate neighbors keep a payload or a pin.
-    func pruneRetainedChapters() {
+    /// Only the window and its immediate neighbors keep a payload or a pin. `kept` is a chapter about to join the
+    /// window, whose pin must not be dropped before it does.
+    func pruneRetainedChapters(keeping kept: ExactChapterKey? = nil) {
         var window: Set<ExactChapterKey> = [ExactChapterKey(currentChapter.key)]
+        if let kept { window.insert(kept) }
         for segment in segments { window.insert(ExactChapterKey(segment.chapter.key)) }
         for key in prefetchedChapters.keys { window.insert(ExactChapterKey(key)) }
         var neighbors: Set<ExactChapterKey> = []
