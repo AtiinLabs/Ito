@@ -32,8 +32,8 @@ struct IntegerControlDraft {
         if parsedValue(kind: kind) != nil { error = nil; return }
         switch kind {
         // Limits print as plain digits, the way they are typed into the field.
-        case .integer(let spec): error = String(localized: "Enter a whole number between \(String(spec.min)) and \(String(spec.max)).")
-        case .integerRange(let spec): error = String(localized: "Enter values between \(String(spec.min)) and \(String(spec.max)), with minimum no greater than maximum.")
+        case .integer(let spec): error = String(localized: "Enter a whole number between \(String(spec.min)) and \(String(spec.max)).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .integerRange(let spec): error = String(localized: "Enter values between \(String(spec.min)) and \(String(spec.max)), with minimum no greater than maximum.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         default: error = nil
         }
     }

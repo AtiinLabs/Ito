@@ -10,18 +10,18 @@ enum DebugLogAlert: Identifiable, Equatable {
     var title: String {
         switch self {
         case .fetchFailed:
-            return String(localized: "Unable to Fetch Logs")
+            return String(localized: "Unable to Fetch Logs", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .copyFailed:
-            return String(localized: "Unable to Copy Logs")
+            return String(localized: "Unable to Copy Logs", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 
     var message: String {
         switch self {
         case .fetchFailed:
-            return String(localized: "Debug logs could not be loaded. Please try again.")
+            return String(localized: "Debug logs could not be loaded. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .copyFailed:
-            return String(localized: "Debug logs could not be copied. Please try again.")
+            return String(localized: "Debug logs could not be copied. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

@@ -2,20 +2,22 @@ import SwiftUI
 
 struct MainTabView: View {
     let appScope: AppScope
+    let language: AppLanguageController
 
     var body: some View {
         MainTabContentView(
             appScope: appScope,
             router: appScope.router,
-            messageCenter: appScope.messageCenter
+            messageCenter: appScope.messageCenter,
+            language: language
         )
         .environment(\.sourceCoverRequests, appScope.viewFactory.sourceCoverRequests)
         .modifier(PluginActionPresentationAttachment(presenter: appScope.dependencies.platform?.actionPresenter))
     }
 }
 
-/// Attaches the runtime's single action presenter once, above every tab's navigation.
-private struct PluginActionPresentationAttachment: ViewModifier {
+/// Attaches the runtime's single action presenter once, above every tab's navigation, and above first-run onboarding.
+struct PluginActionPresentationAttachment: ViewModifier {
     let presenter: PluginActionNativePresenter?
 
     @ViewBuilder
@@ -32,6 +34,8 @@ private struct MainTabContentView: View {
     let appScope: AppScope
     @ObservedObject var router: AppRouter
     @ObservedObject var messageCenter: AppMessageCenter
+    /// Only told when the person changes tabs; the tabs themselves are rebuilt from above on a language change.
+    let language: AppLanguageController
 
     var body: some View {
         ZStack {
@@ -89,6 +93,10 @@ private struct MainTabContentView: View {
                 .padding(.top, 8)
             }
             #endif
+        }
+        .onChange(of: router.selectedTab) { _ in
+            // A language chosen in Settings applies when the person leaves it, so Settings isn't rebuilt under them.
+            language.flushPendingRefresh()
         }
     }
 }

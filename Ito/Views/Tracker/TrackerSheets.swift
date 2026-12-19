@@ -309,7 +309,7 @@ private struct TrackerSearchResultRow: View {
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                 }
-                Text(media.format ?? (isAnime ? String(localized: "Anime") : String(localized: "Manga")))
+                Text(media.format ?? (isAnime ? String(localized: "Anime", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Manga", bundle: AppLocalization.bundle, locale: AppLocalization.locale)))
                     .font(.caption2)
                     .padding(4)
                     .background(Color.accentColor.opacity(0.1))
@@ -352,7 +352,7 @@ struct TrackerDetailsSheet: View {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundColor(.orange)
-                    Text(viewModel.remoteLoadErrorMessage ?? String(localized: "Tracker progress is unavailable."))
+                    Text(viewModel.remoteLoadErrorMessage ?? String(localized: "Tracker progress is unavailable.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
@@ -408,7 +408,7 @@ struct TrackerDetailsSheet: View {
         .alert("Tracker Change Not Saved", isPresented: $viewModel.isPresentingFailureAlert) {
             Button("OK", role: .cancel, action: viewModel.dismissFailure)
         } message: {
-            Text(viewModel.failure?.message ?? String(localized: "Your tracker change couldn't be saved. Please try again."))
+            Text(viewModel.failure?.message ?? String(localized: "Your tracker change couldn't be saved. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         }
         .task { viewModel.start() }
         .onChange(of: viewModel.output?.id) { _ in
@@ -524,8 +524,8 @@ struct TrackerDetailsSheet: View {
             Section(
                 header: Text("Dates"),
                 footer: Text(viewModel.scoreFormat == nil
-                    ? String(localized: "Score and dates come from \(viewModel.providerName). Change them on \(viewModel.providerName).")
-                    : String(localized: "Dates come from \(viewModel.providerName). Change them on \(viewModel.providerName)."))
+                    ? String(localized: "Score and dates come from \(viewModel.providerName). Change them on \(viewModel.providerName).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+                    : String(localized: "Dates come from \(viewModel.providerName). Change them on \(viewModel.providerName).", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
             ) {
                 HStack {
                     Text("Started")

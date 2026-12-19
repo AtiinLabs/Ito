@@ -194,6 +194,8 @@ extension VideoPlayerViewModel {
         let provider = Self.providerName(found.candidate.provider)
         return String(
             localized: "\(language) · \(provider)",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Label for the found subtitle currently shown: the language, then the subtitle provider. Example: English · OpenSubtitles"
         )
     }
@@ -588,7 +590,7 @@ extension VideoPlayerViewModel {
 
     private static func languageName(_ language: SubtitleLanguage?) -> String {
         guard let language else {
-            return String(localized: "Unknown language", comment: "Name shown for a found subtitle whose language is unknown")
+            return String(localized: "Unknown language", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Name shown for a found subtitle whose language is unknown")
         }
         return Locale.current.localizedString(forLanguageCode: language.code) ?? language.code
     }

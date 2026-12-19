@@ -105,7 +105,7 @@ struct ConflictDetailCard: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Label(category ?? String(localized: "Uncategorized"), systemImage: "folder")
+                    Label(category ?? String(localized: "Uncategorized", bundle: AppLocalization.bundle, locale: AppLocalization.locale), systemImage: "folder")
                         .font(.caption2)
                         .foregroundColor(isSelected ? .itoOnAccent : .primary)
 

@@ -14,20 +14,22 @@ enum BackupSettingsAlert: Equatable, Identifiable {
     var title: String {
         switch self {
         case .exportFailed:
-            String(localized: "Export Failed")
+            String(localized: "Export Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .exportOmittedRows:
             String(
                 localized: "Backup Saved Without Some Items",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Alert title after a backup was saved but some chapter bookmarks or category mappings could not be included."
             )
         case .importFailed:
-            String(localized: "Import Failed")
+            String(localized: "Import Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .mergeCheckFailed:
-            String(localized: "Merge Check Failed")
+            String(localized: "Merge Check Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .restoreFailed:
-            String(localized: "Restore Failed")
+            String(localized: "Restore Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .acknowledgmentFailed:
-            String(localized: "Acknowledgment Failed")
+            String(localized: "Acknowledgment Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 
@@ -42,6 +44,8 @@ enum BackupSettingsAlert: Equatable, Identifiable {
         case .exportOmittedRows(let count):
             String(
                 localized: "The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (\(count)).",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Backup export note. The placeholder is the number of chapter bookmarks and category mappings left out of the saved backup."
             )
         }
@@ -867,13 +871,13 @@ final class BackupSettingsViewModel: ObservableObject {
         case BackupPreflightError.rejected(let reason):
             return reason.userMessage
         case BackupExportError.incompleteMigration:
-            return String(localized: "Ito is still preparing your library. Try again in a moment.")
+            return String(localized: "Ito is still preparing your library. Try again in a moment.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case BackupMergeError.ambiguousLocalIdentity:
-            return String(localized: "A series in the backup matches more than one series in your library, so nothing was merged.")
+            return String(localized: "A series in the backup matches more than one series in your library, so nothing was merged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case BackupMergeError.noFreeLibraryID:
-            return String(localized: "A series in the backup could not be given a place in your library, so nothing was merged.")
+            return String(localized: "A series in the backup could not be given a place in your library, so nothing was merged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case BackupMergeError.invalidReplacementCategoryReference:
-            return String(localized: "A series in the backup belongs to a list that could not be found, so nothing was merged.")
+            return String(localized: "A series in the backup belongs to a list that could not be found, so nothing was merged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         default:
             return error.localizedDescription
         }

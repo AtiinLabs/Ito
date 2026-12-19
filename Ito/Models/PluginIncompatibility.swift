@@ -22,17 +22,21 @@ nonisolated enum PluginIncompatibility: LocalizedError, Equatable {
         switch self {
         case .requiresNewerApp(let minimumAppVersion):
             guard let minimumAppVersion else {
-                return String(localized: "This source needs a newer version of Ito. Update Ito to use it.")
+                return String(localized: "This source needs a newer version of Ito. Update Ito to use it.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
-            return String(localized: "This source needs Ito \(minimumAppVersion) or later. Update Ito to use it.")
+            return String(localized: "This source needs Ito \(minimumAppVersion) or later. Update Ito to use it.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .requiresSourceUpdate:
             return String(
                 localized: "This source was built for an older version of Ito. Update the source to use it.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error shown when a source was built for an older Ito plugin interface than this version of Ito reads. The source's publisher must release an update; the user cannot fix it in Ito."
             )
         case .unsupportedFile:
             return String(
                 localized: "This source's file is damaged or can't be run by this version of Ito.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error shown on a source's screen when its installed file is damaged, or is built in a form this version of Ito can't run. The user cannot pick another file here, and the message names neither Ito nor the source as the side to update."
             )
         }

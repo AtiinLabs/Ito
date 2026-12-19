@@ -49,8 +49,8 @@ struct AutomaticDownloadsView: View {
         Section {
             if viewModel.rows.isEmpty {
                 Text(viewModel.hasLoaded
-                     ? String(localized: "No automatic downloads yet. Open a series in your Library to set one up.", comment: "Automatic downloads screen: there are no rules")
-                     : String(localized: "Loading…", comment: "Automatic downloads screen: the rules are being read"))
+                     ? String(localized: "No automatic downloads yet. Open a series in your Library to set one up.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads screen: there are no rules")
+                     : String(localized: "Loading…", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads screen: the rules are being read"))
                     .foregroundColor(.secondary)
             }
             ForEach(viewModel.rows) { row in

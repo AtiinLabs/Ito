@@ -33,16 +33,16 @@ actor MangaBakaCredentialRepository {
         var errorDescription: String? {
             switch self {
             case .notSignedIn:
-                String(localized: "Not signed in to MangaBaka.")
+                String(localized: "Not signed in to MangaBaka.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .tokenRejected:
-                String(localized: "MangaBaka no longer accepts the saved token. Sign in again.")
+                String(localized: "MangaBaka no longer accepts the saved token. Sign in again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .sessionExpired:
-                String(localized: "The MangaBaka session expired. Sign in again.")
+                String(localized: "The MangaBaka session expired. Sign in again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
         }
 
         var userMessage: String {
-            errorDescription ?? String(localized: "Sign in to MangaBaka again.")
+            errorDescription ?? String(localized: "Sign in to MangaBaka again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 

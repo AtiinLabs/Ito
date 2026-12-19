@@ -167,14 +167,14 @@ public class NotificationManager: ObservableObject {
         if updatedItems.count == 1 {
             let item = updatedItems[0].0
             let chapters = updatedItems[0].1
-            content.title = String(localized: "New Update")
+            content.title = String(localized: "New Update", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             content.body = item.isAnime
-                ? String(localized: "\(item.title) has \(chapters) new episodes.")
-                : String(localized: "\(item.title) has \(chapters) new editions.", comment: "Manga/novel update-count heuristic: exact uploads, possibly alternate translations, not unique logical chapters.")
+                ? String(localized: "\(item.title) has \(chapters) new episodes.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+                : String(localized: "\(item.title) has \(chapters) new editions.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Manga/novel update-count heuristic: exact uploads, possibly alternate translations, not unique logical chapters.")
         } else {
-            content.title = String(localized: "Library Updates")
+            content.title = String(localized: "Library Updates", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             let itemsString = ListFormatter.localizedString(byJoining: updatedItems.prefix(2).map { $0.0.title })
-            content.body = String(localized: "\(updatedItems.count) titles have new updates, including \(itemsString)")
+            content.body = String(localized: "\(updatedItems.count) titles have new updates, including \(itemsString)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             content.threadIdentifier = "LibraryUpdates"
         }
 

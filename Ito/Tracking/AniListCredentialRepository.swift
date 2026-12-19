@@ -30,9 +30,9 @@ actor AniListCredentialRepository {
         var errorDescription: String? {
             switch self {
             case .verificationFailed:
-                String(localized: "Secure credential verification failed.")
+                String(localized: "Secure credential verification failed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .legacyCleanupFailed:
-                String(localized: "Legacy credential cleanup could not be verified.")
+                String(localized: "Legacy credential cleanup could not be verified.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .storage(let error):
                 error.errorDescription
             }

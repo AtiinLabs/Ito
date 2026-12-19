@@ -12,6 +12,8 @@ struct VideoSubtitleAppearanceView: View {
                 VTTRun(
                     text: String(
                         localized: "Chapter One",
+                        bundle: AppLocalization.bundle,
+                        locale: AppLocalization.locale,
                         comment: "Sample on-screen sign shown at the top of the subtitle appearance preview"
                     ),
                     isItalic: false,
@@ -28,6 +30,8 @@ struct VideoSubtitleAppearanceView: View {
                 VTTRun(
                     text: String(
                         localized: "Subtitles will look like this.",
+                        bundle: AppLocalization.bundle,
+                        locale: AppLocalization.locale,
                         comment: "Sample spoken line shown in the subtitle appearance preview"
                     ) + "\n",
                     isItalic: false,
@@ -37,6 +41,8 @@ struct VideoSubtitleAppearanceView: View {
                 VTTRun(
                     text: String(
                         localized: "A thought or narration in italics.",
+                        bundle: AppLocalization.bundle,
+                        locale: AppLocalization.locale,
                         comment: "Sample italic line shown in the subtitle appearance preview"
                     ),
                     isItalic: true,
@@ -82,6 +88,8 @@ struct VideoSubtitleAppearanceView: View {
                 Label(
                     String(
                         localized: "May be hard to read on bright scenes",
+                        bundle: AppLocalization.bundle,
+                        locale: AppLocalization.locale,
                         comment: "Warning shown under the subtitle appearance preview when text has no outline and no background box"
                     ),
                     systemImage: "exclamationmark.triangle"
@@ -308,20 +316,20 @@ struct VideoSubtitleAppearanceView: View {
     private func weightTitle(_ weight: VideoSubtitleFontWeight) -> String {
         switch weight {
         case .regular:
-            return String(localized: "Regular", comment: "Subtitle font weight option for regular text")
+            return String(localized: "Regular", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle font weight option for regular text")
         case .medium:
-            return String(localized: "Medium", comment: "Subtitle font weight option for medium text")
+            return String(localized: "Medium", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle font weight option for medium text")
         case .bold:
-            return String(localized: "Bold", comment: "Subtitle font weight option for bold text")
+            return String(localized: "Bold", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle font weight option for bold text")
         }
     }
 
     private func placementTitle(_ placement: VideoSubtitlePlacement) -> String {
         switch placement {
         case .top:
-            return String(localized: "Top", comment: "Subtitle placement option at the top of the screen")
+            return String(localized: "Top", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle placement option at the top of the screen")
         case .bottom:
-            return String(localized: "Bottom", comment: "Subtitle placement option at the bottom of the screen")
+            return String(localized: "Bottom", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle placement option at the bottom of the screen")
         }
     }
 }
@@ -353,11 +361,11 @@ private enum EdgeChoice: CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .off:
-            return String(localized: "None", comment: "Subtitle text edge option with no outline or shadow")
+            return String(localized: "None", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle text edge option with no outline or shadow")
         case .shadow:
-            return String(localized: "Shadow", comment: "Subtitle text edge option with a drop shadow")
+            return String(localized: "Shadow", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle text edge option with a drop shadow")
         case .outline:
-            return String(localized: "Outline", comment: "Subtitle text edge option with an outline")
+            return String(localized: "Outline", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle text edge option with an outline")
         }
     }
 }

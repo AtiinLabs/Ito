@@ -32,7 +32,7 @@ struct OpenSubtitlesAccountView: View {
             } else {
                 Section {
                     TextField(
-                        String(localized: "Username", comment: "Placeholder for the OpenSubtitles username field"),
+                        String(localized: "Username", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Placeholder for the OpenSubtitles username field"),
                         text: $viewModel.usernameDraft
                     )
                     .textContentType(.username)
@@ -40,7 +40,7 @@ struct OpenSubtitlesAccountView: View {
                     .textInputAutocapitalization(.never)
                     .accessibilityIdentifier("openSubtitles.username")
                     SecureField(
-                        String(localized: "Password", comment: "Placeholder for the OpenSubtitles password field"),
+                        String(localized: "Password", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Placeholder for the OpenSubtitles password field"),
                         text: $viewModel.passwordDraft
                     )
                     .textContentType(.password)
@@ -83,26 +83,36 @@ struct OpenSubtitlesAccountView: View {
         case .invalidCredentials:
             return String(
                 localized: "Invalid username or password.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when OpenSubtitles rejects the username or password"
             )
         case .signInUnavailable:
             return String(
                 localized: "OpenSubtitles couldn't be reached. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when the OpenSubtitles sign-in request fails for a temporary reason"
             )
         case .keychainUnavailable:
             return String(
                 localized: "The account couldn't be read from the Keychain. Unlock your device and try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when the OpenSubtitles account cannot be read from the Keychain"
             )
         case .saveFailed:
             return String(
                 localized: "The account couldn't be saved. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when the OpenSubtitles account cannot be saved to the Keychain"
             )
         case .removeFailed:
             return String(
                 localized: "The account couldn't be removed. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when the OpenSubtitles account cannot be removed from the Keychain"
             )
         }

@@ -69,12 +69,12 @@ struct SubtitleProviderAccountView: View {
 
     private var statusText: String {
         viewModel.isConnected
-            ? String(localized: "Key Saved", comment: "Subtitle provider status when an API key is saved")
-            : String(localized: "No Key Saved", comment: "Subtitle provider status when no API key is saved")
+            ? String(localized: "Key Saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle provider status when an API key is saved")
+            : String(localized: "No Key Saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle provider status when no API key is saved")
     }
 
     private var keyPlaceholder: String {
-        String(localized: "API key", comment: "Placeholder for a subtitle provider API key field")
+        String(localized: "API key", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Placeholder for a subtitle provider API key field")
     }
 
     private func message(for failure: SubtitleProviderAccountViewModel.Failure) -> String {
@@ -82,16 +82,22 @@ struct SubtitleProviderAccountView: View {
         case .keychainUnavailable:
             return String(
                 localized: "The key couldn't be read from the Keychain. Unlock your device and try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when a subtitle provider key cannot be read from the Keychain"
             )
         case .saveFailed:
             return String(
                 localized: "The key couldn't be saved. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when a subtitle provider key cannot be saved"
             )
         case .removeFailed:
             return String(
                 localized: "The key couldn't be removed. Try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error when a subtitle provider key cannot be removed"
             )
         }

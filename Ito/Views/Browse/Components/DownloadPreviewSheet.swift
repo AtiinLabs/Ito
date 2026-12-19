@@ -116,36 +116,48 @@ struct DownloadPreviewSheet: View {
         if preview.issues.contains(.orderingAmbiguous) {
             messages.append(String(
                 localized: "The reading order of this series isn't certain. Check the list before downloading.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preview warning: the order of the chapters could not be worked out confidently."
             ))
         }
         if preview.issues.contains(.anchorNotInSelection) {
             messages.append(String(
                 localized: "The chapter you last read isn't in the selected scanlators, so this starts from the first unread chapter.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preview warning: the last-read chapter belongs to a scanlator that is not selected."
             ))
         }
         if preview.issues.contains(.alternativeUploads) {
             messages.append(String(
                 localized: "Some chapters have uploads from more than one scanlator.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preview warning: several scanlators uploaded the same numbered chapter."
             ))
         }
         if preview.issues.contains(.multipleScanlators) {
             messages.append(String(
                 localized: "This includes chapters from several scanlators.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preview warning: the chapters come from more than one scanlator."
             ))
         }
         if preview.issues.contains(.selectionExhausted) {
             messages.append(String(
                 localized: "Fewer chapters match the selected scanlators than you asked for.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preview warning: the selected scanlators do not have enough chapters to fill the preset."
             ))
         }
         if preview.issues.contains(.noReadingAnchor) {
             messages.append(String(
                 localized: "No last-read chapter is available, so these begin with the first unread chapters.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Download preview warning: without a last-read anchor, Download More traverses unread chapters from the beginning, skipping saved or queued positions."
             ))
         }

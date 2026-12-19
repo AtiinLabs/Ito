@@ -22,6 +22,8 @@ struct UITestLaunchConfiguration {
     nonisolated static let repositoryDeepLinkArgument = "--ui-test-repository-deep-link"
     /// Seeds a second series with a rule whose new chapter waits for a decision, so a UI test can open its review.
     nonisolated static let automaticDownloadsArgument = "--ui-test-automatic-downloads"
+    /// Runs the first-run onboarding in a fixture build, with the default repository answered by local fixtures.
+    nonisolated static let onboardingArgument = "--ui-test-onboarding"
     nonisolated static let repositoryURLString = "https://repository.ui-test.invalid/fixture"
     nonisolated static let fixtureDirectoryName = "UITestFixtures"
     nonisolated static let productionDatabaseDirectoryName = "Database"
@@ -46,6 +48,8 @@ struct UITestLaunchConfiguration {
     let backupWipeEnabled: Bool
     let automaticDownloadsEnabled: Bool
     var videoPlayerEnabled = false
+    /// Keeps first-run onboarding on. Fixture builds otherwise complete it before the first render.
+    var onboardingEnabled = false
 
     static var current: Self {
         let arguments = ProcessInfo.processInfo.arguments
@@ -55,13 +59,14 @@ struct UITestLaunchConfiguration {
             backupWipeEnabled: arguments.contains(backupWipeArgument),
             automaticDownloadsEnabled: arguments.contains(automaticDownloadsArgument),
             videoPlayerEnabled: arguments.contains(resetStorageArgument)
-                && arguments.contains(videoPlayerArgument)
+                && arguments.contains(videoPlayerArgument),
+            onboardingEnabled: arguments.contains(onboardingArgument)
         )
     }
 
     var isEnabled: Bool {
         resetsStorage || repositoryDeepLinkEnabled || backupWipeEnabled || automaticDownloadsEnabled
-            || videoPlayerEnabled
+            || videoPlayerEnabled || onboardingEnabled
     }
 
     nonisolated static func fixtureRootURL(fileManager: FileManager = .default) throws -> URL {
@@ -96,41 +101,99 @@ struct UITestLaunchConfiguration {
     }
 
     nonisolated static func repositoryIndexData(for url: URL) throws -> Data {
-        guard url.absoluteString == "\(repositoryURLString)/index.json" else {
+        switch url.absoluteString {
+        case "\(repositoryURLString)/index.json":
+            return indexData(repositoryURL: repositoryURLString, packages: [archivedPackage, availablePackage()])
+        case "\(RepoManager.defaultRepositoryURL)/index.json":
+            // What the onboarding's Choose a Plugin step lists: the archived entry is hidden, one visible
+            // package publishes a summary and the other falls back to its kind label.
+            return indexData(
+                repositoryURL: RepoManager.defaultRepositoryURL,
+                packages: [
+                    archivedPackage,
+                    availablePackage(summary: "Read and watch from your own server."),
+                    """
+                    {
+                      "id": "ui.test.second",
+                      "name": "Second Fixture",
+                      "version": "1.0.0",
+                      "min_app_version": "1.0.0",
+                      "download_url": "second.ito",
+                      "sha256": "",
+                      "type": "manga",
+                      "archived": false
+                    }
+                    """
+                ]
+            )
+        default:
             throw URLError(.unsupportedURL)
         }
-        return Data(
+    }
+
+    private nonisolated static let archivedPackage = """
+        {
+          "id": "ui.test.archived",
+          "name": "Archived Fixture",
+          "version": "1.0.0",
+          "min_app_version": "1.0.0",
+          "download_url": "archived.ito",
+          "sha256": "",
+          "type": "anime",
+          "archived": true,
+          "archived_reason": "The website is no longer available."
+        }
+        """
+
+    private nonisolated static func availablePackage(summary: String? = nil) -> String {
+        let summaryField = summary.map { "\n  \"summary\": \"\($0)\"," } ?? ""
+        return """
+            {\(summaryField)
+              "id": "ui.test.available",
+              "name": "Available Fixture",
+              "version": "1.0.0",
+              "min_app_version": "1.0.0",
+              "download_url": "available.ito",
+              "sha256": "",
+              "type": "anime",
+              "archived": false
+            }
+            """
+    }
+
+    private nonisolated static func indexData(repositoryURL: String, packages: [String]) -> Data {
+        Data(
             """
             {
               "repo_name": "UI Test Repository",
-              "repo_url": "\(repositoryURLString)",
+              "repo_url": "\(repositoryURL)",
               "description": "Disposable local UI test fixture",
-              "packages": [
-                {
-                  "id": "ui.test.archived",
-                  "name": "Archived Fixture",
-                  "version": "1.0.0",
-                  "min_app_version": "1.0.0",
-                  "download_url": "archived.ito",
-                  "sha256": "",
-                  "type": "anime",
-                  "archived": true,
-                  "archived_reason": "The website is no longer available."
-                },
-                {
-                  "id": "ui.test.available",
-                  "name": "Available Fixture",
-                  "version": "1.0.0",
-                  "min_app_version": "1.0.0",
-                  "download_url": "available.ito",
-                  "sha256": "",
-                  "type": "anime",
-                  "archived": false
-                }
-              ]
+              "packages": [\(packages.joined(separator: ","))]
             }
             """.utf8
         )
+    }
+}
+
+/// Decides first-run onboarding for a fixture build. UI tests start with no onboarding unless a test asks for it,
+/// so the suites written before it existed still begin on the Library. A requested onboarding is left as the
+/// database found it (`notStarted` on a reset, wherever an earlier launch got to otherwise) and gets the default
+/// repository row first-run setup would have added, with no index: Choose a Plugin fetches it from the fixtures.
+nonisolated struct UITestOnboardingBootstrapExtension: DurableStateBootstrapExtension {
+    let forced: Bool
+
+    func prepare(dbPool: DatabasePool) async throws {
+        guard forced else {
+            try await OnboardingStateStore(dbPool: dbPool).record(.completed)
+            return
+        }
+        let repositoryURL = RepoManager.defaultRepositoryURL
+        try await dbPool.write { db in
+            try db.execute(
+                sql: "INSERT OR IGNORE INTO repository (url, lastFetched, indexPayload) VALUES (?, NULL, NULL)",
+                arguments: [repositoryURL]
+            )
+        }
     }
 }
 

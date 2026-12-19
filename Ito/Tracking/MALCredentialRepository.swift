@@ -30,9 +30,9 @@ actor MALCredentialRepository {
         var errorDescription: String? {
             switch self {
             case .notSignedIn:
-                String(localized: "Not signed in to MyAnimeList.")
+                String(localized: "Not signed in to MyAnimeList.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .sessionExpired:
-                String(localized: "The MyAnimeList session expired. Sign in again.")
+                String(localized: "The MyAnimeList session expired. Sign in again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
         }
     }

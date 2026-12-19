@@ -14,14 +14,16 @@ extension SubtitleAutoFindModePreference {
     var settingsTitle: String {
         switch self {
         case .off:
-            return String(localized: "Off", comment: "Auto-find subtitles mode: never search automatically")
+            return String(localized: "Off", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Auto-find subtitles mode: never search automatically")
         case .whenSourceHasNone:
             return String(
                 localized: "Only When the Video Has No Subtitles",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Auto-find subtitles mode: search only when the video has no subtitle track"
             )
         case .always:
-            return String(localized: "Always", comment: "Auto-find subtitles mode: search for every video")
+            return String(localized: "Always", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Auto-find subtitles mode: search for every video")
         }
     }
 
@@ -31,16 +33,22 @@ extension SubtitleAutoFindModePreference {
         case .off:
             return String(
                 localized: "Ito searches only when you ask it to.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Auto-find subtitles mode description: no automatic search"
             )
         case .whenSourceHasNone:
             return String(
                 localized: "Searches only when the video has no subtitle track.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Auto-find subtitles mode description: search when the video has no subtitles"
             )
         case .always:
             return String(
                 localized: "Uses found subtitles when the video's own subtitles aren't in your first language.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Auto-find subtitles mode description: search for every video when its subtitles don't match the first language"
             )
         }
@@ -122,19 +130,19 @@ final class PlayerSettingsViewModel: ObservableObject {
     func providerStatus(for provider: SubtitleProviderID) -> String {
         switch provider {
         case .openSubtitlesStremio:
-            return String(localized: "Built In", comment: "Subtitle provider status: built-in provider that needs no setup")
+            return String(localized: "Built In", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle provider status: built-in provider that needs no setup")
         case .opensubtitles:
             return openSubtitlesSignedIn
-                ? String(localized: "Built In · Signed In", comment: "OpenSubtitles.com status when the account is saved")
-                : String(localized: "Sign In", comment: "OpenSubtitles.com status when no account is saved")
+                ? String(localized: "Built In · Signed In", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "OpenSubtitles.com status when the account is saved")
+                : String(localized: "Sign In", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "OpenSubtitles.com status when no account is saved")
         case .jimaku:
             return jimakuConnected
-                ? String(localized: "Key Saved", comment: "Subtitle provider status when an optional API key is saved")
-                : String(localized: "Add Key", comment: "Subtitle provider status when no optional API key is saved")
+                ? String(localized: "Key Saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle provider status when an optional API key is saved")
+                : String(localized: "Add Key", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle provider status when no optional API key is saved")
         case .subdl:
             return subdlConnected
-                ? String(localized: "Key Saved", comment: "Subtitle provider status when an optional API key is saved")
-                : String(localized: "Add Key", comment: "Subtitle provider status when no optional API key is saved")
+                ? String(localized: "Key Saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle provider status when an optional API key is saved")
+                : String(localized: "Add Key", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle provider status when no optional API key is saved")
         }
     }
 
@@ -144,11 +152,13 @@ final class PlayerSettingsViewModel: ObservableObject {
         }
         let defaults = SubtitleFinderPreferences.defaultLanguages()
         guard !defaults.isEmpty else {
-            return String(localized: "Automatic", comment: "Subtitle language summary when no languages can be chosen automatically")
+            return String(localized: "Automatic", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle language summary when no languages can be chosen automatically")
         }
         let names = ListFormatter.localizedString(byJoining: defaults.map { SubtitleLanguagePicker.displayName(for: $0) })
         return String(
             localized: "Automatic (\(names))",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Subtitle language summary when none are chosen; names are the languages Ito uses by default"
         )
     }
@@ -159,7 +169,7 @@ final class PlayerSettingsViewModel: ObservableObject {
 
     var cacheSummary: String {
         guard cache != nil else {
-            return String(localized: "Unavailable", comment: "Subtitle cache size when the cache folder cannot be opened")
+            return String(localized: "Unavailable", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle cache size when the cache folder cannot be opened")
         }
         guard let cacheBytes else { return "" }
         return ByteCountFormatter.string(fromByteCount: Int64(cacheBytes), countStyle: .file)
@@ -175,6 +185,8 @@ final class PlayerSettingsViewModel: ObservableObject {
         } catch {
             failureMessage = String(
                 localized: "Subtitle keys couldn't be read from the Keychain.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error shown when subtitle provider keys cannot be read from the Keychain"
             )
         }
@@ -237,6 +249,8 @@ final class PlayerSettingsViewModel: ObservableObject {
         } catch {
             failureMessage = String(
                 localized: "Couldn't clear the subtitle cache.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error shown when the downloaded subtitle cache cannot be cleared"
             )
         }
@@ -244,7 +258,7 @@ final class PlayerSettingsViewModel: ObservableObject {
     }
 
     private static var saveFailedMessage: String {
-        String(localized: "Couldn't save this setting. Try again.", comment: "Error shown when a subtitle setting cannot be saved")
+        String(localized: "Couldn't save this setting. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Error shown when a subtitle setting cannot be saved")
     }
 
     private func save<Value: Codable & Sendable>(_ value: Value, for key: AppPreferenceKey<Value>) {
@@ -269,6 +283,8 @@ final class PlayerSettingsViewModel: ObservableObject {
             cacheBytes = nil
             failureMessage = String(
                 localized: "Couldn't measure the subtitle cache.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Error shown when the downloaded subtitle cache size cannot be read"
             )
         }

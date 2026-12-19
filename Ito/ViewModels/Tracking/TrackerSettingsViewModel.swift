@@ -14,11 +14,11 @@ enum TrackerSettingsProviderFailure: Equatable {
     var message: String {
         switch self {
         case .authentication:
-            return String(localized: "Authentication failed. Please try again.")
+            return String(localized: "Authentication failed. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .tokenRejected:
-            return String(localized: "The token was not accepted. Check that it was copied completely and has not been revoked.")
+            return String(localized: "The token was not accepted. Check that it was copied completely and has not been revoked.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .logout:
-            return String(localized: "Logout failed. Please try again.")
+            return String(localized: "Logout failed. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }
@@ -87,13 +87,13 @@ final class TrackerSettingsViewModel: ObservableObject {
     func footer(for provider: TrackerProviderPresentation) -> String {
         switch provider.identifier {
         case MALCredentialRepository.providerID:
-            return String(localized: "Ito syncs progress for series you are watching or reading on MyAnimeList. Automatic sync only moves progress forward and leaves ratings unchanged; you can edit your rating in the tracker sheet. Ito never deletes entries or changes dates, tags or comments.")
+            return String(localized: "Ito syncs progress for series you are watching or reading on MyAnimeList. Automatic sync only moves progress forward and leaves ratings unchanged; you can edit your rating in the tracker sheet. Ito never deletes entries or changes dates, tags or comments.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case MangaBakaCredentialRepository.providerID:
-            return String(localized: "Ito updates chapter progress for manga and novels you are reading on MangaBaka. Automatic sync leaves ratings unchanged; you can edit your rating in the tracker sheet. Dates and notes are left as they are. Series data from MangaBaka is licensed CC BY-NC-SA 4.0.")
+            return String(localized: "Ito updates chapter progress for manga and novels you are reading on MangaBaka. Automatic sync leaves ratings unchanged; you can edit your rating in the tracker sheet. Dates and notes are left as they are. Series data from MangaBaka is licensed CC BY-NC-SA 4.0.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case BangumiCredentialRepository.providerID:
-            return String(localized: "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed.")
+            return String(localized: "Sign in with a Bangumi Personal Access Token. Tokens expire and must be renewed manually. Ito only advances progress for accessible entries already in your Bangumi collection. Automatic sync preserves completed, paused and dropped entries. Ratings, dates, tags and notes are never changed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         default:
-            return String(localized: "Sync your progress automatically with \(provider.name).")
+            return String(localized: "Sync your progress automatically with \(provider.name).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 

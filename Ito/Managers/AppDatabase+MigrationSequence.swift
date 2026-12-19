@@ -21,6 +21,7 @@ extension AppDatabase {
         registerPluginSyncMigration(&migrator)
         registerSubtitleSeriesChoicesMigration(&migrator)
         registerSubtitleSeriesChoicesBackupMigration(&migrator)
+        registerOnboardingStateMigration(&migrator)
     }
 
     nonisolated private static func registerMultiKindSourceMappingMigration(_ migrator: inout DatabaseMigrator) {

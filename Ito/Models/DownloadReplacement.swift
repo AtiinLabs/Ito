@@ -71,8 +71,8 @@ nonisolated struct DownloadReplacementPreview: Identifiable, Sendable {
 
     var title: String {
         hasChangedRevision
-            ? String(localized: "Replace download", comment: "Manual replacement confirmation title")
-            : String(localized: "Download again", comment: "Manual refresh; source revision is unchanged or unknown")
+            ? String(localized: "Replace download", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Manual replacement confirmation title")
+            : String(localized: "Download again", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Manual refresh; source revision is unchanged or unknown")
     }
 
     var message: String {
@@ -86,11 +86,15 @@ nonisolated struct DownloadReplacementPreview: Identifiable, Sendable {
         case .unmeteredOnly, .askMetered:
             return String(
                 localized: "Saved copy: \(savedTitle), group \(savedGroup), revision \(savedRevision).\nNew copy: \(newTitle), group \(newGroup), revision \(newRevision).\nThe saved copy stays available until the new copy is verified. If a revision is unknown, this is a manual refresh, not evidence of newer content. Downloads wait on metered networks and in Low Data Mode.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Manual replacement confirmation when downloads wait for an unmetered network. The chapter titles, group names and revisions are untranslated source data; each one is shown as its own value."
             )
         case .allowMetered:
             return String(
                 localized: "Saved copy: \(savedTitle), group \(savedGroup), revision \(savedRevision).\nNew copy: \(newTitle), group \(newGroup), revision \(newRevision).\nThe saved copy stays available until the new copy is verified. If a revision is unknown, this is a manual refresh, not evidence of newer content. The download may use cellular data or a personal hotspot, and waits in Low Data Mode.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Manual replacement confirmation when downloads may use metered networks. The chapter titles, group names and revisions are untranslated source data; each one is shown as its own value."
             )
         }
@@ -103,10 +107,10 @@ nonisolated struct DownloadReplacementPreview: Identifiable, Sendable {
     }
 
     private static var unknownRevision: String {
-        String(localized: "Unknown revision", comment: "Replacement confirmation: the source does not provide a revision for this chapter")
+        String(localized: "Unknown revision", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Replacement confirmation: the source does not provide a revision for this chapter")
     }
 
     private static var unknownGroup: String {
-        String(localized: "Unknown group", comment: "Replacement confirmation: the source gave this chapter no scanlator group")
+        String(localized: "Unknown group", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Replacement confirmation: the source gave this chapter no scanlator group")
     }
 }

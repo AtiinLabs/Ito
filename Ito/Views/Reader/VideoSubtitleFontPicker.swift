@@ -6,13 +6,13 @@ extension VideoSubtitleFontFamily {
         if let stem = bundledFontStem { return stem }
         switch self {
         case .serif:
-            return String(localized: "Serif", comment: "Subtitle font option that uses a serif system design")
+            return String(localized: "Serif", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle font option that uses a serif system design")
         case .rounded:
-            return String(localized: "Rounded", comment: "Subtitle font option that uses a rounded system design")
+            return String(localized: "Rounded", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle font option that uses a rounded system design")
         case .monospaced:
-            return String(localized: "Monospaced", comment: "Subtitle font option that uses a monospaced system design")
+            return String(localized: "Monospaced", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle font option that uses a monospaced system design")
         default:
-            return String(localized: "System", comment: "Subtitle font option that uses the system font")
+            return String(localized: "System", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle font option that uses the system font")
         }
     }
 }

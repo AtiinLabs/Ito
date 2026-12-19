@@ -96,7 +96,7 @@ struct RepositoriesView: View {
                     selection: $selectedRepositoryURL
                 ) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(repository.index?.repoName ?? String(localized: "Unknown Repository"))
+                        Text(repository.index?.repoName ?? String(localized: "Unknown Repository", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
                             .font(.headline)
                         Text(repository.url)
                             .font(.caption)
@@ -202,7 +202,7 @@ struct RepoDetailView: View {
             }
         }
         .searchable(text: $viewModel.searchQuery, prompt: "Search packages")
-        .navigationTitle(viewModel.repository?.index?.repoName ?? String(localized: "Repository"))
+        .navigationTitle(viewModel.repository?.index?.repoName ?? String(localized: "Repository", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         .navigationBarTitleDisplayMode(.large)
     }
 
@@ -316,24 +316,8 @@ struct PackageRowView: View {
         .padding(.vertical, 4)
     }
 
-    @ViewBuilder
     private var iconView: some View {
-        if let icon = pkg.iconUrl, let url = URL(string: "\(repositoryUrl)/\(icon)") {
-            LazyImage(url: url) { state in
-                if let image = state.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    Color.secondary.opacity(0.15)
-                }
-            }
-            .frame(width: 40, height: 40)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-        } else {
-            Image(systemName: "puzzlepiece.extension.fill")
-                .foregroundStyle(Color.accentColor)
-                .imageScale(.large)
-                .frame(width: 40, height: 40)
-        }
+        RepoPackageIconView(package: pkg, repositoryURL: repositoryUrl, size: 40)
     }
 
     @ViewBuilder
@@ -451,17 +435,50 @@ struct PackageRowView: View {
     /// The short label for a package whose installed source needs a newer Ito than this one.
     private static func newerAppLabel(minimumAppVersion: String?) -> String {
         if let minimumAppVersion {
-            return String(localized: "Requires v\(minimumAppVersion)")
+            return String(localized: "Requires v\(minimumAppVersion)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
-        return String(localized: "Requires a newer Ito")
+        return String(localized: "Requires a newer Ito", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     /// Shown where a source was built for an older version of Ito and this repository lists no build this version runs.
     /// Other repositories are not consulted here, so the text names this repository only.
-    private static let noCompatibleUpdateText = String(
-        localized: "No compatible build in this repository yet.",
-        comment: "Shown on a source's row when this repository lists no build this version of Ito can run, though the installed file cannot run. Other repositories may list one, so the text names this repository only. Refreshing the sources may bring a build."
-    )
+    private static var noCompatibleUpdateText: String {
+        String(
+            localized: "No compatible build in this repository yet.",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
+            comment: "Shown on a source's row when this repository lists no build this version of Ito can run, though the installed file cannot run. Other repositories may list one, so the text names this repository only. Refreshing the sources may bring a build."
+        )
+    }
+}
+
+// MARK: - RepoPackageIconView
+
+/// A repository package's icon: the remote image when the index names one, the generic plugin glyph otherwise.
+/// Shared by the repository rows and the onboarding plugin list.
+struct RepoPackageIconView: View {
+    let package: RepoPackage
+    let repositoryURL: String
+    let size: CGFloat
+
+    var body: some View {
+        if let icon = package.iconUrl, let url = URL(string: "\(repositoryURL)/\(icon)") {
+            LazyImage(url: url) { state in
+                if let image = state.image {
+                    image.resizable().scaledToFill()
+                } else {
+                    Color.secondary.opacity(0.15)
+                }
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
+        } else {
+            Image(systemName: "puzzlepiece.extension.fill")
+                .foregroundStyle(Color.accentColor)
+                .imageScale(.large)
+                .frame(width: size, height: size)
+        }
+    }
 }
 
 // MARK: - Preview

@@ -23,15 +23,15 @@ enum TrackerDetailsFailure: Equatable {
     var message: String {
         switch self {
         case .remoteUpdate:
-            return String(localized: "Your tracker entry could not be updated. Please try again.")
+            return String(localized: "Your tracker entry could not be updated. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .remoteUpdateExplanation(let message):
             return message
         case .linkPersistenceAfterRemoteUpdate:
-            return String(localized: "The tracker entry was updated remotely, but the local link was not saved. Please retry to finish linking.")
+            return String(localized: "The tracker entry was updated remotely, but the local link was not saved. Please retry to finish linking.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unlinkPersistence:
-            return String(localized: "Tracking could not be stopped locally. Please try again.")
+            return String(localized: "Tracking could not be stopped locally. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .progressWouldDecrease(let providerName):
-            return String(localized: "\(providerName) progress only moves forward from Ito. Choose Repeating to start over, or change it on \(providerName).")
+            return String(localized: "\(providerName) progress only moves forward from Ito. Choose Repeating to start over, or change it on \(providerName).", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }
@@ -158,11 +158,11 @@ final class TrackerDetailsViewModel: ObservableObject {
     var remoteLoadErrorMessage: String? {
         guard remoteEntryState == .failure else { return nil }
         return remoteLoadFailureMessage
-            ?? String(localized: "Existing tracker progress could not be checked. Please retry before saving.")
+            ?? String(localized: "Existing tracker progress could not be checked. Please retry before saving.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     var currentStatusLabel: String {
-        media.isReadingFormat ? String(localized: "Reading") : String(localized: "Watching")
+        media.isReadingFormat ? String(localized: "Reading", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Watching", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     var totalProgress: Int? {
@@ -171,7 +171,7 @@ final class TrackerDetailsViewModel: ObservableObject {
 
     var scoreText: String {
         if let scoreFormat { return scoreFormat.label(for: score ?? 0) }
-        return score.map { String(format: "%.1f", $0) } ?? String(localized: "Not set")
+        return score.map { String(format: "%.1f", $0) } ?? String(localized: "Not set", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     var isScoreInputValid: Bool {
@@ -186,11 +186,11 @@ final class TrackerDetailsViewModel: ObservableObject {
     }
 
     var startDateText: String {
-        startDate.map { Self.dateFormatter.string(from: $0) } ?? String(localized: "Not set")
+        startDate.map { Self.dateFormatter.string(from: $0) } ?? String(localized: "Not set", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     var finishDateText: String {
-        finishDate.map { Self.dateFormatter.string(from: $0) } ?? String(localized: "Not set")
+        finishDate.map { Self.dateFormatter.string(from: $0) } ?? String(localized: "Not set", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     private static let dateFormatter: DateFormatter = {
@@ -210,12 +210,12 @@ final class TrackerDetailsViewModel: ObservableObject {
 
     static func statusLabel(for status: String, isReadingFormat: Bool) -> String {
         switch status {
-        case "CURRENT": return isReadingFormat ? String(localized: "Reading") : String(localized: "Watching")
-        case "PLANNING": return String(localized: "Planning")
-        case "COMPLETED": return String(localized: "Completed")
-        case "PAUSED": return String(localized: "Paused")
-        case "DROPPED": return String(localized: "Dropped")
-        case "REPEATING": return String(localized: "Repeating")
+        case "CURRENT": return isReadingFormat ? String(localized: "Reading", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Watching", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case "PLANNING": return String(localized: "Planning", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case "COMPLETED": return String(localized: "Completed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case "PAUSED": return String(localized: "Paused", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case "DROPPED": return String(localized: "Dropped", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case "REPEATING": return String(localized: "Repeating", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         default: return status.capitalized
         }
     }
@@ -230,11 +230,11 @@ final class TrackerDetailsViewModel: ObservableObject {
         guard TrackerWriteRules.movesProgressForwardOnly(providerID), let loadedStatus else { return nil }
         switch loadedStatus {
         case "COMPLETED", "PAUSED", "DROPPED":
-            return String(localized: "Automatic progress updates are off while this entry is \(displayLabel(for: loadedStatus)). Set it to \(currentStatusLabel) to resume them.")
+            return String(localized: "Automatic progress updates are off while this entry is \(displayLabel(for: loadedStatus)). Set it to \(currentStatusLabel) to resume them.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case "PLANNING":
             return media.isReadingFormat
-                ? String(localized: "Ito marks this entry \(currentStatusLabel) when you start chapter 1.")
-                : String(localized: "Ito marks this entry \(currentStatusLabel) when you start episode 1.")
+                ? String(localized: "Ito marks this entry \(currentStatusLabel) when you start chapter 1.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+                : String(localized: "Ito marks this entry \(currentStatusLabel) when you start episode 1.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         default:
             return nil
         }
@@ -322,7 +322,7 @@ final class TrackerDetailsViewModel: ObservableObject {
            status != "REPEATING",
            let loadedProgress, let newProgress = Int(progress), newProgress < loadedProgress {
             failure = providerID == BangumiCredentialRepository.providerID
-                ? .remoteUpdateExplanation(String(localized: "Bangumi progress cannot be lowered in Ito. Change it on Bangumi."))
+                ? .remoteUpdateExplanation(String(localized: "Bangumi progress cannot be lowered in Ito. Change it on Bangumi.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
                 : .progressWouldDecrease(providerName: providerName)
             isPresentingFailureAlert = true
             return

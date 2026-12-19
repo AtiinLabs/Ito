@@ -315,7 +315,7 @@ final class PluginSettingsViewModel: ObservableObject {
             guard let self else { return }
             isRecoveringCompletion = false
             if failed {
-                completionRecoveryError = String(localized: "The queued progress could not be updated. Try again.")
+                completionRecoveryError = String(localized: "The queued progress could not be updated. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
         }
     }
@@ -363,7 +363,7 @@ final class PluginSettingsViewModel: ObservableObject {
 
     private func finishPersistence(_ succeeded: Bool) -> Bool {
         guard succeeded else {
-            persistenceError = String(localized: "The setting could not be saved.")
+            persistenceError = String(localized: "The setting could not be saved.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             messagePresenter.present(.settingsPersistenceFailed(pluginName: plugin.info.name))
             return false
         }
@@ -543,9 +543,9 @@ final class PluginSettingsViewModel: ObservableObject {
                     self.actionErrorMessage = Self.diagnosticErrorMessage(for: capturedError)
                 } else if let result {
                     // nil indicates unsupported / absent action in runner; non-nil is result string
-                    self.actionSuccessMessage = result.isEmpty ? String(localized: "Action completed successfully.") : result
+                    self.actionSuccessMessage = result.isEmpty ? String(localized: "Action completed successfully.", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : result
                 } else {
-                    self.actionErrorMessage = String(localized: "This action is unsupported by the source.")
+                    self.actionErrorMessage = String(localized: "This action is unsupported by the source.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                 }
             }
 
@@ -571,7 +571,7 @@ final class PluginSettingsViewModel: ObservableObject {
         if let pluginCall = wrapped as? PluginCallError {
             return pluginCall.localizedDescription
         }
-        return String(localized: "An unknown error occurred while running the diagnostic.")
+        return String(localized: "An unknown error occurred while running the diagnostic.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     private func scheduleReload() {

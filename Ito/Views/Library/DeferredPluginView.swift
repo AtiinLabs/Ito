@@ -178,6 +178,8 @@ struct DeferredPluginView: View {
             // Reached only from the feed lookup, which checks every repository for a compatible build first.
             return Text(verbatim: String(
                 localized: "No compatible source update is available yet.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Shown where a source was built for an older version of Ito and no repository offers a compatible version: a source package's status label, and a saved series' failure message. The source's publisher must release an update."
             ))
         case .unsupportedFile:

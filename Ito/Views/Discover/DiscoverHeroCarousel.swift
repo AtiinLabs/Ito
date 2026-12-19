@@ -82,6 +82,8 @@ struct DiscoverHeroCarousel<Destination: View>: View {
         .accessibilityValue(
             String(
                 localized: "Banner \(currentIndex + 1) of \(items.count)",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Accessibility value for the Discover banner hero: which banner is shown out of how many."
             )
         )

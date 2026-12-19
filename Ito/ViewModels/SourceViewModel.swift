@@ -1038,7 +1038,7 @@ private enum SourceDependencyUnavailableErrorForPresentation: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .runnerUnavailable:
-            String(localized: "The source is not ready.")
+            String(localized: "The source is not ready.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .loadFailed(let reason):
             reason
         }

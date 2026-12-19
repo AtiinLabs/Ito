@@ -47,22 +47,22 @@ enum MigrationReportAlert: Identifiable, Equatable {
 
     var title: String {
         switch self {
-        case .installFailed, .pluginNotFound: String(localized: "Installation Failed")
-        case .remapFailed: String(localized: "Remap Failed")
-        case .remapAliasNotSaved: String(localized: "Remap Partially Saved")
+        case .installFailed, .pluginNotFound: String(localized: "Installation Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .remapFailed: String(localized: "Remap Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .remapAliasNotSaved: String(localized: "Remap Partially Saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 
     var message: String {
         switch self {
         case .installFailed(let foreignID, let reason):
-            String(localized: "Could not install \"\(foreignID)\": \(reason)")
+            String(localized: "Could not install \"\(foreignID)\": \(reason)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .pluginNotFound(let resolvedID):
-            String(localized: "The extension \"\(resolvedID)\" was not found in any of your repositories.")
+            String(localized: "The extension \"\(resolvedID)\" was not found in any of your repositories.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .remapFailed(let reason):
             reason
         case .remapAliasNotSaved:
-            String(localized: "Library items were remapped, but this mapping could not be remembered for future imports.")
+            String(localized: "Library items were remapped, but this mapping could not be remembered for future imports.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

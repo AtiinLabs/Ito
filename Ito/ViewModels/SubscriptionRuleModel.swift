@@ -401,21 +401,21 @@ nonisolated enum SubscriptionSelectionSummary {
     static func text(_ selection: EditionSelection) -> String {
         switch selection {
         case .sourceList:
-            return String(localized: "Follow the source's chapter list", comment: "Automatic downloads: the rule takes the chapters the source lists, whichever group made them")
+            return String(localized: "Follow the source's chapter list", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule takes the chapters the source lists, whichever group made them")
         case .allUploads:
-            return String(localized: "Every upload of every group", comment: "Automatic downloads: the rule takes every upload of a chapter")
+            return String(localized: "Every upload of every group", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule takes every upload of a chapter")
         case .scanlators(let references):
             let names = ListFormatter.localizedString(byJoining: references.map(Self.name))
-            return String(localized: "Only these groups: \(names)", comment: "Automatic downloads: the rule takes chapters of the chosen groups. The placeholder is the list of group names.")
+            return String(localized: "Only these groups: \(names)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule takes chapters of the chosen groups. The placeholder is the list of group names.")
         case .preferred(let primary, _):
             let name = Self.name(primary)
-            return String(localized: "Prefer \(name)", comment: "Automatic downloads: the rule prefers the chapters of one group. The placeholder is the group's name.")
+            return String(localized: "Prefer \(name)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the rule prefers the chapters of one group. The placeholder is the group's name.")
         }
     }
 
     private static func name(_ reference: ScanlatorRef) -> String {
         guard let name = reference.name, !name.isEmpty else {
-            return String(localized: "No group listed", comment: "Scanlator choice: the chapters whose source names no scanlator.")
+            return String(localized: "No group listed", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Scanlator choice: the chapters whose source names no scanlator.")
         }
         return name
     }

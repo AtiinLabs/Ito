@@ -337,6 +337,8 @@ enum ReaderRouteError: LocalizedError {
     var errorDescription: String? {
         String(
             localized: "This chapter opens in the other reader.",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Reader failure: the chapter is made for the other reader, but this reader has no route to hand it to."
         )
     }

@@ -6,11 +6,15 @@ import SwiftUI
 @MainActor
 struct ItoApp: App {
     @StateObject private var bootstrap = DurableStateBootstrap.shared
+    @StateObject private var language = AppLanguageController.shared
     @Environment(\.scenePhase) private var scenePhase
 
     private static let refreshTaskIdentifier = "moe.itoapp.ito.refresh"
 
     init() {
+        // Applies the chosen language before anything else runs, including a background refresh launch that never
+        // builds a scene; its notifications read app text too.
+        _ = AppLanguageController.shared
         // The handler is MainActor-isolated in this target, so iOS must call it on the main queue;
         // with no queue it runs on a background one and fails the runtime isolation check.
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.refreshTaskIdentifier, using: .main) { task in
@@ -21,7 +25,8 @@ struct ItoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            BootstrapGateView(bootstrap: bootstrap)
+            BootstrapGateView(bootstrap: bootstrap, language: language)
+                .environment(\.locale, language.locale)
         }
         .onChange(of: scenePhase) { phase in
             switch phase {
@@ -112,6 +117,7 @@ private nonisolated final class BackgroundTaskCompletion: @unchecked Sendable {
 @MainActor
 private struct BootstrapGateView: View {
     @ObservedObject var bootstrap: DurableStateBootstrap
+    let language: AppLanguageController
 
     var body: some View {
         switch bootstrap.state {
@@ -151,19 +157,20 @@ private struct BootstrapGateView: View {
                     trackerManager: trackerManager,
                     libraryManager: libraryManager,
                     backupManager: backupManager,
-                    appScope: appScope
+                    appScope: appScope,
+                    language: language
                 )
             } else {
                 BootstrapFailureView(
-                    title: String(localized: "Couldn’t start the app"),
-                    message: String(localized: "Required runtime services are unavailable. Retry to prepare them again.")
+                    title: String(localized: "Couldn’t start the app", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
+                    message: String(localized: "Required runtime services are unavailable. Retry to prepare them again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                 ) {
                     Task { _ = await bootstrap.retryRuntimeInvariantFailure() }
                 }
             }
         case .failed(let message):
             BootstrapFailureView(
-                title: String(localized: "Couldn’t prepare your library"),
+                title: String(localized: "Couldn’t prepare your library", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 message: message
             ) {
                 Task { _ = await bootstrap.retry() }
@@ -201,6 +208,8 @@ private struct DurableApplicationView: View {
     let backupManager: BackupManager
     let appScope: AppScope
     private let trackerCredentialLifecycle: TrackerCredentialLifecycle
+    @ObservedObject private var onboarding: OnboardingFlowModel
+    @ObservedObject private var language: AppLanguageController
     @Environment(\.scenePhase) private var scenePhase
 #if DEBUG
     @State private var videoUITestURL: URL?
@@ -212,12 +221,16 @@ private struct DurableApplicationView: View {
         trackerManager: TrackerManager,
         libraryManager: LibraryManager,
         backupManager: BackupManager,
-        appScope: AppScope
+        appScope: AppScope,
+        language: AppLanguageController
     ) {
         self.settingsStore = settingsStore
         self.libraryManager = libraryManager
         self.backupManager = backupManager
         self.appScope = appScope
+        _language = ObservedObject(wrappedValue: language)
+        // The one flow every window of this app mirrors.
+        _onboarding = ObservedObject(wrappedValue: appScope.rootModels.onboardingModel)
         trackerCredentialLifecycle = TrackerCredentialLifecycle(manager: trackerManager)
     }
 
@@ -231,15 +244,22 @@ private struct DurableApplicationView: View {
                 Color.black
             }
         } else {
-            MainTabView(appScope: appScope)
+            MainTabView(appScope: appScope, language: language)
         }
 #else
-        MainTabView(appScope: appScope)
+        MainTabView(appScope: appScope, language: language)
 #endif
     }
 
     var body: some View {
-        applicationContent
+        Group {
+            if onboarding.isActive {
+                OnboardingRootView(model: onboarding, appScope: appScope, language: language)
+            } else {
+                applicationContent
+                    .id(language.contentRevision)
+            }
+        }
             .preferredColorScheme(settingsStore.appTheme.colorScheme)
             .onOpenURL { url in
                 appScope.router.handleRepositoryDeepLink(url)

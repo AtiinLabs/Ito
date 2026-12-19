@@ -50,17 +50,17 @@ nonisolated enum MALTrackerError: Error, Equatable, Sendable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidMediaID:
-            String(localized: "The linked MyAnimeList id is invalid.")
+            String(localized: "The linked MyAnimeList id is invalid.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .invalidStatus(let status):
-            String(localized: "\(status) is not a list status MyAnimeList supports.")
+            String(localized: "\(status) is not a list status MyAnimeList supports.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unsupportedRemoteStatus(let status):
-            String(localized: "MyAnimeList reports the list status \(status), which Ito does not support yet.")
+            String(localized: "MyAnimeList reports the list status \(status), which Ito does not support yet.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .incompleteRemoteEntry:
-            String(localized: "MyAnimeList returned an incomplete list entry. Reopen this entry before saving.")
+            String(localized: "MyAnimeList returned an incomplete list entry. Reopen this entry before saving.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .missingLibraryState:
-            String(localized: "Choose a list status before adding this entry to MyAnimeList.")
+            String(localized: "Choose a list status before adding this entry to MyAnimeList.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unacknowledgedWrite:
-            String(localized: "MyAnimeList did not confirm the saved changes. Reload the entry before trying again.")
+            String(localized: "MyAnimeList did not confirm the saved changes. Reload the entry before trying again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

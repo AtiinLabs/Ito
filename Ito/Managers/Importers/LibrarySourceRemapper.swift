@@ -26,19 +26,19 @@ public final class LibrarySourceRemapper: ObservableObject, @unchecked Sendable 
         var errorDescription: String? {
             switch self {
             case .sourceNotFound(let itemId):
-                return String(localized: "The imported library item \"\(itemId)\" no longer exists.")
+                return String(localized: "The imported library item \"\(itemId)\" no longer exists.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .sourceOwnershipMismatch(let itemId, let expected, let actual):
-                return String(localized: "Library item \"\(itemId)\" belongs to \"\(actual)\", not \"\(expected)\".")
+                return String(localized: "Library item \"\(itemId)\" belongs to \"\(actual)\", not \"\(expected)\".", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .noOpMapping(let itemId):
-                return String(localized: "Remapping \"\(itemId)\" would not change its identifier.")
+                return String(localized: "Remapping \"\(itemId)\" would not change its identifier.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .destinationExists(let itemId):
-                return String(localized: "A library item already exists at the destination \"\(itemId)\".")
+                return String(localized: "A library item already exists at the destination \"\(itemId)\".", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .intraBatchDestinationCollision(let destinationId, _):
-                return String(localized: "Multiple imported items would map to \"\(destinationId)\".")
+                return String(localized: "Multiple imported items would map to \"\(destinationId)\".", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .ambiguousHistoryAssociation(let historyId, _):
-                return String(localized: "Reading history \"\(historyId)\" matches multiple imported items.")
+                return String(localized: "Reading history \"\(historyId)\" matches multiple imported items.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             case .mediaStateDestinationCollision(let table, let canonicalMediaId):
-                return String(localized: "\(table) already contains state for destination media \"\(canonicalMediaId)\".")
+                return String(localized: "\(table) already contains state for destination media \"\(canonicalMediaId)\".", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             }
         }
     }

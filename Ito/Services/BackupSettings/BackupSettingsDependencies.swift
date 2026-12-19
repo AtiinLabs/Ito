@@ -96,7 +96,7 @@ private enum BackupSettingsDependencyUnavailableError: LocalizedError {
     case unavailable
 
     var errorDescription: String? {
-        String(localized: "Backup & Restore is unavailable.")
+        String(localized: "Backup & Restore is unavailable.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }
 

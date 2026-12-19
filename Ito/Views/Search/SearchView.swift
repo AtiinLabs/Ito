@@ -240,7 +240,7 @@ struct SearchView: View {
     private var emptyContent: some View {
         statusContent(
             systemImage: "doc.text.magnifyingglass",
-            message: String(localized: "No results found.")
+            message: String(localized: "No results found.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         )
     }
 
@@ -249,7 +249,7 @@ struct SearchView: View {
         if viewModel.pluginFailures.isEmpty {
             statusContent(
                 systemImage: "exclamationmark.triangle",
-                message: String(localized: "Some sources could not be searched.")
+                message: String(localized: "Some sources could not be searched.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             )
         } else {
             pluginFailureRows
@@ -261,7 +261,7 @@ struct SearchView: View {
         if viewModel.pluginFailures.isEmpty {
             statusContent(
                 systemImage: "exclamationmark.triangle",
-                message: String(localized: "Search could not be completed.")
+                message: String(localized: "Search could not be completed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
             )
         } else {
             pluginFailureRows
@@ -303,7 +303,7 @@ struct SearchView: View {
     private var cancelledContent: some View {
         statusContent(
             systemImage: "xmark.circle",
-            message: String(localized: "Search cancelled.")
+            message: String(localized: "Search cancelled.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         )
     }
 

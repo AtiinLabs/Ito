@@ -126,17 +126,17 @@ struct PluginCategoryMappingView: View {
     private func detail(_ state: PluginCategoryMappingViewModel.Row.State) -> String {
         switch state {
         case .mapped(let choice):
-            return String(localized: "Maps to Ito: \(choice.name)", comment: "Category mapping status. The placeholder is the Ito category name.")
+            return String(localized: "Maps to Ito: \(choice.name)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Category mapping status. The placeholder is the Ito category name.")
         case .unmapped(let suggestion):
             if let suggestion {
-                return String(localized: "Suggested: \(suggestion.name)", comment: "Category mapping suggestion. The placeholder is an Ito category with the same name.")
+                return String(localized: "Suggested: \(suggestion.name)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Category mapping suggestion. The placeholder is an Ito category with the same name.")
             }
-            return String(localized: "Suggested: no match in Ito", comment: "Category mapping status when no Ito category has the same name")
+            return String(localized: "Suggested: no match in Ito", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Category mapping status when no Ito category has the same name")
         case .restored(let choice, let onServer):
             if onServer {
-                return String(localized: "Restored from a backup: \(choice.name). Not active until you confirm.", comment: "Category mapping status for a mapping restored from a backup. The placeholder is the Ito category name.")
+                return String(localized: "Restored from a backup: \(choice.name). Not active until you confirm.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Category mapping status for a mapping restored from a backup. The placeholder is the Ito category name.")
             }
-            return String(localized: "Restored from a backup: \(choice.name). The server no longer lists this category.", comment: "Category mapping status for a restored mapping the server no longer lists. The placeholder is the Ito category name.")
+            return String(localized: "Restored from a backup: \(choice.name). The server no longer lists this category.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Category mapping status for a restored mapping the server no longer lists. The placeholder is the Ito category name.")
         }
     }
 }

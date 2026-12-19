@@ -42,6 +42,9 @@
     "%@ (Softsub)" : {
       "comment" : "Subtitle track: language, separate track"
     },
+    "%@ Is Installed" : {
+      "comment" : "Title shown after a plugin was installed during first-run setup. The placeholder is the plugin's name."
+    },
     "%@ Settings" : {
 
     },
@@ -206,6 +209,9 @@
     },
     "%@ theme" : {
 
+    },
+    "%@ translated" : {
+      "comment" : "VoiceOver label for a language's progress. The argument is a percentage such as 54%."
     },
     "%@ · %@" : {
       "comment" : "Found subtitle track label: language name, then the subtitle service name\nLabel for the found subtitle currently shown: the language, then the subtitle provider. Example: English · OpenSubtitles",
@@ -1616,7 +1622,7 @@
       "comment" : "Settings row that opens the automatic subtitle search options"
     },
     "Automatic" : {
-      "comment" : "Reading mode: follow the series' default direction\nSubtitle language summary when no languages can be chosen automatically"
+      "comment" : "Reading mode: follow the series' default direction\nSubtitle language summary when no languages can be chosen automatically\nTitle of the language list row that follows the device's language"
     },
     "Automatic (%@)" : {
       "comment" : "Subtitle language summary when none are chosen; names are the languages Ito uses by default"
@@ -1680,7 +1686,7 @@
       "shouldTranslate" : false
     },
     "Back" : {
-
+      "comment" : "Button that returns to the previous first-run step."
     },
     "Background" : {
       "comment" : "Section header for the subtitle background box"
@@ -1835,7 +1841,7 @@
       "comment" : "Offline storage total is being measured"
     },
     "Cancel" : {
-      "comment" : "Button that closes the subtitle search sheet\nButton that dismisses the Mark Previous as Read preview without marking anything\nButton that dismisses the add language sheet\nButton that dismisses the clear subtitle cache confirmation\nDismisses a confirmation without revoking\nDismisses the confirmation; nothing is written\nDismisses the discard confirmation\nDismisses the transfer without changing anything\nDismisses the transfer without sending"
+      "comment" : "Button that closes the subtitle search sheet\nButton that dismisses the Mark Previous as Read preview without marking anything\nButton that dismisses the add language sheet\nButton that dismisses the clear subtitle cache confirmation\nButton that stops the plugin install in progress during first-run setup.\nDismisses a confirmation without revoking\nDismisses the confirmation; nothing is written\nDismisses the discard confirmation\nDismisses the transfer without changing anything\nDismisses the transfer without sending"
     },
     "Cancel Action" : {
 
@@ -1851,6 +1857,9 @@
     },
     "Cancel Replacement" : {
       "comment" : "Chapter menu: stop a replacement of this saved chapter, or dismiss its ended record. The saved copy stays."
+    },
+    "Cancel stops the download; nothing is installed." : {
+
     },
     "Cancelled" : {
       "comment" : "Series status"
@@ -1875,6 +1884,9 @@
     },
     "Change these limits under Downloads, Automatic Downloads." : {
       "comment" : "Rule sheet: where the limits are changed"
+    },
+    "Changes apply right away. Automatic follows your device’s language when Ito offers it, or uses English otherwise. Untranslated text appears in English." : {
+      "comment" : "Footer explaining the in-app language picker, automatic selection, and English fallback."
     },
     "Changes to Ito" : {
       "comment" : "Section header listing what Match Server State would change in Ito"
@@ -1955,6 +1967,9 @@
     "Check the connection and refresh to see the server's current state." : {
 
     },
+    "Check your connection and try again." : {
+      "comment" : "Cause shown under a plugin that could not be installed during first-run setup, when the network was unavailable or dropped."
+    },
     "Check your entries" : {
 
     },
@@ -1995,6 +2010,9 @@
     "Choose Series" : {
       "comment" : "Button that opens the series picker for subtitle search"
     },
+    "Choose a Plugin" : {
+
+    },
     "Choose a category." : {
       "comment" : "Message shown in the Settings detail column when no category is selected"
     },
@@ -2005,6 +2023,9 @@
 
     },
     "Choose a list status before adding this entry to MyAnimeList." : {
+
+    },
+    "Choose a plugin, or tap Skip." : {
 
     },
     "Choose a preferred group" : {
@@ -2085,7 +2106,7 @@
       "comment" : "Offline chapters are durable data, separate from the image and network cache"
     },
     "Close" : {
-      "comment" : "Backfill sheet: close\nCloses the full-size poster view.\nRule sheet: close without changing anything"
+      "comment" : "Backfill sheet: close\nButton that closes the restore-from-backup sheet during first-run setup.\nCloses the full-size poster view.\nRule sheet: close without changing anything"
     },
     "Close Reader" : {
 
@@ -2101,6 +2122,9 @@
     },
     "Compatible build v%@ available" : {
       "comment" : "Subtitle of an update row for a compatible build of a source this version of Ito can't run. Installing it replaces the installed file. The version is substituted."
+    },
+    "Complete" : {
+      "comment" : "Label beside a language's progress bar: every string is translated"
     },
     "Completed" : {
 
@@ -2123,6 +2147,12 @@
     "Connect" : {
       "comment" : "Button that grants the reviewed server connection"
     },
+    "Connect a Tracker" : {
+      "comment" : "Title of the first-run step where the person signs in to tracking services."
+    },
+    "Connect a tracker, or tap Skip." : {
+      "comment" : "Footnote on the first-run tracker step while no tracker is connected."
+    },
     "Connect does not grant the system Local Network permission. iOS asks for that separately." : {
       "comment" : "Footer explaining that the connection does not grant the system local network permission"
     },
@@ -2132,8 +2162,11 @@
     "Connect to Server" : {
       "comment" : "Title for connecting a plugin to its server"
     },
+    "Connect to the internet to see the AtiinLabs plugins, or skip and add them later from Browse." : {
+
+    },
     "Connected" : {
-      "comment" : "Status when a subtitle provider key is saved and accepted\nSubtitle provider status when an API key is saved"
+      "comment" : "Accessibility label for a connected tracker on the first-run tracker step."
     },
     "Connecting never turns on saved Sync choices." : {
       "comment" : "Caption clarifying that connecting does not enable any previously saved Sync topics"
@@ -2148,7 +2181,7 @@
 
     },
     "Continue" : {
-      "comment" : "Download More prompt: continue to the preview with the entered count.\nHistory: resume reading or watching a series\nLibrary Continue card: resume reading or watching the most recent series from its latest chapter or episode.\nSource home shelf combining saved reading and watching progress."
+      "comment" : "Button that finishes first-run setup after connecting a tracker.\nButton that goes on to the next step.\nDownload More prompt: continue to the preview with the entered count.\nHistory: resume reading or watching a series\nLibrary Continue card: resume reading or watching the most recent series from its latest chapter or episode.\nSource home shelf combining saved reading and watching progress."
     },
     "Continue %@" : {
       "comment" : "History: resume button, with the series title"
@@ -2160,6 +2193,9 @@
       "comment" : "Source home shelf of saved anime with local watching progress."
     },
     "Continue Watching?" : {
+
+    },
+    "Continue finishes setup without a plugin." : {
 
     },
     "Continue from %@" : {
@@ -2341,6 +2377,12 @@
     },
     "Couldn't update the download" : {
       "comment" : "Series details: a Download, Cancel, Retry or Delete Download action did not take effect."
+    },
+    "Couldn’t Load the Plugin List" : {
+
+    },
+    "Couldn’t install %@." : {
+      "comment" : "Shown and announced when a plugin could not be installed during first-run setup. The placeholder is the plugin's name."
     },
     "Couldn’t prepare your library" : {
 
@@ -2582,7 +2624,7 @@
       "comment" : "Choice that leaves a server category unmapped"
     },
     "Done" : {
-      "comment" : "Button that closes the subtitle delay controls\nButton that closes the subtitle provider setup sheet\nButton that leaves chapter selection mode\nReview sheet: close"
+      "comment" : "Button that closes the language sheet\nButton that closes the subtitle delay controls\nButton that closes the subtitle provider setup sheet\nButton that leaves chapter selection mode\nReview sheet: close"
     },
     "Done on the server" : {
       "comment" : "Series details: a server action finished and the server reported it done."
@@ -2785,6 +2827,9 @@
     },
     "Dual language" : {
       "comment" : "Subtitle flag: shows two languages at once"
+    },
+    "Each plugin connects Ito to one site or server. You choose what to install." : {
+
     },
     "Earlier by 0.1 seconds" : {
       "comment" : "VoiceOver label for the button that moves subtitles 0.1 seconds earlier"
@@ -3119,6 +3164,9 @@
         }
       }
     },
+    "Follows your iPhone · %@" : {
+      "comment" : "Subtitle of the Automatic language row. The argument is the name of the language the device's language resolves to, in that language."
+    },
     "Font" : {
       "comment" : "Navigation title for the subtitle font list\nRow label that opens the subtitle font list"
     },
@@ -3131,11 +3179,20 @@
     "Format" : {
 
     },
+    "From %@" : {
+      "comment" : "Footnote under the install button naming where the plugin comes from. The placeholder is a web address."
+    },
+    "From AtiinLabs" : {
+      "comment" : "Header above the list of plugins published by AtiinLabs, the makers of Ito."
+    },
     "Full details could not be refreshed." : {
 
     },
     "Full media details could not be refreshed. The available summary is still shown." : {
 
+    },
+    "Fully translated" : {
+      "comment" : "VoiceOver label for a language whose strings are all translated"
     },
     "Fuzzy (%.0f%%)" : {
       "comment" : "Source match: approximate match, score as percent"
@@ -3181,6 +3238,9 @@
     },
     "Hearing impaired" : {
       "comment" : "Subtitle flag: written for people who are deaf or hard of hearing"
+    },
+    "Help Translate Ito" : {
+      "comment" : "Link in the language list that opens Ito's translation project on Weblate in the browser"
     },
     "Hiatus" : {
       "comment" : "Series status: paused"
@@ -3276,7 +3336,10 @@
 
     },
     "Install" : {
-      "comment" : "Button that installs a source package."
+      "comment" : "Button that installs a source package.\nButton that installs the chosen plugin. Disabled until a plugin is chosen."
+    },
+    "Install %@" : {
+      "comment" : "Button that installs the chosen plugin. The placeholder is the plugin's name."
     },
     "Install a source in Browse to check your library for updates." : {
 
@@ -3295,6 +3358,9 @@
     },
     "Installed plugins changed during removal. Refresh and try again." : {
 
+    },
+    "Installing %@…" : {
+      "comment" : "Label of the install button while the chosen plugin downloads. The placeholder is the plugin's name."
     },
     "Installing extension…" : {
 
@@ -3426,6 +3492,9 @@
     "Ito couldn't read the waiting changes." : {
       "comment" : "Shown when the queue of sync changes can't be read"
     },
+    "Ito doesn’t contact a server before you add its address." : {
+
+    },
     "Ito is still preparing your library. Try again in a moment." : {
 
     },
@@ -3474,6 +3543,12 @@
     "Ito will make the changes listed here so it matches the server." : {
       "comment" : "Detail of the final confirmation; the listed changes are shown on the screen behind it"
     },
+    "Ito’s own plugins connect to a reading server you run. Pick one to set up now, or skip. You can add more sources later in Browse." : {
+
+    },
+    "Ito’s own plugins connect to a reading server you run. Pick one, or skip and add sources later." : {
+
+    },
     "Japan" : {
       "comment" : "Country of origin"
     },
@@ -3487,6 +3562,9 @@
 
     },
     "Keep Editing" : {
+
+    },
+    "Keep Your Place" : {
 
     },
     "Keep next unread chapters" : {
@@ -3570,10 +3648,13 @@
 
     },
     "Language" : {
-      "comment" : "Label for the subtitle language filter"
+      "comment" : "Label for the subtitle language filter\nTitle of the Settings screen where the app's language is chosen\nTitle of the sheet where the app's language is chosen"
     },
     "Language and Search" : {
       "comment" : "Settings section header for subtitle language and search behavior"
+    },
+    "Language: %@" : {
+      "comment" : "VoiceOver label of the button on the welcome screen that opens the language list. The placeholder is the current language's own name."
     },
     "Large" : {
       "comment" : "Subtitle appearance preset with larger text"
@@ -3607,6 +3688,12 @@
     },
     "Less Line Spacing" : {
 
+    },
+    "Less than 1%" : {
+      "comment" : "Label beside a language's progress bar: only a handful of strings are translated"
+    },
+    "Less than 1% translated" : {
+      "comment" : "VoiceOver label for a language with only a handful of strings translated"
     },
     "Library" : {
       "comment" : "Backup component name for library entries\nSync topic: whether library membership is sent to the server."
@@ -3724,6 +3811,12 @@
 
     },
     "Loading more sources..." : {
+
+    },
+    "Loading plugins" : {
+      "comment" : "VoiceOver announcement while the first-run plugin list is loading."
+    },
+    "Loading plugins…" : {
 
     },
     "Loading source" : {
@@ -4004,6 +4097,9 @@
     "Needs a check in Sync Settings › Waiting Changes" : {
       "comment" : "Mark Previous preview: sending read state waits because an earlier server delivery has an unknown result. Tells the person where to check it: the Waiting Changes screen inside Sync Settings"
     },
+    "Needs a newer version of Ito" : {
+
+    },
     "Needs your review" : {
       "comment" : "Caption under the paused count"
     },
@@ -4123,6 +4219,12 @@
     "Next unread chapters." : {
       "comment" : "Automatic downloads review: the next unread chapters to keep downloaded"
     },
+    "Next, add your server’s address and sign-in details, or do it later from Source settings." : {
+
+    },
+    "Next, add your server’s address and sign-in details. You can also do this later from Source settings in %@’s menu." : {
+
+    },
     "No Adjacent Chapters" : {
       "comment" : "Adjacent chapter prefetch picker value: no neighbouring chapter is prefetched. The picker is in Settings, under the reader's chapter prefetch."
     },
@@ -4137,6 +4239,9 @@
     },
     "No Match" : {
       "comment" : "Source match: no match found"
+    },
+    "No Plugins Available" : {
+
     },
     "No Plugins Installed" : {
 
@@ -4267,6 +4372,9 @@
     "None" : {
       "comment" : "Subtitle text edge option with no outline or shadow"
     },
+    "None of the AtiinLabs plugins work with this version of Ito. You can add other sources later in Browse." : {
+
+    },
     "None selected" : {
 
     },
@@ -4278,6 +4386,9 @@
     },
     "Not checked yet" : {
       "comment" : "Automatic downloads: an active rule that has not been checked since it was turned on"
+    },
+    "Not connected" : {
+      "comment" : "Status of a tracker the person has not signed in to, on the first-run tracker step."
     },
     "Not connected." : {
       "comment" : "Message after the user dismissed the connection review"
@@ -4545,6 +4656,9 @@
     "Options unavailable." : {
 
     },
+    "Or choose another plugin, or tap Skip." : {
+
+    },
     "Original" : {
       "comment" : "Discord status: video in its original language"
     },
@@ -4727,6 +4841,9 @@
 
     },
     "Plugin settings could not be reloaded." : {
+
+    },
+    "Plugins Bring the Content" : {
 
     },
     "Popular" : {
@@ -4988,6 +5105,9 @@
     },
     "Read State" : {
       "comment" : "Sync topic: whether chapter read state is sent to the server.\nSync topic: whether the server's read state is applied to Ito."
+    },
+    "Read manga, novels and anime from the sources you choose." : {
+
     },
     "Read progress and resume" : {
 
@@ -5280,7 +5400,7 @@
 
     },
     "Restore from Backup" : {
-
+      "comment" : "Button on the welcome screen that restores a library from a backup file instead of starting fresh."
     },
     "Restore report was already acknowledged." : {
 
@@ -5832,11 +5952,17 @@
     "Server or account changed" : {
 
     },
+    "Server plugins ask for your server’s address after installing. Ito doesn’t contact it before then." : {
+
+    },
     "Server result not confirmed" : {
       "comment" : "Series details: the server's result for an action could not be confirmed."
     },
     "Set" : {
 
+    },
+    "Set Up %@" : {
+      "comment" : "Button that opens the settings of the plugin that was just installed. The placeholder is the plugin's name."
     },
     "Set Up…" : {
       "comment" : "Button that opens the key or sign-in setup for one subtitle provider"
@@ -5899,7 +6025,7 @@
 
     },
     "Sign In" : {
-      "comment" : "Button that checks OpenSubtitles credentials and saves them\nOpenSubtitles.com status when no account is saved"
+      "comment" : "Button that checks OpenSubtitles credentials and saves them\nButton that signs in to a tracker on the first-run tracker step.\nOpenSubtitles.com status when no account is saved"
     },
     "Sign In to %@" : {
 
@@ -5909,6 +6035,9 @@
     },
     "Sign Out" : {
       "comment" : "Button that removes the saved OpenSubtitles account"
+    },
+    "Sign in so Ito can update your progress as you read and watch. Automatic updates only move progress forward and never delete entries." : {
+      "comment" : "Explanation on the first-run tracker step."
     },
     "Sign in to Bangumi with a personal access token." : {
 
@@ -5953,7 +6082,7 @@
       "comment" : "Download preview: the size of the chapters cannot be known before they are downloaded."
     },
     "Skip" : {
-
+      "comment" : "Button that ends first-run setup without connecting a tracker.\nButton that ends first-run setup without installing a plugin."
     },
     "Skip Completed Series" : {
 
@@ -6039,6 +6168,9 @@
     "Source home" : {
 
     },
+    "Source language" : {
+      "comment" : "Subtitle of the English row in the language list: Ito's text is written in English, which the other languages translate"
+    },
     "Source loading was cancelled." : {
 
     },
@@ -6089,6 +6221,9 @@
     },
     "Start Reading" : {
       "comment" : "Featured carousel button: opens the series at its first unread chapter."
+    },
+    "Start Using Ito" : {
+      "comment" : "Button that ends first-run setup and opens the app."
     },
     "Start Watching" : {
       "comment" : "Featured carousel button: opens the anime series at its first unwatched episode."
@@ -6304,6 +6439,9 @@
     "Sync library and progress. Only topics you turn on are synced; all start off." : {
       "comment" : "Capability: sync, with the note that every topic starts off until turned on"
     },
+    "Sync progress with AniList, MyAnimeList, MangaBaka or your own server." : {
+
+    },
     "Sync with Server" : {
       "comment" : "Title of the screen that configures syncing with a server"
     },
@@ -6426,6 +6564,9 @@
     },
     "The download could not be changed. Please try again." : {
       "comment" : "Series details: detail for a download action that did not take effect."
+    },
+    "The download didn’t match the plugin list. Try again later." : {
+      "comment" : "Cause shown under a plugin that could not be installed during first-run setup, when the downloaded file did not match the checksum in the plugin list."
     },
     "The extension \"%@\" was not found in any of your repositories." : {
 
@@ -7140,6 +7281,9 @@
     "Tracking succeeded, but local progress could not be saved." : {
 
     },
+    "Translations come from volunteers on Weblate. Percentages are measured when Ito is built." : {
+      "comment" : "Footer under the Help Translate Ito link in the language list"
+    },
     "Trending" : {
       "comment" : "Featured badge: the series is trending on the source."
     },
@@ -7162,13 +7306,16 @@
 
     },
     "Try Again" : {
-      "comment" : "Backfill sheet: read the unread chapters again\nButton that reloads the server connection status after an error\nButton that repeats a failed subtitle search\nReloads the server's categories\nReview sheet: read the waiting chapters again"
+      "comment" : "Backfill sheet: read the unread chapters again\nButton that reloads the server connection status after an error\nButton that repeats a failed subtitle search\nButton that retries a plugin install that failed.\nReloads the server's categories\nReview sheet: read the waiting chapters again"
     },
     "Try Another" : {
       "comment" : "Button that searches again after one provider failed"
     },
     "Try a different title or a shorter name." : {
       "comment" : "Empty state detail when a series search has no results"
+    },
+    "Try again, or skip and add plugins later from Browse." : {
+
     },
     "Try again." : {
       "comment" : "Series details: detail asking the user to retry a bookmark change that was not saved.\nSeries details: detail asking the user to retry a read-state change that was not saved."
@@ -7675,6 +7822,9 @@
     "Weight" : {
       "comment" : "Label for the subtitle font weight picker"
     },
+    "Welcome to Ito" : {
+
+    },
     "When Incognito Mode is enabled, items you read or watch will not be saved to your History. Your library and progress trackers will still be updated." : {
 
     },
@@ -7740,8 +7890,14 @@
     "Yesterday" : {
       "comment" : "History section"
     },
+    "You can add or remove trackers later in Settings › Trackers." : {
+      "comment" : "Footnote on the first-run tracker step once a tracker is connected."
+    },
     "You can have up to %lld presets." : {
       "comment" : "Download preset editor: the maximum number of presets has been reached. The placeholder is that maximum."
+    },
+    "You can skip this and add plugins later." : {
+
     },
     "You said you checked the server. Ito can work with it again. This doesn't mean the earlier request finished, and Ito didn't undo it." : {
 
@@ -7754,6 +7910,9 @@
     },
     "You're offline. Downloaded subtitles are still available." : {
       "comment" : "Message when the device has no network during subtitle search"
+    },
+    "Your Library Stays Here" : {
+
     },
     "Your Library is Empty" : {
 
@@ -7778,6 +7937,9 @@
     },
     "Your library changed while you were reviewing. Nothing was applied." : {
       "comment" : "Shown when local changes made the preview out of date"
+    },
+    "Your library is stored on this device. Back it up whenever you like." : {
+
     },
     "Your list couldn't be created. Please try again." : {
 
@@ -7822,6 +7984,9 @@
 
     },
     "Your tracker entry could not be updated. Please try again." : {
+
+    },
+    "You’re Offline" : {
 
     },
     "https://example.com/repo" : {

@@ -37,10 +37,10 @@ enum HistoryKindFilter: CaseIterable, Equatable {
 
     var localizedTitle: String {
         switch self {
-        case .all: String(localized: "All", comment: "History filter: every kind of media")
-        case .manga: String(localized: "Manga", comment: "History filter")
-        case .novel: String(localized: "Novels", comment: "History filter")
-        case .anime: String(localized: "Anime", comment: "History filter")
+        case .all: String(localized: "All", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History filter: every kind of media")
+        case .manga: String(localized: "Manga", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History filter")
+        case .novel: String(localized: "Novels", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History filter")
+        case .anime: String(localized: "Anime", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History filter")
         }
     }
 
@@ -180,7 +180,7 @@ final class HistoryViewModel: ObservableObject {
 
     private func sourceName(pluginID: String) -> String {
         sourceNames.displayName(for: pluginID)
-            ?? String(localized: "Source not installed", comment: "History: the source a series was read on was removed")
+            ?? String(localized: "Source not installed", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History: the source a series was read on was removed")
     }
 
     func chapterLabel(for entry: HistoryEntry) -> String {
@@ -211,15 +211,15 @@ final class HistoryViewModel: ObservableObject {
                   let index = Int(exactly: position.rounded(.down)),
                   index < Int.max else { return nil }
             let page = index + 1
-            return String(localized: "Page \(page)", comment: "History: the page a chapter was left on")
+            return String(localized: "Page \(page)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History: the page a chapter was left on")
         case .video:
             guard position >= 1 else { return nil }
             guard let time = Self.playbackTime(seconds: position) else { return nil }
-            return String(localized: "Stopped at \(time)", comment: "History: where an episode was left, such as 12:34")
+            return String(localized: "Stopped at \(time)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History: where an episode was left, such as 12:34")
         case .text:
             guard let total = entry.record.textLength, total > 0 else { return nil }
             let percent = Int((min(position, Double(total)) * 100 / Double(total)).rounded(.down))
-            return String(localized: "\(percent)%", comment: "History: percentage of a novel chapter read")
+            return String(localized: "\(percent)%", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History: percentage of a novel chapter read")
         case nil:
             return nil
         }
@@ -256,19 +256,23 @@ final class HistoryViewModel: ObservableObject {
         case .anime:
             if let title { return title }
             if let number {
-                return String(localized: "Episode \(number.formatted())", comment: "History: an episode without a title")
+                return String(localized: "Episode \(number.formatted())", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History: an episode without a title")
             }
-            return String(localized: "Unknown Episode")
+            return String(localized: "Unknown Episode", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .manga, .novel:
             if let volume = record.volume, let title {
                 return String(
                     localized: "Vol. \(Float(volume).formatted()) · \(title)",
+                    bundle: AppLocalization.bundle,
+                    locale: AppLocalization.locale,
                     comment: "History: volume and chapter title"
                 )
             }
             if title == nil, let volume = record.volume, let number {
                 return String(
                     localized: "Vol. \(Float(volume).formatted()) Ch. \(number.formatted())",
+                    bundle: AppLocalization.bundle,
+                    locale: AppLocalization.locale,
                     comment: "History: a chapter without a title, by volume and chapter number"
                 )
             }
@@ -477,9 +481,9 @@ final class HistoryViewModel: ObservableObject {
         let daysAgo = calendar.dateComponents([.day], from: day, to: today).day ?? 0
         switch daysAgo {
         case 0:
-            return String(localized: "Today", comment: "History section")
+            return String(localized: "Today", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History section")
         case 1:
-            return String(localized: "Yesterday", comment: "History section")
+            return String(localized: "Yesterday", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "History section")
         case 2..<7:
             return day.formatted(dayFormat.weekday(.wide))
         default:

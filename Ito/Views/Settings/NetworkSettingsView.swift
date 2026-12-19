@@ -12,7 +12,7 @@ struct NetworkSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker(String(localized: "Download Network", comment: "Configured bulk download network mode"), selection: Binding(
+                Picker(String(localized: "Download Network", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Configured bulk download network mode"), selection: Binding(
                     get: { viewModel.downloadMode }, set: { value in Task { await viewModel.setDownloadMode(value) } }
                 )) {
                     ForEach(NetworkDownloadMode.allCases, id: \.self) { mode in Text(mode.localizedTitle).tag(mode) }
@@ -20,17 +20,17 @@ struct NetworkSettingsView: View {
                 Text(viewModel.effective.bulkDownloads.localizedReason).font(.footnote).foregroundStyle(.secondary)
             }
             Section {
-                Picker(String(localized: "Image Preload", comment: "Configured number of speculative reader images"), selection: Binding(
+                Picker(String(localized: "Image Preload", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Configured number of speculative reader images"), selection: Binding(
                     get: { viewModel.preloadImageCount }, set: { value in Task { await viewModel.setPreload(value) } }
                 )) {
                     ForEach(ImagePreloadCountPreference.allCases, id: \.self) { count in Text(count.localizedTitle).tag(count) }
                 }
-                Picker(String(localized: "Adjacent Chapters", comment: "Number of neighbor manga chapter manifests to prefetch"), selection: Binding(
+                Picker(String(localized: "Adjacent Chapters", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Number of neighbor manga chapter manifests to prefetch"), selection: Binding(
                     get: { viewModel.adjacentPrefetch }, set: { value in Task { await viewModel.setAdjacent(value) } }
                 )) {
                     ForEach(AdjacentChapterPrefetchPreference.allCases, id: \.self) { count in Text(count.localizedTitle).tag(count) }
                 }
-                Toggle(String(localized: "Prefetch Novel Chapters", comment: "Configured speculative novel chapter loading"), isOn: Binding(
+                Toggle(String(localized: "Prefetch Novel Chapters", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Configured speculative novel chapter loading"), isOn: Binding(
                     get: { viewModel.novelPrefetch }, set: { value in Task { await viewModel.setNovelPrefetch(value) } }
                 ))
                 Text(viewModel.effective.speculative.localizedReason).font(.footnote).foregroundStyle(.secondary)
@@ -40,7 +40,7 @@ struct NetworkSettingsView: View {
             } header: {
                 Text("Reader Prefetch", comment: "Network settings section for speculative reader work")
             }
-            Button(String(localized: "Reset Network and Prefetch Settings", comment: "Resets only five network and reader prefetch preferences"), role: .destructive) {
+            Button(String(localized: "Reset Network and Prefetch Settings", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Resets only five network and reader prefetch preferences"), role: .destructive) {
                 showingResetConfirmation = true
             }
             Section {
@@ -80,7 +80,7 @@ struct NetworkSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .paneHold(showingClearConfirmation || showingResetConfirmation || viewModel.alert != nil)
         .confirmationDialog(
-            String(localized: "Reset Network and Prefetch Settings?", comment: "Confirmation of scoped settings reset"),
+            String(localized: "Reset Network and Prefetch Settings?", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Confirmation of scoped settings reset"),
             isPresented: $showingResetConfirmation, titleVisibility: .visible
         ) {
             Button("Reset", role: .destructive) { Task { await viewModel.resetNetworkPreferences() } }

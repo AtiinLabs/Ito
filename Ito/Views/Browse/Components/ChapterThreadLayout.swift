@@ -12,11 +12,11 @@ enum ChapterThreadRole: Equatable {
     var accessibilityValue: String {
         switch self {
         case .read:
-            String(localized: "Read", comment: "Accessibility value of a chapter row on the series page that has been read.")
+            String(localized: "Read", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility value of a chapter row on the series page that has been read.")
         case .unread:
-            String(localized: "Unread", comment: "Accessibility value of a chapter row on the series page that has not been read.")
+            String(localized: "Unread", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility value of a chapter row on the series page that has not been read.")
         case .upNext:
-            String(localized: "Up next", comment: "Accessibility value of the chapter row on the series page that Resume opens.")
+            String(localized: "Up next", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility value of the chapter row on the series page that Resume opens.")
         }
     }
 }
@@ -63,16 +63,16 @@ enum ChapterThreadLayout {
         guard let number = chapter.chapterNumber else {
             if !isEpisode, let volume = chapter.volumeNumber {
                 let text = Self.text(volume)
-                return String(localized: "Volume \(text)", comment: "Series page 'Up next' card: a whole volume the source gave no chapter number for, such as Volume 2.")
+                return String(localized: "Volume \(text)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series page 'Up next' card: a whole volume the source gave no chapter number for, such as Volume 2.")
             }
             return isEpisode
-                ? String(localized: "Episode —", comment: "Series page 'Up next' card: an episode the source gave no number for.")
-                : String(localized: "Chapter —", comment: "Series page 'Up next' card: a chapter the source gave no number for.")
+                ? String(localized: "Episode —", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series page 'Up next' card: an episode the source gave no number for.")
+                : String(localized: "Chapter —", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series page 'Up next' card: a chapter the source gave no number for.")
         }
         let text = Self.text(number)
         return isEpisode
-            ? String(localized: "Episode \(text)", comment: "Series page 'Up next' card: an episode number, such as Episode 3.")
-            : String(localized: "Chapter \(text)", comment: "Series page 'Up next' card: a chapter number, such as Chapter 12.")
+            ? String(localized: "Episode \(text)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series page 'Up next' card: an episode number, such as Episode 3.")
+            : String(localized: "Chapter \(text)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series page 'Up next' card: a chapter number, such as Chapter 12.")
     }
 
     private static func text(_ number: Float) -> String {

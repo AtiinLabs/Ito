@@ -45,11 +45,11 @@ public enum DiscoverSort: String, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .trending: return String(localized: "Trending")
-        case .popularity: return String(localized: "Popular")
-        case .score: return String(localized: "Top Rated")
-        case .newest: return String(localized: "Newest")
-        case .searchMatch: return String(localized: "Best Match")
+        case .trending: return String(localized: "Trending", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .popularity: return String(localized: "Popular", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .score: return String(localized: "Top Rated", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .newest: return String(localized: "Newest", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .searchMatch: return String(localized: "Best Match", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

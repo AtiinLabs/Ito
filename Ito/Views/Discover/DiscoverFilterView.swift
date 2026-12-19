@@ -425,47 +425,47 @@ struct DiscoverFilterView: View {
 enum DiscoverOptionLabels {
     static func format(_ value: String) -> String {
         switch value {
-        case "TV": return String(localized: "TV", comment: "Anime format: TV series")
-        case "TV_SHORT": return String(localized: "TV Short", comment: "Anime format: short TV series")
-        case "MOVIE": return String(localized: "Movie", comment: "Anime format: movie")
-        case "SPECIAL": return String(localized: "Special", comment: "Anime format: special episode or release")
-        case "OVA": return String(localized: "OVA", comment: "Anime format: original video animation")
-        case "ONA": return String(localized: "ONA", comment: "Anime format: original net animation")
-        case "MUSIC": return String(localized: "Music", comment: "Anime format: music video")
-        case "MANGA": return String(localized: "Manga", comment: "Manga format")
-        case "ONE_SHOT": return String(localized: "One Shot", comment: "Manga format: single chapter")
-        case "NOVEL": return String(localized: "Novel", comment: "Manga format: light novel")
+        case "TV": return String(localized: "TV", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime format: TV series")
+        case "TV_SHORT": return String(localized: "TV Short", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime format: short TV series")
+        case "MOVIE": return String(localized: "Movie", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime format: movie")
+        case "SPECIAL": return String(localized: "Special", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime format: special episode or release")
+        case "OVA": return String(localized: "OVA", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime format: original video animation")
+        case "ONA": return String(localized: "ONA", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime format: original net animation")
+        case "MUSIC": return String(localized: "Music", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime format: music video")
+        case "MANGA": return String(localized: "Manga", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Manga format")
+        case "ONE_SHOT": return String(localized: "One Shot", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Manga format: single chapter")
+        case "NOVEL": return String(localized: "Novel", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Manga format: light novel")
         default: return words(value)
         }
     }
 
     static func status(_ value: String) -> String {
         switch value {
-        case "RELEASING": return String(localized: "Releasing", comment: "Series status: still airing or publishing")
-        case "FINISHED": return String(localized: "Finished", comment: "Series status: complete")
-        case "NOT_YET_RELEASED": return String(localized: "Upcoming", comment: "Series status: not released yet")
-        case "CANCELLED": return String(localized: "Cancelled", comment: "Series status")
-        case "HIATUS": return String(localized: "Hiatus", comment: "Series status: paused")
+        case "RELEASING": return String(localized: "Releasing", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series status: still airing or publishing")
+        case "FINISHED": return String(localized: "Finished", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series status: complete")
+        case "NOT_YET_RELEASED": return String(localized: "Upcoming", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series status: not released yet")
+        case "CANCELLED": return String(localized: "Cancelled", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series status")
+        case "HIATUS": return String(localized: "Hiatus", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Series status: paused")
         default: return words(value)
         }
     }
 
     static func country(_ value: String) -> String {
         switch value {
-        case "JP": return String(localized: "Japan", comment: "Country of origin")
-        case "KR": return String(localized: "South Korea", comment: "Country of origin")
-        case "CN": return String(localized: "China", comment: "Country of origin")
-        case "TW": return String(localized: "Taiwan", comment: "Country of origin")
+        case "JP": return String(localized: "Japan", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Country of origin")
+        case "KR": return String(localized: "South Korea", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Country of origin")
+        case "CN": return String(localized: "China", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Country of origin")
+        case "TW": return String(localized: "Taiwan", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Country of origin")
         default: return words(value)
         }
     }
 
     static func season(_ value: String) -> String {
         switch value {
-        case "WINTER": return String(localized: "Winter", comment: "Anime season")
-        case "SPRING": return String(localized: "Spring", comment: "Anime season")
-        case "SUMMER": return String(localized: "Summer", comment: "Anime season")
-        case "FALL": return String(localized: "Fall", comment: "Anime season: autumn")
+        case "WINTER": return String(localized: "Winter", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime season")
+        case "SPRING": return String(localized: "Spring", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime season")
+        case "SUMMER": return String(localized: "Summer", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime season")
+        case "FALL": return String(localized: "Fall", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Anime season: autumn")
         default: return words(value)
         }
     }

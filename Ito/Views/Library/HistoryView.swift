@@ -55,14 +55,14 @@ struct HistoryView: View {
                 Text("This removes all reading and watch history.")
             }
             .alert(
-                viewModel.failure?.alertTitle ?? String(localized: "History Change Failed"),
+                viewModel.failure?.alertTitle ?? String(localized: "History Change Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 isPresented: failureBinding
             ) {
                 Button("OK", role: .cancel) {
                     viewModel.dismissFailure()
                 }
             } message: {
-                Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again."))
+                Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
             }
     }
 

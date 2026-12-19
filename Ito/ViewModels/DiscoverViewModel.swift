@@ -758,13 +758,13 @@ private extension DiscoverViewModel {
     static func homeFailureMessage(for section: DiscoverHomeSection, error: any Error) -> String {
         switch section {
         case .trending:
-            return String(localized: "Couldn't load trending titles: \(error.localizedDescription)")
+            return String(localized: "Couldn't load trending titles: \(error.localizedDescription)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .popular:
-            return String(localized: "Couldn't load popular titles: \(error.localizedDescription)")
+            return String(localized: "Couldn't load popular titles: \(error.localizedDescription)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .topRated:
-            return String(localized: "Couldn't load top-rated titles: \(error.localizedDescription)")
+            return String(localized: "Couldn't load top-rated titles: \(error.localizedDescription)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .seasonal:
-            return String(localized: "Couldn't load this season's anime: \(error.localizedDescription)")
+            return String(localized: "Couldn't load this season's anime: \(error.localizedDescription)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

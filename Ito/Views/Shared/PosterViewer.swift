@@ -25,14 +25,16 @@ nonisolated enum PosterSaver {
     static func message(for result: Result<Void, Error>) -> String {
         switch result {
         case .success:
-            return String(localized: "Saved to Photos", comment: "Confirmation after a poster image was saved to the photo library.")
+            return String(localized: "Saved to Photos", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Confirmation after a poster image was saved to the photo library.")
         case .failure(Failure.denied):
             return String(
                 localized: "Allow Ito to add photos in Settings to save images.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Shown when saving a poster fails because photo library access was denied."
             )
         case .failure:
-            return String(localized: "Couldn't save the image.", comment: "Shown when saving a poster to the photo library fails.")
+            return String(localized: "Couldn't save the image.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when saving a poster to the photo library fails.")
         }
     }
 }

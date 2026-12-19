@@ -32,7 +32,7 @@ public class DiscordRPCManager: NSObject, ObservableObject, URLSessionWebSocketD
 
     // Current Activity Cache
     private var currentActivityDetails: String = "Ito"
-    private var currentActivityState: String = String(localized: "Browsing Library", comment: "Discord status")
+    private var currentActivityState: String = String(localized: "Browsing Library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status")
     private var currentActivityType: Int = 0
     private var currentActivityDetailsUrl: String?
     private var currentActivityStateUrl: String?
@@ -111,7 +111,7 @@ public class DiscordRPCManager: NSObject, ObservableObject, URLSessionWebSocketD
         guard webSocketTask == nil else { return }
 
         guard let url = URL(string: wsUrl) else {
-            state = .error(String(localized: "Invalid URL"))
+            state = .error(String(localized: "Invalid URL", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
             return
         }
 
@@ -158,7 +158,7 @@ public class DiscordRPCManager: NSObject, ObservableObject, URLSessionWebSocketD
             if manager.isIntentionalDisconnect {
                 manager.state = .disconnected
             } else {
-                let msg = error?.localizedDescription ?? String(localized: "Connection unexpectedly closed")
+                let msg = error?.localizedDescription ?? String(localized: "Connection unexpectedly closed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                 manager.state = .error(msg)
 
                 // Silent reconnect strategy with backoff
@@ -272,15 +272,15 @@ public class DiscordRPCManager: NSObject, ObservableObject, URLSessionWebSocketD
         let categoryCount = libraryManager.categories.count
 
         let details = lastLibraryCategoryName.map {
-            String(localized: "Browsing \($0)", comment: "Discord status: the library list being viewed")
-        } ?? String(localized: "Browsing Collection", comment: "Discord status")
-        let state = String(localized: "\(itemCount) Series in \(categoryCount) Categories", comment: "Discord status: library size")
+            String(localized: "Browsing \($0)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: the library list being viewed")
+        } ?? String(localized: "Browsing Collection", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status")
+        let state = String(localized: "\(itemCount) Series in \(categoryCount) Categories", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: library size")
 
         setActivity(
             details: details,
             state: state,
             activityType: 3, // "Watching Ito"
-            largeImageText: String(localized: "Managing Library", comment: "Discord status"),
+            largeImageText: String(localized: "Managing Library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status"),
             imageUrl: nil // Falls back to ito_logo
         )
     }
@@ -328,7 +328,7 @@ public class DiscordRPCManager: NSObject, ObservableObject, URLSessionWebSocketD
 
         // Match user requested button layout
         buttons.append([
-            "label": String(localized: "View App On GitHub", comment: "Discord status button"),
+            "label": String(localized: "View App On GitHub", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status button"),
             "url": "https://github.com/itoapp/Ito"
         ])
 

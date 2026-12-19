@@ -47,12 +47,12 @@ struct ReaderRouteView: View {
             )
         }
         .alert(
-            String(localized: "Switch groups?", comment: "Reader consent title: open one exact upload from another translation group"),
+            String(localized: "Switch groups?", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent title: open one exact upload from another translation group"),
             // The buttons decide: a setter that cancelled could run before Continue's action.
             isPresented: Binding(get: { consent != nil }, set: { _ in }),
             presenting: consent
         ) { consent in
-            Button(String(localized: "Open This Upload", comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) {
+            Button(String(localized: "Open This Upload", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) {
                 coordinator.confirmHandoff(consentID: consent.id)
             }
             Button("Cancel", role: .cancel) { coordinator.cancelHandoff() }
@@ -176,8 +176,8 @@ struct ReaderRouteView: View {
             ReaderJumpStatusText.opening(request.chapter)
         case .adjacent:
             request.event.direction == .next
-                ? String(localized: "Opening the next chapter…", comment: "Reader: shown over the current chapter while the next one, made for the other reader, is being prepared")
-                : String(localized: "Opening the previous chapter…", comment: "Reader: shown over the current chapter while the previous one, made for the other reader, is being prepared")
+                ? String(localized: "Opening the next chapter…", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: shown over the current chapter while the next one, made for the other reader, is being prepared")
+                : String(localized: "Opening the previous chapter…", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: shown over the current chapter while the previous one, made for the other reader, is being prepared")
         }
     }
 
@@ -190,15 +190,15 @@ struct ReaderRouteView: View {
         case .localCopyUnavailable:
             OfflineReadError.localCopyUnavailable.errorDescription ?? ""
         case .needsSignIn:
-            String(localized: "Sign in to this source to continue.")
+            String(localized: "Sign in to this source to continue.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .loadFailed, .presentationFailed:
             switch request.event.target {
             case .chosen:
                 ReaderJumpStatusText.failed(request.chapter)
             case .adjacent:
                 request.event.direction == .next
-                    ? String(localized: "Couldn't open the next chapter.", comment: "Reader: the next chapter, made for the other reader, could not be opened; the current chapter stays")
-                    : String(localized: "Couldn't open the previous chapter.", comment: "Reader: the previous chapter, made for the other reader, could not be opened; the current chapter stays")
+                    ? String(localized: "Couldn't open the next chapter.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: the next chapter, made for the other reader, could not be opened; the current chapter stays")
+                    : String(localized: "Couldn't open the previous chapter.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader: the previous chapter, made for the other reader, could not be opened; the current chapter stays")
             }
         }
     }

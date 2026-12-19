@@ -102,11 +102,15 @@ struct SubtitleAutoPickBanner: View {
         case let .usingAuto(languageName, providerName):
             return String(
                 localized: "Using \(languageName) subtitles from \(providerName)",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Banner after an automatic subtitle choice. First placeholder is the subtitle language name, second is the subtitle provider name."
             )
         case .chooseAvailable:
             return String(
                 localized: "Subtitles found",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Banner shown when subtitles were found for this episode but none is selected yet."
             )
         }

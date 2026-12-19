@@ -35,7 +35,7 @@ struct DiscoverView: View {
                               ? "line.3.horizontal.decrease.circle.fill"
                               : "line.3.horizontal.decrease.circle")
                     }
-                    .accessibilityLabel(viewModel.isFilterActive ? String(localized: "Filters, active", comment: "Filter button when filters are applied") : String(localized: "Filters", comment: "Filter button"))
+                    .accessibilityLabel(viewModel.isFilterActive ? String(localized: "Filters, active", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Filter button when filters are applied") : String(localized: "Filters", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Filter button"))
                 }
             }
             .searchable(

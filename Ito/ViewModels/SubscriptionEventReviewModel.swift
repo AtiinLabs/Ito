@@ -137,35 +137,35 @@ nonisolated extension SubscriptionReviewReason {
     var localizedExplanation: String {
         switch self {
         case .noReliableOrder:
-            String(localized: "The source does not give a reliable reading order, so Ito can't tell where this chapter belongs.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "The source does not give a reliable reading order, so Ito can't tell where this chapter belongs.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .noBaselineOrder:
-            String(localized: "The chapter list Ito saved first had no reliable reading order, so Ito can't tell whether this chapter is new.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "The chapter list Ito saved first had no reliable reading order, so Ito can't tell whether this chapter is new.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .highWaterMissing:
-            String(localized: "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "Ito can't find the last chapter it saw in the source's list, so it can't tell whether this chapter is new.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .anchorsReordered:
-            String(localized: "The source reordered chapters it listed before, so Ito can't tell whether this chapter is new.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "The source reordered chapters it listed before, so Ito can't tell whether this chapter is new.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .positionIdentityChanged:
-            String(localized: "The source changed how it identifies this chapter, so Ito can't tell whether it is new.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "The source changed how it identifies this chapter, so Ito can't tell whether it is new.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .knownPositionAfterHighWater:
-            String(localized: "The source listed a chapter after the newest one Ito saw that Ito already knew about.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "The source listed a chapter after the newest one Ito saw that Ito already knew about.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .insertedBeforeHighWater:
-            String(localized: "The source added a chapter in the middle of the list, among chapters Ito already saw.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "The source added a chapter in the middle of the list, among chapters Ito already saw.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .olderThanBaseline:
-            String(localized: "The source added a chapter that looks older than the chapters Ito saw first.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "The source added a chapter that looks older than the chapters Ito saw first.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .tooManyCandidates:
-            String(localized: "Too many chapters showed up at once to decide automatically.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "Too many chapters showed up at once to decide automatically.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .bulkArrival:
-            String(localized: "A large number of chapters showed up at once, which looks more like a reorganized list than new releases.", comment: "Automatic downloads review: why new chapters need a decision")
+            String(localized: "A large number of chapters showed up at once, which looks more like a reorganized list than new releases.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why new chapters need a decision")
         case .bulkRevisionChange:
-            String(localized: "A large number of saved chapters changed at once, which looks more like a source-wide update than new revisions.", comment: "Automatic downloads review: why changed chapters need a decision")
+            String(localized: "A large number of saved chapters changed at once, which looks more like a source-wide update than new revisions.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why changed chapters need a decision")
         case .emptyAfterNonempty:
-            String(localized: "The source returned no chapters, though it listed some before. Nothing was changed.", comment: "Automatic downloads review: the chapter list became empty")
+            String(localized: "The source returned no chapters, though it listed some before. Nothing was changed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: the chapter list became empty")
         case .selectionUnresolved:
-            String(localized: "The groups this rule follows don't match the chapters the source lists now.", comment: "Automatic downloads review: the rule's group choice does not fit the list")
+            String(localized: "The groups this rule follows don't match the chapters the source lists now.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: the rule's group choice does not fit the list")
         case .numberOnlyReadState:
-            String(localized: "Your read marks only record chapter numbers, so Ito can't tell which exact chapters you have read.", comment: "Automatic downloads review: why the next chapters cannot be chosen")
+            String(localized: "Your read marks only record chapter numbers, so Ito can't tell which exact chapters you have read.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why the next chapters cannot be chosen")
         case .windowOrderAmbiguous:
-            String(localized: "The reading order of the chapter list is unclear, so Ito can't tell which chapters come next.", comment: "Automatic downloads review: why the next chapters cannot be chosen")
+            String(localized: "The reading order of the chapter list is unclear, so Ito can't tell which chapters come next.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: why the next chapters cannot be chosen")
         }
     }
 }
@@ -175,19 +175,19 @@ nonisolated extension SubscriptionEventKind {
     var localizedSummary: String {
         switch self {
         case .newPosition:
-            String(localized: "New chapter — choose which uploads to download.", comment: "Automatic downloads review: a new chapter has several uploads and the person chooses")
+            String(localized: "New chapter — choose which uploads to download.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: a new chapter has several uploads and the person chooses")
         case .newAlternate:
-            String(localized: "Another upload of a chapter you already have.", comment: "Automatic downloads review: a new upload of an existing chapter")
+            String(localized: "Another upload of a chapter you already have.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: a new upload of an existing chapter")
         case .revisionChanged:
-            String(localized: "A saved chapter changed at the source.", comment: "Automatic downloads review: the source changed a chapter that is saved")
+            String(localized: "A saved chapter changed at the source.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: the source changed a chapter that is saved")
         case .unplacedKey:
-            String(localized: "A chapter Ito can't place in the reading order.", comment: "Automatic downloads review: a chapter whose position is unclear")
+            String(localized: "A chapter Ito can't place in the reading order.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: a chapter whose position is unclear")
         case .catalogAnomaly:
-            String(localized: "The chapter list looks different from before.", comment: "Automatic downloads review: the chapter list changed in an unusual way")
+            String(localized: "The chapter list looks different from before.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: the chapter list changed in an unusual way")
         case .backfill:
-            String(localized: "Unread chapters to download.", comment: "Automatic downloads review: unread chapters offered for download")
+            String(localized: "Unread chapters to download.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: unread chapters offered for download")
         case .window:
-            String(localized: "Next unread chapters.", comment: "Automatic downloads review: the next unread chapters to keep downloaded")
+            String(localized: "Next unread chapters.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads review: the next unread chapters to keep downloaded")
         }
     }
 }

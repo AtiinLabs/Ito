@@ -110,7 +110,7 @@ struct HomeHeroView<Destination: View>: View {
             default: break
             }
         }
-        .accessibilityValue(String(localized: "Item \(selectedIndex + 1) of \(section.items.count)",
+        .accessibilityValue(String(localized: "Item \(selectedIndex + 1) of \(section.items.count)", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                                    comment: "Accessibility value for the featured carousel: which item is shown out of how many."))
         .background {
             GeometryReader { proxy in
@@ -174,13 +174,13 @@ struct HomeHeroView<Destination: View>: View {
                     Button {
                         select((selectedIndex + section.items.count - 1) % section.items.count)
                     } label: {
-                        Text(String(localized: "Previous", comment: "Featured carousel control: shows the previous item."))
+                        Text(String(localized: "Previous", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel control: shows the previous item."))
                             .frame(maxWidth: .infinity)
                     }
                     Button {
                         select((selectedIndex + 1) % section.items.count)
                     } label: {
-                        Text(String(localized: "Next", comment: "Featured carousel control: shows the next item."))
+                        Text(String(localized: "Next", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel control: shows the next item."))
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -359,7 +359,7 @@ struct HomeHeroView<Destination: View>: View {
 
     private var upNext: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "Up Next", comment: "Heading for other featured titles available in this carousel."))
+            Text(String(localized: "Up Next", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Heading for other featured titles available in this carousel."))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(section.items.indices.filter { $0 != selectedIndex }.prefix(4), id: \.self) { index in
@@ -466,12 +466,12 @@ struct HomeHeroView<Destination: View>: View {
 
     private func badgeText(_ badge: FeaturedBadgeDisplay) -> String {
         switch badge {
-        case .new: return String(localized: "New", comment: "Featured badge: the series was added to the source recently.")
+        case .new: return String(localized: "New", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured badge: the series was added to the source recently.")
         case .trending(let rank):
-            if let rank { return String(localized: "Trending #\(rank)", comment: "Featured badge: the series is trending, with its rank on the source.") }
-            return String(localized: "Trending", comment: "Featured badge: the series is trending on the source.")
-        case .popular: return String(localized: "Popular", comment: "Featured badge: the series is among the most popular on the source.")
-        case .updated: return String(localized: "Updated", comment: "Featured badge: the series has new units since the source last changed it.")
+            if let rank { return String(localized: "Trending #\(rank)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured badge: the series is trending, with its rank on the source.") }
+            return String(localized: "Trending", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured badge: the series is trending on the source.")
+        case .popular: return String(localized: "Popular", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured badge: the series is among the most popular on the source.")
+        case .updated: return String(localized: "Updated", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured badge: the series has new units since the source last changed it.")
         case .custom(let label): return label
         }
     }
@@ -486,7 +486,7 @@ struct HomeHeroView<Destination: View>: View {
                 }
             }
             .frame(width: 48, height: 5)
-            Text(String(localized: "\(selectedIndex + 1) of \(section.items.count)",
+            Text(String(localized: "\(selectedIndex + 1) of \(section.items.count)", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                         comment: "Compact page indicator: the selected featured item and total item count."))
                 .font(.caption.monospacedDigit()).foregroundStyle(.primary)
         }
@@ -534,7 +534,7 @@ struct HomeHeroView<Destination: View>: View {
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(Color(.secondarySystemBackground)))
             }
-            .accessibilityLabel(String(localized: "Add to Library", comment: "Featured carousel button: adds the shown series to the library."))
+            .accessibilityLabel(String(localized: "Add to Library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel button: adds the shown series to the library."))
         }
         .buttonStyle(.plain)
     }
@@ -549,7 +549,7 @@ struct HomeHeroView<Destination: View>: View {
     private func primaryTitle(_ card: FeaturedCard) -> String {
         switch card.action {
         case .start: return startTitle(for: card.entry.kind)
-        case .details: return String(localized: "View Details", comment: "Featured carousel button: opens the series' details.")
+        case .details: return String(localized: "View Details", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel button: opens the series' details.")
         }
     }
 
@@ -565,15 +565,15 @@ struct HomeHeroView<Destination: View>: View {
 
     private func startTitle(for kind: MediaKind) -> String {
         switch kind {
-        case .anime: return String(localized: "Start Watching", comment: "Featured carousel button: opens the anime series at its first unwatched episode.")
-        case .manga, .novel: return String(localized: "Start Reading", comment: "Featured carousel button: opens the series at its first unread chapter.")
+        case .anime: return String(localized: "Start Watching", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel button: opens the anime series at its first unwatched episode.")
+        case .manga, .novel: return String(localized: "Start Reading", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel button: opens the series at its first unread chapter.")
         }
     }
 
     private func unitText(_ count: Int, kind: MediaKind) -> String {
         switch kind {
-        case .anime: return String(localized: "\(count) episodes", comment: "Featured carousel metadata: how many episodes the source lists.")
-        case .manga, .novel: return String(localized: "\(count) chapters", comment: "Featured carousel metadata: how many chapters the source lists.")
+        case .anime: return String(localized: "\(count) episodes", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel metadata: how many episodes the source lists.")
+        case .manga, .novel: return String(localized: "\(count) chapters", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Featured carousel metadata: how many chapters the source lists.")
         }
     }
 }

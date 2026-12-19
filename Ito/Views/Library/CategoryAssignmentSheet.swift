@@ -81,14 +81,14 @@ struct CategoryAssignmentSheet: View {
             addCategorySheet
         }
         .alert(
-            viewModel.failure?.alertTitle ?? String(localized: "List Change Failed"),
+            viewModel.failure?.alertTitle ?? String(localized: "List Change Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
             isPresented: assignmentFailureBinding
         ) {
             Button("OK", role: .cancel) {
                 viewModel.dismissFailure()
             }
         } message: {
-            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again."))
+            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         }
         .onDisappear {
             viewModel.dismissPresentation()
@@ -140,14 +140,14 @@ struct CategoryAssignmentSheet: View {
         }
         .interactiveDismissDisabled(viewModel.isCreatingAndAssigning)
         .alert(
-            viewModel.failure?.alertTitle ?? String(localized: "List Not Created"),
+            viewModel.failure?.alertTitle ?? String(localized: "List Not Created", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
             isPresented: createAndAssignFailureBinding
         ) {
             Button("OK", role: .cancel) {
                 viewModel.dismissFailure()
             }
         } message: {
-            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again."))
+            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         }
     }
 

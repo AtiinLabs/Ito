@@ -87,38 +87,38 @@ nonisolated enum SubscriptionRuleStatus: Equatable, Sendable {
     var title: String {
         switch self {
         case .off:
-            String(localized: "Off", comment: "Automatic downloads: status of a series whose rule is turned off")
+            String(localized: "Off", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: status of a series whose rule is turned off")
         case .restoredNeedsReview:
-            String(localized: "Restored — review to turn on", comment: "Automatic downloads: status of a rule that came back from a backup and stays paused until the person reviews it")
+            String(localized: "Restored — review to turn on", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: status of a rule that came back from a backup and stays paused until the person reviews it")
         case .sourceChangedNeedsReview:
-            String(localized: "Source changed — review to turn on", comment: "Automatic downloads: status of a rule paused because its series moved to another source, until the person reviews it")
+            String(localized: "Source changed — review to turn on", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: status of a rule paused because its series moved to another source, until the person reviews it")
         case .paused:
-            String(localized: "Paused", comment: "Automatic downloads: status of a rule the person paused")
+            String(localized: "Paused", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: status of a rule the person paused")
         case .sourceNotInstalled:
-            String(localized: "Source not installed", comment: "Automatic downloads: status of a rule whose source is not installed, so nothing can be checked")
+            String(localized: "Source not installed", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: status of a rule whose source is not installed, so nothing can be checked")
         case .selectionUnreadable:
-            String(localized: "Group choice can't be read — edit the rule", comment: "Automatic downloads: status of a rule whose saved choice of scanlation groups this version of the app cannot read")
+            String(localized: "Group choice can't be read — edit the rule", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: status of a rule whose saved choice of scanlation groups this version of the app cannot read")
         case .waitingForBaseline(let reason):
             switch reason {
             case .notChecked:
-                String(localized: "Waiting for a complete chapter list — not checked yet", comment: "Automatic downloads: a new rule that has not been checked yet")
+                String(localized: "Waiting for a complete chapter list — not checked yet", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: a new rule that has not been checked yet")
             case .incompleteCatalog:
-                String(localized: "Waiting for a complete chapter list — the source returned only part of it", comment: "Automatic downloads: the last check got an incomplete chapter list")
+                String(localized: "Waiting for a complete chapter list — the source returned only part of it", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the last check got an incomplete chapter list")
             case .unknownScope:
-                String(localized: "Waiting for a complete chapter list — the source did not say which chapters it returned", comment: "Automatic downloads: the last check got a chapter list whose coverage the source did not state")
+                String(localized: "Waiting for a complete chapter list — the source did not say which chapters it returned", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the last check got a chapter list whose coverage the source did not state")
             case .emptyCatalog:
-                String(localized: "Waiting for a complete chapter list — the source returned no chapters", comment: "Automatic downloads: the last check got no chapters")
+                String(localized: "Waiting for a complete chapter list — the source returned no chapters", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the last check got no chapters")
             case .oversizedCatalog:
-                String(localized: "Waiting for a complete chapter list — the list is too large to keep", comment: "Automatic downloads: the chapter list is larger than the app can keep for checking")
+                String(localized: "Waiting for a complete chapter list — the list is too large to keep", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the chapter list is larger than the app can keep for checking")
             case .fetchFailed:
-                String(localized: "Waiting for a complete chapter list — the last check could not reach the source", comment: "Automatic downloads: the last check failed")
+                String(localized: "Waiting for a complete chapter list — the last check could not reach the source", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the last check failed")
             case .sourceChanged:
-                String(localized: "Waiting for a complete chapter list — the source's settings changed during the check", comment: "Automatic downloads: the source's settings or account changed while the last check ran")
+                String(localized: "Waiting for a complete chapter list — the source's settings changed during the check", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the source's settings or account changed while the last check ran")
             case .other:
-                String(localized: "Waiting for a complete chapter list", comment: "Automatic downloads: a rule that has no accepted chapter list yet")
+                String(localized: "Waiting for a complete chapter list", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: a rule that has no accepted chapter list yet")
             }
         case .active:
-            String(localized: "Active", comment: "Automatic downloads: status of a rule that is checking for new chapters")
+            String(localized: "Active", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: status of a rule that is checking for new chapters")
         }
     }
 
@@ -126,7 +126,7 @@ nonisolated enum SubscriptionRuleStatus: Equatable, Sendable {
     func detail(now: Date, locale: Locale = .current) -> String? {
         guard case .active(let checkedAt, _) = self else { return nil }
         guard let checkedAt else {
-            return String(localized: "Not checked yet", comment: "Automatic downloads: an active rule that has not been checked since it was turned on")
+            return String(localized: "Not checked yet", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: an active rule that has not been checked since it was turned on")
         }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
@@ -134,7 +134,7 @@ nonisolated enum SubscriptionRuleStatus: Equatable, Sendable {
         formatter.dateTimeStyle = .named
         // A check is never in the future: a clock that moved back reads as just now.
         let when = formatter.localizedString(for: min(checkedAt, now), relativeTo: now)
-        return String(localized: "Last checked \(when)", comment: "Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'.")
+        return String(localized: "Last checked \(when)", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'.")
     }
 
     /// What went wrong at the last check of an active rule, when something did.
@@ -142,17 +142,17 @@ nonisolated enum SubscriptionRuleStatus: Equatable, Sendable {
         guard case .active(_, let failure?) = self else { return nil }
         switch failure {
         case .fetchFailed:
-            return String(localized: "The last check failed. If the source needs you to sign in or has changed its settings, check them. Ito tries again later.", comment: "Automatic downloads: note on a rule whose last check failed, whatever the reason")
+            return String(localized: "The last check failed. If the source needs you to sign in or has changed its settings, check them. Ito tries again later.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: note on a rule whose last check failed, whatever the reason")
         case .incompleteCatalog:
-            return String(localized: "At the last check the source returned only part of the chapter list, so nothing was judged.", comment: "Automatic downloads: note on a rule whose last check got an incomplete chapter list")
+            return String(localized: "At the last check the source returned only part of the chapter list, so nothing was judged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: note on a rule whose last check got an incomplete chapter list")
         case .unknownScope:
-            return String(localized: "At the last check the source did not say which chapters it returned, so nothing was judged.", comment: "Automatic downloads: note on a rule whose last check got a list of unknown coverage")
+            return String(localized: "At the last check the source did not say which chapters it returned, so nothing was judged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: note on a rule whose last check got a list of unknown coverage")
         case .emptyCatalog:
-            return String(localized: "At the last check the source returned no chapters, so nothing was judged.", comment: "Automatic downloads: note on a rule whose last check got no chapters")
+            return String(localized: "At the last check the source returned no chapters, so nothing was judged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: note on a rule whose last check got no chapters")
         case .oversizedCatalog:
-            return String(localized: "At the last check the chapter list was too large to keep, so nothing was judged.", comment: "Automatic downloads: note on a rule whose chapter list is too large")
+            return String(localized: "At the last check the chapter list was too large to keep, so nothing was judged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: note on a rule whose chapter list is too large")
         case .sourceChanged:
-            return String(localized: "The source's settings changed during the last check, so nothing was judged.", comment: "Automatic downloads: note on a rule whose source changed during the last check")
+            return String(localized: "The source's settings changed during the last check, so nothing was judged.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: note on a rule whose source changed during the last check")
         }
     }
 
@@ -202,13 +202,13 @@ nonisolated enum SubscriptionRuleBadge: Equatable, Hashable, Sendable {
     var title: String {
         switch self {
         case .attention(let count):
-            String(localized: "\(count) waiting for your decision", comment: "Automatic downloads: how many new chapters of a rule need the person to decide. The placeholder is a count.")
+            String(localized: "\(count) waiting for your decision", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: how many new chapters of a rule need the person to decide. The placeholder is a count.")
         case .moreAtNextCheck:
-            String(localized: "More new chapters will be queued at the next check", comment: "Automatic downloads: the per-check limit held some new chapters back")
+            String(localized: "More new chapters will be queued at the next check", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: the per-check limit held some new chapters back")
         case .waitingForQueueRoom:
-            String(localized: "Waiting for room in the download queue", comment: "Automatic downloads: new chapters wait because the download queue is full")
+            String(localized: "Waiting for room in the download queue", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: new chapters wait because the download queue is full")
         case .waitingForSpace:
-            String(localized: "Waiting for automatic download space", comment: "Automatic downloads: new chapters wait because the space for automatic downloads is used up")
+            String(localized: "Waiting for automatic download space", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: new chapters wait because the space for automatic downloads is used up")
         case .held(let reason):
             reason.localizedTitle
         }
@@ -220,11 +220,11 @@ nonisolated extension DownloadHoldReason {
     var localizedTitle: String {
         switch self {
         case .automaticRulePaused:
-            String(localized: "Waiting — the rule that queued it is paused", comment: "Download state: an automatic download is queued, but its rule is paused, turned off or being reviewed")
+            String(localized: "Waiting — the rule that queued it is paused", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Download state: an automatic download is queued, but its rule is paused, turned off or being reviewed")
         case .automaticSpaceFull:
-            String(localized: "Waiting for automatic download space", comment: "Download state: an automatic download is queued, but the space for automatic downloads is used up")
+            String(localized: "Waiting for automatic download space", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Download state: an automatic download is queued, but the space for automatic downloads is used up")
         case .automaticMeteredNotAllowed:
-            String(localized: "Waiting for Wi-Fi — automatic downloads use cellular data only when Settings allows it", comment: "Download state: an automatic download waits because the connection is metered and Settings does not allow automatic downloads on it")
+            String(localized: "Waiting for Wi-Fi — automatic downloads use cellular data only when Settings allows it", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Download state: an automatic download waits because the connection is metered and Settings does not allow automatic downloads on it")
         }
     }
 }
@@ -232,6 +232,6 @@ nonisolated extension DownloadHoldReason {
 nonisolated enum SubscriptionRuleFooter {
     /// The sentence under the rule list: when rules are checked. It promises nothing about background work.
     static func text(intervalHours: Int) -> String {
-        String(localized: "Ito checks rules when it opens or when you refresh the Library, at most every \(intervalHours) hours.", comment: "Automatic downloads: footer explaining when rules are checked. The placeholder is the number of hours of the update interval.")
+        String(localized: "Ito checks rules when it opens or when you refresh the Library, at most every \(intervalHours) hours.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: footer explaining when rules are checked. The placeholder is the number of hours of the update interval.")
     }
 }

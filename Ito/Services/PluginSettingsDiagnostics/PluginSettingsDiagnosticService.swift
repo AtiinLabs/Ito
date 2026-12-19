@@ -12,7 +12,7 @@ nonisolated struct PluginDiagnosticDenyingNetModule: NetModule, Sendable {
 nonisolated struct PluginDiagnosticWebviewModule: WebviewModule {
     static let unavailable = ItoError.hostModuleError(
         domain: "webview",
-        message: String(localized: "A web view is not available during settings diagnostics.")
+        message: String(localized: "A web view is not available during settings diagnostics.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     )
 
     func loadUrl(request: WebviewRequest, context: NetworkOperationContext) async throws -> WebviewResponse {

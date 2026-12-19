@@ -46,10 +46,10 @@ struct PluginSendLibraryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel", comment: "Dismisses the transfer without sending")) { onFinished() }
+                    Button(String(localized: "Cancel", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Dismisses the transfer without sending")) { onFinished() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Send", comment: "Queues the previewed library titles for the server")) {
+                    Button(String(localized: "Send", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Queues the previewed library titles for the server")) {
                         Task { if await model.send() { onFinished() } }
                     }
                     .disabled(!model.canSend)
@@ -63,16 +63,16 @@ struct PluginSendLibraryView: View {
     @ViewBuilder
     private var content: some View {
         PluginTransferServerSection(
-            caption: String(localized: "Send to", comment: "Caption above the server address a library will be sent to"),
+            caption: String(localized: "Send to", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Caption above the server address a library will be sent to"),
             address: model.serverAddress, accountLabel: model.accountLabel)
         if case .failed(let failure) = model.phase {
             Section { Text(message(for: failure)) }
         }
         if let preview = model.preview {
             Section {
-                countRow(String(localized: "Add to server library", comment: "Preview row: titles that will be added to the server's library"),
+                countRow(String(localized: "Add to server library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Preview row: titles that will be added to the server's library"),
                          count: preview.addCount)
-                countRow(String(localized: "Already on the server", comment: "Preview row: titles the server already has"),
+                countRow(String(localized: "Already on the server", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Preview row: titles the server already has"),
                          count: preview.alreadyOnServerCount)
             } header: {
                 Text("Preview", comment: "Section header above the counts of what will be sent")
@@ -96,11 +96,11 @@ struct PluginSendLibraryView: View {
     private func message(for failure: PluginSendLibraryViewModel.Failure) -> String {
         switch failure {
         case .previewFailed:
-            return String(localized: "Ito couldn't prepare the preview.", comment: "Shown when the library preview can't be read")
+            return String(localized: "Ito couldn't prepare the preview.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when the library preview can't be read")
         case .sendFailed:
-            return String(localized: "Ito couldn't confirm your library was queued. The preview shows the current state.", comment: "Shown when Send My Library failed")
+            return String(localized: "Ito couldn't confirm your library was queued. The preview shows the current state.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when Send My Library failed")
         case .serverChanged:
-            return String(localized: "The server or account changed. Nothing was sent.", comment: "Shown when the server changed while sending the library")
+            return String(localized: "The server or account changed. Nothing was sent.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when the server changed while sending the library")
         }
     }
 }
@@ -134,7 +134,7 @@ struct PluginMatchServerStateView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "Cancel", comment: "Dismisses the transfer without changing anything")) { onFinished() }
+                    Button(String(localized: "Cancel", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Dismisses the transfer without changing anything")) { onFinished() }
                 }
             }
             .task { await model.load() }
@@ -147,7 +147,7 @@ struct PluginMatchServerStateView: View {
                 } label: {
                     Text("Apply Server State to Ito", comment: "Destructive button that applies the previewed changes")
                 }
-                Button(String(localized: "Cancel", comment: "Dismisses the confirmation; nothing is written"), role: .cancel) {}
+                Button(String(localized: "Cancel", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Dismisses the confirmation; nothing is written"), role: .cancel) {}
             } message: {
                 Text("Ito will make the changes listed here so it matches the server.",
                      comment: "Detail of the final confirmation; the listed changes are shown on the screen behind it")
@@ -159,7 +159,7 @@ struct PluginMatchServerStateView: View {
     @ViewBuilder
     private var content: some View {
         PluginTransferServerSection(
-            caption: String(localized: "Copy from", comment: "Caption above the server address Ito's state will be copied from"),
+            caption: String(localized: "Copy from", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Caption above the server address Ito's state will be copied from"),
             address: model.serverAddress, accountLabel: model.accountLabel)
         switch model.phase {
         case .blockedUnknown:
@@ -229,13 +229,13 @@ struct PluginMatchServerStateView: View {
     private func message(for failure: PluginMatchServerStateViewModel.Failure) -> String {
         switch failure {
         case .previewFailed:
-            return String(localized: "Ito couldn't read the server's full state, so nothing can be matched.", comment: "Shown when the server state preview can't be read completely")
+            return String(localized: "Ito couldn't read the server's full state, so nothing can be matched.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when the server state preview can't be read completely")
         case .applyUnconfirmed:
-            return String(localized: "Ito couldn't confirm whether the changes were applied. Review your library before trying again.", comment: "Shown when applying the server state failed and its outcome is unknown")
+            return String(localized: "Ito couldn't confirm whether the changes were applied. Review your library before trying again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when applying the server state failed and its outcome is unknown")
         case .superseded:
-            return String(localized: "Your library changed while you were reviewing. Nothing was applied.", comment: "Shown when local changes made the preview out of date")
+            return String(localized: "Your library changed while you were reviewing. Nothing was applied.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when local changes made the preview out of date")
         case .serverChanged:
-            return String(localized: "The server or account changed. Nothing was applied.", comment: "Shown when the server changed while matching")
+            return String(localized: "The server or account changed. Nothing was applied.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Shown when the server changed while matching")
         }
     }
 }
@@ -244,15 +244,15 @@ private enum PluginMatchChangeText {
     static func title(_ kind: PluginMatchChangeKind) -> String {
         switch kind {
         case .removeFromLibrary:
-            return String(localized: "Remove from Ito library", comment: "Match Server State change: titles removed from Ito's library")
+            return String(localized: "Remove from Ito library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Match Server State change: titles removed from Ito's library")
         case .markUnread:
-            return String(localized: "Mark chapters unread", comment: "Match Server State change: chapters marked unread")
+            return String(localized: "Mark chapters unread", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Match Server State change: chapters marked unread")
         case .removeBookmarks:
-            return String(localized: "Remove bookmarks", comment: "Match Server State change: bookmarks removed")
+            return String(localized: "Remove bookmarks", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Match Server State change: bookmarks removed")
         case .lowerPagePosition:
-            return String(localized: "Lower page position", comment: "Match Server State change: reading positions moved back")
+            return String(localized: "Lower page position", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Match Server State change: reading positions moved back")
         case .addToLibrary:
-            return String(localized: "Add to Ito library", comment: "Match Server State change: titles added to Ito's library")
+            return String(localized: "Add to Ito library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Match Server State change: titles added to Ito's library")
         }
     }
 }

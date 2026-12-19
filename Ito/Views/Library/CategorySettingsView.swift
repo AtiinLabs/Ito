@@ -55,7 +55,7 @@ struct CategorySettingsView: View {
             }
         }
         .confirmationDialog(
-            "Delete \(viewModel.categoryPendingDeletion?.name ?? String(localized: "List"))?",
+            "Delete \(viewModel.categoryPendingDeletion?.name ?? String(localized: "List", bundle: AppLocalization.bundle, locale: AppLocalization.locale))?",
             isPresented: deleteConfirmationBinding,
             titleVisibility: .visible
         ) {
@@ -73,20 +73,20 @@ struct CategorySettingsView: View {
             addCategorySheet
         }
         .alert(
-            viewModel.failure?.alertTitle ?? String(localized: "List Change Failed"),
+            viewModel.failure?.alertTitle ?? String(localized: "List Change Failed", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
             isPresented: settingsFailureBinding
         ) {
             Button("OK", role: .cancel) {
                 viewModel.dismissFailure()
             }
         } message: {
-            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again."))
+            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         }
     }
 
     private var deleteMessage: String {
-        let fallbackName = viewModel.systemCategory?.displayName ?? String(localized: "Uncategorized")
-        return String(localized: "Items only in this list move to \(fallbackName). Nothing is removed from your library.")
+        let fallbackName = viewModel.systemCategory?.displayName ?? String(localized: "Uncategorized", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        return String(localized: "Items only in this list move to \(fallbackName). Nothing is removed from your library.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     private var deleteConfirmationBinding: Binding<Bool> {
@@ -146,14 +146,14 @@ struct CategorySettingsView: View {
         }
         .interactiveDismissDisabled(viewModel.isCreating)
         .alert(
-            viewModel.failure?.alertTitle ?? String(localized: "List Not Created"),
+            viewModel.failure?.alertTitle ?? String(localized: "List Not Created", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
             isPresented: createFailureBinding
         ) {
             Button("OK", role: .cancel) {
                 viewModel.dismissFailure()
             }
         } message: {
-            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again."))
+            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         }
     }
 
@@ -203,14 +203,14 @@ struct EditCategoryView: View {
             dismiss()
         }
         .alert(
-            viewModel.failure?.alertTitle ?? String(localized: "List Not Renamed"),
+            viewModel.failure?.alertTitle ?? String(localized: "List Not Renamed", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
             isPresented: renameFailureBinding
         ) {
             Button("OK", role: .cancel) {
                 viewModel.dismissFailure()
             }
         } message: {
-            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again."))
+            Text(viewModel.failure?.alertMessage ?? String(localized: "Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {

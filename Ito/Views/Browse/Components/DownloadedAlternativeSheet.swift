@@ -209,26 +209,36 @@ struct DownloadedAlternativeSheet: View {
         case .selection(.unavailable):
             return String(
                 localized: "Saved copies aren't available on this device.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Downloaded versions sheet: offline storage is not available"
             )
         case .selection(.inventoryUnavailable):
             return String(
                 localized: "The saved copies couldn't be read. Close this and try again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Downloaded versions sheet: reading the list of saved copies failed"
             )
         case .selection(.selectionChanged):
             return String(
                 localized: "The saved copies of this chapter changed. Close this and choose again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Downloaded versions sheet: the listed copy is no longer the one that is stored"
             )
         case .selection(.sourceChanged):
             return String(
                 localized: "This source's settings changed. Close this and choose again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Downloaded versions sheet: the source's configuration changed after the list was read"
             )
         case .selection(.unsupportedMediaKind):
             return String(
                 localized: "This kind of series has no saved chapters to choose from.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Downloaded versions sheet: the series cannot have saved chapter copies"
             )
         }

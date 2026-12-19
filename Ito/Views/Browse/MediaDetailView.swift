@@ -124,7 +124,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                 }
             }
             .confirmationDialog(
-                String(localized: "Use Metered Data?", comment: "Confirmation for one download batch on cellular or a hotspot"),
+                String(localized: "Use Metered Data?", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Confirmation for one download batch on cellular or a hotspot"),
                 isPresented: Binding(
                     get: { viewModel.downloadBatch.meteredPrompt != nil },
                     // The dialog hides itself while a button's action is still to run: that action resolves the
@@ -134,10 +134,10 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                 titleVisibility: .visible,
                 presenting: viewModel.downloadBatch.meteredPrompt
             ) { prompt in
-                Button(String(localized: "Use Metered Data for This Batch", comment: "Grants cellular permission only to this exact download batch")) {
+                Button(String(localized: "Use Metered Data for This Batch", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Grants cellular permission only to this exact download batch")) {
                     viewModel.downloadBatch.resolveMeteredPrompt(prompt.id, useMeteredData: true)
                 }
-                Button(String(localized: "Queue and Wait for Wi-Fi", comment: "Queues downloads without cellular permission")) {
+                Button(String(localized: "Queue and Wait for Wi-Fi", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Queues downloads without cellular permission")) {
                     viewModel.downloadBatch.resolveMeteredPrompt(prompt.id, useMeteredData: false)
                 }
                 Button("Cancel", role: .cancel) { viewModel.downloadBatch.cancelMeteredPrompt() }
@@ -145,18 +145,18 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                 Text("This batch may use cellular data or a personal hotspot while the app stays in the foreground. Other downloads and prefetching are not approved.", comment: "Scope of temporary metered download permission")
             }
             .alert(
-                String(localized: "Switch groups?", comment: "Reader consent title: open one exact upload from another translation group"),
+                String(localized: "Switch groups?", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent title: open one exact upload from another translation group"),
                 // The buttons decide: a setter that cancelled could run before Continue's action.
                 isPresented: Binding(get: { viewModel.groupSwitchConsent != nil }, set: { _ in }),
                 presenting: viewModel.groupSwitchConsent
             ) { consent in
-                Button(String(localized: "Open This Upload", comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) { viewModel.confirmGroupSwitch(consent.id) }
+                Button(String(localized: "Open This Upload", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Reader consent alert button: opens the one upload from another translation group, for this reading only")) { viewModel.confirmGroupSwitch(consent.id) }
                 Button("Cancel", role: .cancel) { viewModel.cancelGroupSwitch() }
             } message: { consent in
                 Text(consent.message)
             }
             .alert(
-                replacementPreview?.title ?? String(localized: "Replace download"),
+                replacementPreview?.title ?? String(localized: "Replace download", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 isPresented: Binding(
                     get: { replacementPreview != nil },
                     set: { if !$0 { replacementPreview = nil } }
@@ -203,7 +203,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(showNavTitle ? viewModel.media.title : "")
             .confirmationDialog(
-                String(localized: "On the Server", comment: "Title of the list of actions the server offers for chapters; they run on the server, not on this iPhone"),
+                String(localized: "On the Server", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Title of the list of actions the server offers for chapters; they run on the server, not on this iPhone"),
                 isPresented: Binding(
                     get: { viewModel.serverActions.picker != nil },
                     set: { if !$0 { viewModel.serverActions.dismissPicker() } }
@@ -571,6 +571,8 @@ struct MediaDetailView<M: MediaDisplayable>: View {
             }
             .accessibilityLabel(String(
                 localized: "Dismiss",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Accessibility label of the button that closes the notice about downloads that were cancelled when a series was linked to another source."
             ))
         }
@@ -582,6 +584,8 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(String(
                 localized: "Showing saved details. They refresh when the source is available again.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Notice above a saved series shown from this device's saved copy because its source is not installed, is incompatible, or failed to load. The details refresh once the source works again."
             ))
             OfflineNoticeUpdatedLine(notice: notice)
@@ -600,6 +604,8 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                     .foregroundStyle(.secondary)
                 Text(String(
                     localized: "Offline — showing saved details",
+                    bundle: AppLocalization.bundle,
+                    locale: AppLocalization.locale,
                     comment: "Notice above a saved series whose details could not be refreshed because the device has no network. The details shown are the ones saved on this device."
                 ))
                 .font(.subheadline)
@@ -687,9 +693,9 @@ struct MediaDetailView<M: MediaDisplayable>: View {
 
     private var resumeTitle: String {
         if viewModel.isResumeRereading {
-            return viewModel.media is Anime ? String(localized: "Watch Again") : String(localized: "Read Again")
+            return viewModel.media is Anime ? String(localized: "Watch Again", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Read Again", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
-        return viewModel.hasReadProgress ? String(localized: "Resume") : String(localized: "Start")
+        return viewModel.hasReadProgress ? String(localized: "Resume", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Start", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     private var resumeIcon: String {
@@ -702,7 +708,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
         allChapterCount: Int,
         displayedChapterCount: Int
     ) -> some View {
-        let title = viewModel.media is Anime ? String(localized: "Episodes") : String(localized: "Chapters")
+        let title = viewModel.media is Anime ? String(localized: "Episodes", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Chapters", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         let isFiltered = viewModel.filterOption != .all || viewModel.sortOrder != .descending
         return VStack(spacing: 12) {
             HStack(alignment: .center) {
@@ -913,7 +919,7 @@ struct MediaDetailView<M: MediaDisplayable>: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .empty:
-                    relinkEmptyState(message: String(localized: "No results found. Try again."))
+                    relinkEmptyState(message: String(localized: "No results found. Try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
                 case .failure(let message):
                     relinkEmptyState(message: message)
                 case .results:

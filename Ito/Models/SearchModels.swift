@@ -158,10 +158,10 @@ public enum SearchScope: String, CaseIterable, Identifiable {
 
     public var localizedTitle: String {
         switch self {
-        case .all: return String(localized: "All")
-        case .manga: return String(localized: "Manga")
-        case .anime: return String(localized: "Anime")
-        case .novel: return String(localized: "Novel")
+        case .all: return String(localized: "All", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .manga: return String(localized: "Manga", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .anime: return String(localized: "Anime", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .novel: return String(localized: "Novel", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 

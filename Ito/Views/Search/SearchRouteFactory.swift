@@ -530,6 +530,8 @@ struct AppViewFactory {
         switch destination {
         case .appearance:
             makeAppearanceSettingsView()
+        case .language:
+            makeLanguageSettingsView()
         case .library:
             makeLibrarySettingsView()
         case .privacy:
@@ -551,6 +553,14 @@ struct AppViewFactory {
 
     func makeAppearanceSettingsView() -> AppearanceSettingsView {
         AppearanceSettingsView(viewModel: rootModels.appearanceSettingsViewModel)
+    }
+
+    func makeLanguageSettingsView() -> LanguageSettingsView {
+        LanguageSettingsView(controller: AppLanguageController.shared)
+    }
+
+    func makeLanguageSettingsRowDetail() -> LanguageSettingsRowDetail {
+        LanguageSettingsRowDetail(controller: AppLanguageController.shared)
     }
 
     func makeLibrarySettingsView() -> LibrarySettingsView {

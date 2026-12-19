@@ -125,11 +125,11 @@ struct SubscriptionRuleSheet: View {
     private var modeExplanation: String {
         switch model.draft.mode {
         case .newReleases:
-            String(localized: "Downloads chapters the source adds after the first check. Chapters already listed are not downloaded.", comment: "Rule sheet: explains the new releases mode")
+            String(localized: "Downloads chapters the source adds after the first check. Chapters already listed are not downloaded.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Rule sheet: explains the new releases mode")
         case .newAndFillUnread:
-            String(localized: "Also lets you review the unread chapters already listed and choose which to download. Nothing is downloaded until you approve it.", comment: "Rule sheet: explains the mode that also fills unread chapters")
+            String(localized: "Also lets you review the unread chapters already listed and choose which to download. Nothing is downloaded until you approve it.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Rule sheet: explains the mode that also fills unread chapters")
         case .maintainNextUnread:
-            String(localized: "Keeps the chapters after the last one you read downloaded as you read.", comment: "Rule sheet: explains the mode that keeps the next unread chapters downloaded")
+            String(localized: "Keeps the chapters after the last one you read downloaded as you read.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Rule sheet: explains the mode that keeps the next unread chapters downloaded")
         }
     }
 
@@ -229,13 +229,13 @@ struct SubscriptionRuleSheet: View {
     private var primaryTitle: String {
         switch model.primaryAction {
         case .turnOn:
-            String(localized: "Turn On", comment: "Rule sheet: create the rule and start checking")
+            String(localized: "Turn On", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Rule sheet: create the rule and start checking")
         case .save:
-            String(localized: "Save Changes", comment: "Rule sheet: save the edited rule")
+            String(localized: "Save Changes", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Rule sheet: save the edited rule")
         case .resume:
-            String(localized: "Resume", comment: "Rule sheet: enable a rule the person paused")
+            String(localized: "Resume", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Rule sheet: enable a rule the person paused")
         case .reviewAndTurnOn:
-            String(localized: "Review and Turn On", comment: "Rule sheet: enable a rule that came back from a backup or a source change, as shown")
+            String(localized: "Review and Turn On", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Rule sheet: enable a rule that came back from a backup or a source change, as shown")
         }
     }
 

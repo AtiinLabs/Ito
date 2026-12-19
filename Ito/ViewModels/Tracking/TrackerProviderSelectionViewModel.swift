@@ -68,13 +68,13 @@ final class TrackerProviderSelectionViewModel: ObservableObject {
     func label(for providerID: String) -> String {
         switch summaries[providerID] ?? .notTracked {
         case .notTracked:
-            return String(localized: "Not tracked")
+            return String(localized: "Not tracked", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .loading:
-            return String(localized: "Checking…")
+            return String(localized: "Checking…", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .notOnList:
-            return String(localized: "Not on list")
+            return String(localized: "Not on list", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .unavailable:
-            return String(localized: "Tracked")
+            return String(localized: "Tracked", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .entry(let status, let progress):
             let statusLabel = TrackerDetailsViewModel.statusLabel(for: status, isReadingFormat: isReadingFormat)
             guard let progress else { return statusLabel }

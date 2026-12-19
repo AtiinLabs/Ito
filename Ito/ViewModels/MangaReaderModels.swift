@@ -183,11 +183,13 @@ extension MangaReaderViewModel {
     ) -> MangaReaderPresence {
         MangaReaderPresence(
             details: entry.title,
-            state: String(localized: "Reading \(ReaderChapterTitle.text(title: chapter.title, number: chapter.chapterNumber))", comment: "Discord status: the chapter being read"),
+            state: String(localized: "Reading \(ReaderChapterTitle.text(title: chapter.title, number: chapter.chapterNumber))", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: the chapter being read"),
             activityType: 3,
             detailsURL: anilistID.map { "https://anilist.co/manga/\($0)" },
             largeImageText: String(
-                localized: "Reading from \(chapter.scanlator ?? String(localized: "Official", comment: "Discord status: chapter from the official release")) at \(pluginName ?? String(localized: "Unknown Plugin"))",
+                localized: "Reading from \(chapter.scanlator ?? String(localized: "Official", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Discord status: chapter from the official release")) at \(pluginName ?? String(localized: "Unknown Plugin", bundle: AppLocalization.bundle, locale: AppLocalization.locale))",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Discord status: scanlation group, then source name"
             ),
             imageURL: entry.cover,

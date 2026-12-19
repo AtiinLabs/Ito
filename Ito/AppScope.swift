@@ -40,6 +40,8 @@ struct PreparedApplicationDependencies {
     let downloadPresets: DownloadPresetStore?
     /// The commands of automatic downloads; unavailable when there is no offline store.
     let automaticDownloads: any AutomaticDownloadServing
+    /// What first-run onboarding reads and writes; unavailable in scopes composed without it, which never onboard.
+    let onboarding: PreparedOnboardingDependencies
 
     init(
         settings: PreparedSettingsDependencies,
@@ -75,7 +77,8 @@ struct PreparedApplicationDependencies {
         downloadsOverview: (any DownloadsOverviewServing)? = nil,
         downloadsThumbnails: any DownloadsThumbnailServing = UnavailableDownloadsThumbnails(),
         downloadPresets: DownloadPresetStore? = nil,
-        automaticDownloads: any AutomaticDownloadServing = UnavailableAutomaticDownloads()
+        automaticDownloads: any AutomaticDownloadServing = UnavailableAutomaticDownloads(),
+        onboarding: PreparedOnboardingDependencies? = nil
     ) {
         self.settings = settings
         self.tracking = tracking ?? .unavailable()
@@ -111,6 +114,7 @@ struct PreparedApplicationDependencies {
         self.downloadsThumbnails = downloadsThumbnails
         self.downloadPresets = downloadPresets
         self.automaticDownloads = automaticDownloads
+        self.onboarding = onboarding ?? .unavailable()
     }
 
     static func production(
@@ -144,7 +148,8 @@ struct PreparedApplicationDependencies {
         /// Whether the device is offline; never offline when not composed.
         connectivity: (any ConnectivityServing)? = nil,
         /// Durable Library covers; none when not composed.
-        coverThumbnails: (any LibraryCoverThumbnailServing)? = nil
+        coverThumbnails: (any LibraryCoverThumbnailServing)? = nil,
+        onboarding: PreparedOnboardingDependencies? = nil
     ) -> Self {
         let fileOperations = LocalBrowsePluginFileOperations(
             pluginsDirectory: browsePluginsDirectory
@@ -307,7 +312,8 @@ struct PreparedApplicationDependencies {
             downloadsOverview: downloads.map { LiveDownloadsOverview(center: $0.center, store: $0.store) },
             downloadsThumbnails: LibraryDownloadsThumbnails(covers: covers),
             downloadPresets: downloads?.presets,
-            automaticDownloads: automaticDownloads ?? UnavailableAutomaticDownloads()
+            automaticDownloads: automaticDownloads ?? UnavailableAutomaticDownloads(),
+            onboarding: onboarding
         )
     }
 }
@@ -324,6 +330,7 @@ final class RootModelStore {
     private let makeStorageSettingsViewModel: () -> StorageSettingsViewModel
     private let makeNetworkSettingsViewModel: () -> NetworkSettingsViewModel
     private let makeDebugLogViewModel: () -> DebugLogViewModel
+    private let makeOnboardingModel: () -> OnboardingFlowModel
     private var storedSearchViewModel: SearchViewModel?
     private var storedLibraryViewModel: LibraryViewModel?
     private var storedBrowseViewModel: BrowseViewModel?
@@ -334,6 +341,7 @@ final class RootModelStore {
     private var storedStorageSettingsViewModel: StorageSettingsViewModel?
     private var storedNetworkSettingsViewModel: NetworkSettingsViewModel?
     private var storedDebugLogViewModel: DebugLogViewModel?
+    private var storedOnboardingModel: OnboardingFlowModel?
 
     init(
         preparedDependencies: PreparedApplicationDependencies,
@@ -342,7 +350,8 @@ final class RootModelStore {
         libraryTabRouter: any LibraryTabRouting,
         browseMessagePresenter: any BrowseMessagePresenting,
         debugLogMessagePresenter: any DebugLogMessagePresenting,
-        libraryMessagePresenter: any LibraryMessagePresenting
+        libraryMessagePresenter: any LibraryMessagePresenting,
+        onboardingRouter: any OnboardingDestinationRouting
     ) {
         makeLibraryViewModel = {
             LibraryViewModel(
@@ -407,6 +416,13 @@ final class RootModelStore {
             NetworkSettingsViewModel(
                 settingsStore: preparedDependencies.settings.settingsStore,
                 siteDataClearer: preparedDependencies.settings.siteDataClearer
+            )
+        }
+        makeOnboardingModel = {
+            OnboardingFlowModel(
+                dependencies: preparedDependencies.onboarding,
+                restoreService: preparedDependencies.backupSettings.service,
+                router: onboardingRouter
             )
         }
         makeDebugLogViewModel = {
@@ -527,6 +543,14 @@ final class RootModelStore {
     var hasLoadedDebugLogViewModel: Bool {
         storedDebugLogViewModel != nil
     }
+
+    /// The first-run flow every window of the app mirrors. Created once, on first read.
+    var onboardingModel: OnboardingFlowModel {
+        if let storedOnboardingModel { return storedOnboardingModel }
+        let model = makeOnboardingModel()
+        storedOnboardingModel = model
+        return model
+    }
 }
 
 @MainActor
@@ -586,7 +610,8 @@ final class AppScope {
             libraryTabRouter: router,
             browseMessagePresenter: AppMessageBrowseMessagePresenter(messageCenter: messageCenter),
             debugLogMessagePresenter: debugLogMessagePresenter,
-            libraryMessagePresenter: libraryMessagePresenter
+            libraryMessagePresenter: libraryMessagePresenter,
+            onboardingRouter: router
         )
         self.rootModels = rootModels
         self.viewFactory = AppViewFactory(
@@ -653,7 +678,8 @@ final class AppScope {
         downloads: DownloadStack? = nil,
         automaticDownloads: (any AutomaticDownloadServing)? = nil,
         connectivity: (any ConnectivityServing)? = nil,
-        coverThumbnails: (any LibraryCoverThumbnailServing)? = nil
+        coverThumbnails: (any LibraryCoverThumbnailServing)? = nil,
+        onboarding: PreparedOnboardingDependencies? = nil
     ) -> AppScope {
         AppScope(
             preparedDependencies: .production(
@@ -683,7 +709,8 @@ final class AppScope {
                 downloads: downloads,
                 automaticDownloads: automaticDownloads,
                 connectivity: connectivity,
-                coverThumbnails: coverThumbnails
+                coverThumbnails: coverThumbnails,
+                onboarding: onboarding
             )
         )
     }

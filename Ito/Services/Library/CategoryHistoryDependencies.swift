@@ -172,40 +172,40 @@ enum CategoryHistoryMessage: Equatable {
     var alertTitle: String {
         switch self {
         case .categoryCreateFailed, .categoryCreateAndAssignFailed:
-            return String(localized: "List Not Created")
+            return String(localized: "List Not Created", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryRenameFailed:
-            return String(localized: "List Not Renamed")
+            return String(localized: "List Not Renamed", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryDeleteFailed:
-            return String(localized: "List Not Deleted")
+            return String(localized: "List Not Deleted", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryReorderFailed:
-            return String(localized: "Lists Not Reordered")
+            return String(localized: "Lists Not Reordered", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryAssignmentFailed:
-            return String(localized: "List Assignment Not Saved")
+            return String(localized: "List Assignment Not Saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .historyDeleteFailed:
-            return String(localized: "History Item Not Deleted")
+            return String(localized: "History Item Not Deleted", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .historyClearFailed:
-            return String(localized: "History Not Cleared")
+            return String(localized: "History Not Cleared", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 
     var alertMessage: String {
         switch self {
         case .categoryCreateFailed:
-            return String(localized: "Your list couldn't be created. Please try again.")
+            return String(localized: "Your list couldn't be created. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryRenameFailed:
-            return String(localized: "Your list couldn't be renamed. Please try again.")
+            return String(localized: "Your list couldn't be renamed. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryDeleteFailed:
-            return String(localized: "Your list couldn't be deleted. Please try again.")
+            return String(localized: "Your list couldn't be deleted. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryReorderFailed:
-            return String(localized: "Your list order couldn't be saved. Please try again.")
+            return String(localized: "Your list order couldn't be saved. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryAssignmentFailed:
-            return String(localized: "The list assignment couldn't be saved. Please try again.")
+            return String(localized: "The list assignment couldn't be saved. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .categoryCreateAndAssignFailed:
-            return String(localized: "The new list and assignment couldn't be saved. Please try again.")
+            return String(localized: "The new list and assignment couldn't be saved. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .historyDeleteFailed:
-            return String(localized: "The history item couldn't be deleted. Please try again.")
+            return String(localized: "The history item couldn't be deleted. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .historyClearFailed:
-            return String(localized: "Your history couldn't be cleared. Please try again.")
+            return String(localized: "Your history couldn't be cleared. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }

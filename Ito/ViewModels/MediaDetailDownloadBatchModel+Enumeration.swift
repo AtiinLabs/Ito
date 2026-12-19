@@ -139,7 +139,7 @@ extension MediaDetailDownloadBatchModel {
 
     private static func message(for error: any Error) -> String {
         if let error = error as? PluginCallError { return error.message }
-        return String(localized: "The source couldn't complete this request.")
+        return String(localized: "The source couldn't complete this request.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 
     // MARK: - Presentation

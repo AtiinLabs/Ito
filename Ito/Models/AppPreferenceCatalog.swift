@@ -24,9 +24,9 @@ nonisolated public enum AppThemePreference: String, Codable, CaseIterable, Senda
 
     public var localizedTitle: String {
         switch self {
-        case .system: return String(localized: "System")
-        case .light: return String(localized: "Light")
-        case .dark: return String(localized: "Dark")
+        case .system: return String(localized: "System", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .light: return String(localized: "Light", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .dark: return String(localized: "Dark", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }
@@ -71,7 +71,7 @@ nonisolated public enum ImagePreloadCountPreference: Int, Codable, CaseIterable,
     case twenty = 20
 
     public var localizedTitle: String {
-        self == .none ? String(localized: "Off") : String(localized: "\(rawValue) images")
+        self == .none ? String(localized: "Off", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "\(rawValue) images", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
     }
 }
 
@@ -94,9 +94,9 @@ nonisolated public enum AdjacentChapterPrefetchPreference: Int, Codable, CaseIte
     /// `one` is the following chapter only; `two` adds the preceding one.
     public var localizedTitle: String {
         switch self {
-        case .none: String(localized: "No Adjacent Chapters", comment: "Adjacent chapter prefetch picker value: no neighbouring chapter is prefetched. The picker is in Settings, under the reader's chapter prefetch.")
-        case .one: String(localized: "Next Chapter Only", comment: "Adjacent chapter prefetch picker value: only the following chapter is prefetched. The picker is in Settings, under the reader's chapter prefetch.")
-        case .two: String(localized: "Next and Previous", comment: "Adjacent chapter prefetch: the following and the preceding chapter are prefetched")
+        case .none: String(localized: "No Adjacent Chapters", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Adjacent chapter prefetch picker value: no neighbouring chapter is prefetched. The picker is in Settings, under the reader's chapter prefetch.")
+        case .one: String(localized: "Next Chapter Only", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Adjacent chapter prefetch picker value: only the following chapter is prefetched. The picker is in Settings, under the reader's chapter prefetch.")
+        case .two: String(localized: "Next and Previous", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Adjacent chapter prefetch: the following and the preceding chapter are prefetched")
         }
     }
 }

@@ -35,8 +35,8 @@ struct VideoSurfaceGestures: UIViewRepresentable {
         view.isUserInteractionEnabled = enabled
         view.isAccessibilityElement = enabled
         view.accessibilityLabel = controlsVisible
-            ? String(localized: "Hide Playback Controls", comment: "Accessibility action on the video surface")
-            : String(localized: "Show Playback Controls", comment: "Accessibility action on the video surface")
+            ? String(localized: "Hide Playback Controls", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility action on the video surface")
+            : String(localized: "Show Playback Controls", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Accessibility action on the video surface")
     }
 
     static func dismantleUIView(_ view: Surface, coordinator: ()) {

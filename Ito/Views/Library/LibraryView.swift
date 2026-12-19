@@ -100,8 +100,8 @@ struct LibraryView: View {
         }
         .alert(isPresented: alertBinding) {
             Alert(
-                title: Text(viewModel.alert?.title ?? String(localized: "Backup Error")),
-                message: Text(viewModel.alert?.message ?? String(localized: "The operation failed.")),
+                title: Text(viewModel.alert?.title ?? String(localized: "Backup Error", bundle: AppLocalization.bundle, locale: AppLocalization.locale)),
+                message: Text(viewModel.alert?.message ?? String(localized: "The operation failed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)),
                 dismissButton: .default(Text("OK")) {
                     viewModel.dismissAlert()
                 }
@@ -137,6 +137,8 @@ struct LibraryView: View {
                 OfflineBanner(
                     text: String(
                         localized: "Offline — showing saved Library",
+                        bundle: AppLocalization.bundle,
+                        locale: AppLocalization.locale,
                         comment: "Banner above the Library grid while the device has no network. The series, details and covers shown are the ones saved on this device."
                     ),
                     systemImage: "wifi.slash"
@@ -365,7 +367,7 @@ struct LibraryView: View {
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    pillButton(title: String(localized: "All", comment: "Filter chip: show every list"), id: nil)
+                    pillButton(title: String(localized: "All", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Filter chip: show every list"), id: nil)
                     ForEach(viewModel.categories) { category in
                         pillButton(title: category.name, id: category.id)
                     }
@@ -437,8 +439,8 @@ struct LibraryView: View {
                 }
                 .accessibilityLabel(
                     viewModel.layoutStyle == .sectioned
-                        ? String(localized: "Switch to tabbed layout")
-                        : String(localized: "Switch to sectioned layout")
+                        ? String(localized: "Switch to tabbed layout", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+                        : String(localized: "Switch to sectioned layout", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                 )
                 if viewModel.hasItems {
                     Button {
@@ -788,11 +790,15 @@ struct LibraryItemView: View {
         if item.isAnime {
             return String(
                 localized: "Read \(progress.readCount) of \(progress.totalCount) episodes",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Accessibility value for a Library card's reading progress for an anime series. The placeholders are the number of episodes read and the total number of episodes. Plural-aware: the total can be 1."
             )
         }
         return String(
             localized: "Read \(progress.readCount) of \(progress.totalCount) chapters",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Accessibility value for a Library card's reading progress for a manga or novel series. The placeholders are the number of chapters read and the total number of chapters. Plural-aware: the total can be 1."
         )
     }

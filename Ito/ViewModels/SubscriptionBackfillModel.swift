@@ -100,15 +100,15 @@ nonisolated extension SubscriptionBackfillRefusal {
     var localizedExplanation: String {
         switch self {
         case .unavailable:
-            String(localized: "This rule has no accepted chapter list yet, or it is not turned on.", comment: "Automatic downloads: why unread chapters cannot be listed")
+            String(localized: "This rule has no accepted chapter list yet, or it is not turned on.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: why unread chapters cannot be listed")
         case .unsupportedMode:
-            String(localized: "This rule does not download unread chapters.", comment: "Automatic downloads: why unread chapters cannot be listed")
+            String(localized: "This rule does not download unread chapters.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: why unread chapters cannot be listed")
         case .numberOnlyReadState:
-            String(localized: "Your read marks only record chapter numbers, so Ito can't tell which exact chapters you have read. Nothing can be listed safely.", comment: "Automatic downloads: why unread chapters cannot be listed")
+            String(localized: "Your read marks only record chapter numbers, so Ito can't tell which exact chapters you have read. Nothing can be listed safely.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: why unread chapters cannot be listed")
         case .catalogUnreadable:
-            String(localized: "The saved chapter list can't be used. Wait for the next check.", comment: "Automatic downloads: why unread chapters cannot be listed")
+            String(localized: "The saved chapter list can't be used. Wait for the next check.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: why unread chapters cannot be listed")
         case .selectionUnreadable:
-            String(localized: "The group choice of this rule can't be read. Edit the rule first.", comment: "Automatic downloads: why unread chapters cannot be listed")
+            String(localized: "The group choice of this rule can't be read. Edit the rule first.", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Automatic downloads: why unread chapters cannot be listed")
         }
     }
 }

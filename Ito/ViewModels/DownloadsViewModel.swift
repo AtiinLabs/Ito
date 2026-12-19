@@ -124,7 +124,7 @@ final class DownloadsViewModel: ObservableObject {
                 }
                 if capacityChanged { Task { await self.refreshCapacity(session: current) } }
             case .failure:
-                message = String(localized: "Downloads couldn't be loaded. Open Downloads again to retry.",
+                message = String(localized: "Downloads couldn't be loaded. Open Downloads again to retry.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                                  comment: "Downloads manager: inventory observation failed")
             }
         }
@@ -233,9 +233,9 @@ final class DownloadsViewModel: ObservableObject {
             selectedJobs.subtract(rows.map(\.id))
         } catch {
             message = retry
-                ? String(localized: "Downloads couldn't be retried. Check the list before trying again.",
+                ? String(localized: "Downloads couldn't be retried. Check the list before trying again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                          comment: "Downloads manager bulk Retry failure")
-                : String(localized: "Downloads couldn't be cancelled. Check the list before trying again.",
+                : String(localized: "Downloads couldn't be cancelled. Check the list before trying again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                          comment: "Downloads manager bulk Cancel failure")
         }
     }
@@ -260,7 +260,7 @@ final class DownloadsViewModel: ObservableObject {
         }
         if !failures.isEmpty {
             let names = ListFormatter.localizedString(byJoining: failures)
-            message = String(localized: "Deleted downloads for \(succeeded) series. Deletion couldn't be completed for: \(names). Check the list; some downloads may already have been removed.",
+            message = String(localized: "Deleted downloads for \(succeeded) series. Deletion couldn't be completed for: \(names). Check the list; some downloads may already have been removed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                              comment: "Downloads manager partial delete result. Names identify the failed series; successful deletions are not rolled back.")
         }
         await refreshCapacity(session: session)
@@ -278,7 +278,7 @@ final class DownloadsViewModel: ObservableObject {
             let names = snapshot.downloaded.flatMap(\.rows).filter { editions.contains($0.id) }
                 .map { ReaderChapterTitle.text(title: $0.title, number: $0.number) }
             let list = ListFormatter.localizedString(byJoining: names)
-            message = String(localized: "Deletion couldn't be completed for: \(list). Check the list; some downloads may already have been removed.",
+            message = String(localized: "Deletion couldn't be completed for: \(list). Check the list; some downloads may already have been removed.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                              comment: "Downloads manager deletion failed or its cleanup failed after removing inventory. Never claims rollback.")
         }
         await refreshCapacity(session: session)
@@ -290,13 +290,13 @@ final class DownloadsViewModel: ObservableObject {
 
     /// Deleting a series also removes its queue entries, so the confirmation says both.
     static func deleteSeriesMessage(seriesCount: Int) -> String {
-        String(localized: "Saved chapters of \(seriesCount) series are deleted, and their queued downloads are cancelled.",
+        String(localized: "Saved chapters of \(seriesCount) series are deleted, and their queued downloads are cancelled.", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                comment: "Confirm deleting selected downloaded series. The count is the number of selected series; deletion also cancels their queued downloads.")
     }
 
     static func deleteConfirmation(_ rows: [DownloadListRow]) -> String {
         let size = bytes(rows.reduce(0) { $0 + $1.byteCount })
-        return String(localized: "Delete \(rows.count) downloaded chapters (\(size))?",
+        return String(localized: "Delete \(rows.count) downloaded chapters (\(size))?", bundle: AppLocalization.bundle, locale: AppLocalization.locale,
                       comment: "Confirm deletion of selected offline editions and their stored bytes")
     }
 }

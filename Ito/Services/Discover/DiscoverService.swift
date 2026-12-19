@@ -97,7 +97,7 @@ public actor DiscoverService {
         }
 
         let message = error.localizedDescription
-        let description = String(localized: "AniList couldn't complete this request: \(message)")
+        let description = String(localized: "AniList couldn't complete this request: \(message)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         let userInfo: [String: Any] = [NSLocalizedDescriptionKey: description, NSUnderlyingErrorKey: error]
         guard let status else {
             return NSError(domain: "DiscoverService", code: 0, userInfo: userInfo)

@@ -74,7 +74,7 @@ struct PlayerSettingsScreen: View {
             }
         }
         .alert(
-            String(localized: "Subtitles", comment: "Title of the alert shown when a Player setting fails"),
+            String(localized: "Subtitles", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Title of the alert shown when a Player setting fails"),
             isPresented: failurePresented,
             actions: {
                 Button(role: .cancel) {

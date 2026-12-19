@@ -31,16 +31,22 @@ struct LibraryRemovalRequest: Equatable {
         case (false, _):
             return String(
                 localized: "\(item.title) is also removed from your lists. Reading history and progress are kept.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Confirm removing a series from the Library. The placeholder is the series title."
             )
         case (true, true):
             return String(
                 localized: "\(item.title) is also removed from your lists. Reading history and progress are kept. Remove from Library keeps its \(savedChapterCount) downloaded chapters.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Confirm removing a series that has saved chapters. The dialog also has a Remove Library and Downloads button that deletes them, so the keeping is tied to the Remove from Library button. The first placeholder is the series title, the second the number of saved chapters."
             )
         case (true, false):
             return String(
                 localized: "\(item.title) is also removed from your lists. Reading history and progress are kept. Remove from Library keeps its downloads.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Confirm removing a series whose downloads are damaged or still queued. The dialog also has a Remove Library and Downloads button that deletes them, so the keeping is tied to the Remove from Library button. The placeholder is the series title."
             )
         }
@@ -61,10 +67,12 @@ enum LibraryAlert: Equatable {
     var title: String {
         switch self {
         case .exportGenerationFailed, .exporterFailed:
-            return String(localized: "Backup Error")
+            return String(localized: "Backup Error", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .exportOmittedRows:
             return String(
                 localized: "Backup Saved Without Some Items",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Alert title after a backup was saved but some chapter bookmarks or category mappings could not be included."
             )
         }
@@ -73,12 +81,14 @@ enum LibraryAlert: Equatable {
     var message: String {
         switch self {
         case .exportGenerationFailed:
-            return String(localized: "The library backup could not be generated. Please try again.")
+            return String(localized: "The library backup could not be generated. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .exporterFailed:
-            return String(localized: "The library backup could not be exported. Please try again.")
+            return String(localized: "The library backup could not be exported. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .exportOmittedRows(let count):
             return String(
                 localized: "The backup was saved, but some chapter bookmarks or category mappings have keys too long to include and were left out (\(count)).",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Backup export note. The placeholder is the number of chapter bookmarks and category mappings left out of the saved backup."
             )
         }

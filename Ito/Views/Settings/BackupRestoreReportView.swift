@@ -10,7 +10,7 @@ struct BackupRestoreReportView: View {
                 Section("Restore") {
                     valueRow(
                         "Mode",
-                        report.mode == .wipe ? String(localized: "Wipe and replace") : String(localized: "Merge")
+                        report.mode == .wipe ? String(localized: "Wipe and replace", bundle: AppLocalization.bundle, locale: AppLocalization.locale) : String(localized: "Merge", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                     )
                 }
 
@@ -89,40 +89,50 @@ struct BackupRestoreReportView: View {
 extension BackupComponent {
     var displayName: String {
         switch self {
-        case .libraryCore: String(localized: "Library", comment: "Backup component name for library entries")
-        case .readingHistory: String(localized: "Reading history")
-        case .sourceMappings: String(localized: "Source mappings")
-        case .scalarAppPreferences: String(localized: "App preferences")
-        case .readProgressAndResume: String(localized: "Read progress and resume")
-        case .trackerLinks: String(localized: "Tracker links")
-        case .updateBadges: String(localized: "Update badges")
-        case .repositories: String(localized: "Repositories")
-        case .userImporterAliases: String(localized: "Importer aliases")
-        case .pluginIdentityAndAliases: String(localized: "Plugin identities")
-        case .pluginSettings: String(localized: "Plugin settings")
+        case .libraryCore: String(localized: "Library", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Backup component name for library entries")
+        case .readingHistory: String(localized: "Reading history", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .sourceMappings: String(localized: "Source mappings", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .scalarAppPreferences: String(localized: "App preferences", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .readProgressAndResume: String(localized: "Read progress and resume", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .trackerLinks: String(localized: "Tracker links", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .updateBadges: String(localized: "Update badges", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .repositories: String(localized: "Repositories", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .userImporterAliases: String(localized: "Importer aliases", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .pluginIdentityAndAliases: String(localized: "Plugin identities", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .pluginSettings: String(localized: "Plugin settings", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .chapterBookmarks: String(
             localized: "Chapter bookmarks",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Backup component for saved chapter bookmarks"
         )
         case .pluginSyncConfiguration: String(
             localized: "Source sync preferences",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Backup component for sync choices and category mappings, not permission to sync"
         )
-        case .legacyUnscopedMediaState: String(localized: "Unresolved legacy media")
-        case .savedLibraryThumbnails: String(localized: "Saved cover thumbnails")
+        case .legacyUnscopedMediaState: String(localized: "Unresolved legacy media", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+        case .savedLibraryThumbnails: String(localized: "Saved cover thumbnails", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         case .downloadPresets: String(
             localized: "Download presets",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Backup restore report: the component holding the user's custom download presets."
         )
         case .automaticDownloadRules: String(
             localized: "Automatic download rules",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Backup restore report: the component holding automatic download rules, restored paused."
         )
         case .subtitleSeriesChoices: String(
             localized: "Subtitle series choices",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
             comment: "Backup restore report: subtitle series picks and per-series delays."
         )
-        case .legacyStateArchive: String(localized: "Legacy archive")
+        case .legacyStateArchive: String(localized: "Legacy archive", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         }
     }
 }
@@ -130,12 +140,12 @@ extension BackupComponent {
 private extension ComponentOutcome {
     var summary: String {
         [
-            String(localized: "inserted \(inserted)"),
-            String(localized: "replaced \(replaced)"),
-            String(localized: "preserved \(preservedLocal)"),
-            String(localized: "skipped \(skipped)"),
-            String(localized: "unresolved \(unresolved)"),
-            String(localized: "repaired \(dependencyRepaired)")
+            String(localized: "inserted \(inserted)", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
+            String(localized: "replaced \(replaced)", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
+            String(localized: "preserved \(preservedLocal)", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
+            String(localized: "skipped \(skipped)", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
+            String(localized: "unresolved \(unresolved)", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
+            String(localized: "repaired \(dependencyRepaired)", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
         ].joined(separator: " · ")
     }
 }

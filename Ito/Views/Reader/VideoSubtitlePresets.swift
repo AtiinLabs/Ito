@@ -13,15 +13,15 @@ nonisolated enum VideoSubtitlePreset: CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .standard:
-            return String(localized: "Default", comment: "Subtitle appearance preset that restores the default look")
+            return String(localized: "Default", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle appearance preset that restores the default look")
         case .classicYellow:
-            return String(localized: "Classic Yellow", comment: "Subtitle appearance preset with yellow text and an outline")
+            return String(localized: "Classic Yellow", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle appearance preset with yellow text and an outline")
         case .outline:
-            return String(localized: "Outline", comment: "Subtitle appearance preset with white text and a heavy outline")
+            return String(localized: "Outline", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle appearance preset with white text and a heavy outline")
         case .boxed:
-            return String(localized: "Boxed", comment: "Subtitle appearance preset with text on a dark rounded box")
+            return String(localized: "Boxed", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle appearance preset with text on a dark rounded box")
         case .large:
-            return String(localized: "Large", comment: "Subtitle appearance preset with larger text")
+            return String(localized: "Large", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Subtitle appearance preset with larger text")
         }
     }
 

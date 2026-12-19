@@ -18,21 +18,29 @@ nonisolated enum OfflineReadError: Error, Equatable, LocalizedError, Sendable {
         case .notDownloaded:
             String(
                 localized: "This chapter isn't downloaded.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Shown when a chapter has no offline copy and no installed source can load it. Used as the reader's load-failure text and as a notice on the series details screen."
             )
         case .protectedDataUnavailable:
             String(
                 localized: "Unlock your device to read this chapter.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Reader failure: the offline copy is stored under data protection and the device is locked."
             )
         case .localCopyUnavailable:
             String(
                 localized: "This saved copy is no longer available.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Reader failure after choosing a specific downloaded alternative that became unavailable."
             )
         case .localCopyDamaged:
             String(
                 localized: "This saved copy is damaged and can't be read.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
                 comment: "Reader failure after integrity verification fails for a specifically chosen downloaded alternative."
             )
         }
