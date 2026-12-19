@@ -131,10 +131,12 @@ nonisolated enum VideoSubtitleOverlayMetrics {
     static let textInsetX: CGFloat = 16
     static let textInsetY: CGFloat = 8
     static let spacing: CGFloat = 4
-    /// Height of the bottom transport bar, which a bottom cue is lifted above while controls are visible.
-    static let transportHeight: CGFloat = 128
-    /// Height of the top controls, which a top cue is lowered below while controls are visible.
-    static let topControlsHeight: CGFloat = 96
+    /// Height of the bottom transport bar (44 pt timeline, the time labels and its padding) plus a small gap. A bottom
+    /// cue is lifted above it while controls are visible; overstating it pushed cues into the middle of short
+    /// landscape screens.
+    static let transportHeight: CGFloat = 80
+    /// Height of the top controls (44 pt buttons below a 4 pt inset) plus a small gap. A top cue is lowered below it.
+    static let topControlsHeight: CGFloat = 56
 }
 
 /// Subtitle cues drawn with UIKit labels in rounded window and background boxes over the video.
