@@ -17,6 +17,14 @@ struct PersistedBackupRestoreTests {
         defer { target.cleanup() }
         let manager = try Self.makeManager(target: target)
         let backupURL = try Self.stageBackup(beside: target)
+        // The fixture predates add dates; restore estimates them from each series' earliest list link.
+        let backupAddDates: [String: Date] = try {
+            let backup = try DatabaseQueue(path: backupURL.path)
+            return try backup.read { db in
+                let rows = try Row.fetchAll(db, sql: "SELECT itemId, MIN(addedAt) AS addedAt FROM itemCategoryLink GROUP BY itemId")
+                return Dictionary(uniqueKeysWithValues: rows.map { ($0["itemId"] as String, $0["addedAt"] as Date) })
+            }
+        }()
 
         _ = try await manager.restoreBackup(from: backupURL, mode: mode)
 
@@ -34,6 +42,7 @@ struct PersistedBackupRestoreTests {
             #expect(row.rawPayload == (try fixture.payload()))
             #expect(row.knownChapterCount == (fixture.kind == .manga ? 5 : fixture.kind == .novel ? 4 : 3))
             #expect(row.knownChapterCountBasis == nil, "Legacy backups must not claim the exact-key basis")
+            #expect(row.addedAt != nil && row.addedAt == backupAddDates[fixture.id], "Missing add date for \(fixture.id)")
             PersistedExpectations.check(try await JSONDeferredPluginPayloadDecoder().decode(row), fixture)
         }
         #expect(rows["manga-abi1"]?.anilistId == 4242)

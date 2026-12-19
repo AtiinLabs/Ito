@@ -156,7 +156,7 @@ struct LibraryView: View {
                 updateFailureSection
                 LibraryNoResultsView(
                     searchText: viewModel.searchText,
-                    isFiltered: viewModel.offlineFacet != .all,
+                    isFiltered: viewModel.isFiltering,
                     isAwaitingOfflineProofs: viewModel.isAwaitingOfflineProofs
                 )
             } else {

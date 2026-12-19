@@ -524,6 +524,8 @@ struct JSONDeferredPluginPayloadDecoder: DeferredPluginPayloadDecoding {
 
 enum LibraryMessage: Equatable {
     case layoutPersistenceFailed
+    /// The chosen order could not be saved; the Library returned to the saved order.
+    case sortPersistenceFailed
     case itemRemovalFailed
     /// The series left the Library, but its downloads could not be deleted.
     case downloadsNotDeleted
@@ -548,6 +550,8 @@ final class AppMessageLibraryPresenter: LibraryMessagePresenting {
         switch message {
         case .layoutPersistenceFailed:
             messageCenter.publish(.libraryLayoutPersistenceFailed)
+        case .sortPersistenceFailed:
+            messageCenter.publish(.librarySortPersistenceFailed)
         case .itemRemovalFailed:
             messageCenter.publish(.libraryItemRemovalFailed)
         case .downloadsNotDeleted:

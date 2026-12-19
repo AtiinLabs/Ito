@@ -83,19 +83,24 @@ extension LibraryViewModel {
         persistSort(newSort)
     }
 
-    /// Saves the order. The newest write wins; a failed save keeps the order for this session.
+    /// Saves the order. When the newest write finishes, the stored order is the authority: a failed save returns to it
+    /// and says so, and a restore that landed meanwhile wins.
     private func persistSort(_ sort: LibrarySort) {
         let writeID = UUID()
         sortWriteID = writeID
         let preference = sortPreference
         Task { @MainActor [weak self] in
+            var failed = false
             do {
                 try await preference.persistLibrarySort(sort.rawValue)
             } catch {
+                failed = true
                 AppLogger.general.error("[Library] Could not save the sort order: \(error)")
             }
             guard let self, sortWriteID == writeID else { return }
             sortWriteID = nil
+            if failed { libraryMessages.present(.sortPersistenceFailed) }
+            applyStoredSort(preference.storedLibrarySort)
         }
     }
 }

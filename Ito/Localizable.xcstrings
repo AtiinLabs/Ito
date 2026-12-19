@@ -3115,7 +3115,10 @@
 
     },
     "Filter" : {
-      "comment" : "History: filter button\nLibrary Sort & Filter: header of the filters."
+      "comment" : "History: filter button"
+    },
+    "Filter By" : {
+      "comment" : "Library Sort & Filter: header of the filters."
     },
     "Filter unavailable" : {
       "comment" : "Title of the alert shown when a home filter cannot be applied because the source cannot browse."
@@ -3244,6 +3247,9 @@
     },
     "Has New Chapters" : {
       "comment" : "Library filter: only series where the last update check found new chapters or episodes."
+    },
+    "Has Progress" : {
+      "comment" : "Library filter: series with a chapter or episode opened or marked read."
     },
     "Has Saved Chapters" : {
       "comment" : "Library filter: series with at least one chapter saved on this device."
@@ -4161,7 +4167,7 @@
 
     },
     "Newest First" : {
-      "comment" : "Library order direction: most recent dates first."
+      "comment" : "Sort direction: the most recent first."
     },
     "Next" : {
       "comment" : "Featured carousel control: shows the next item."
@@ -4267,6 +4273,9 @@
     "No Plugins Installed" : {
 
     },
+    "No Progress" : {
+      "comment" : "Library filter: series with no chapter or episode opened or marked read."
+    },
     "No Repositories" : {
 
     },
@@ -4370,10 +4379,10 @@
       "comment" : "Empty state title when a series search has no results"
     },
     "No series match this filter." : {
-      "comment" : "Library: shown when the saved-chapter filter matches no series and the search is empty."
+      "comment" : "Library: shown when the Library's filters match no series and the search is empty."
     },
     "No series match this search and filter." : {
-      "comment" : "Library: shown when the search text and the saved-chapter filter together match no series."
+      "comment" : "Library: shown when the search text and the Library's filters together match no series."
     },
     "No server actions" : {
       "comment" : "Series details: the server offers no action for the chosen chapters."
@@ -4404,9 +4413,6 @@
     },
     "Not Now" : {
       "comment" : "Automatic downloads alert: leave notifications off\nDismisses the server connection review without connecting"
-    },
-    "Not Started" : {
-      "comment" : "Library filter: series with no chapter or episode opened or marked read."
     },
     "Not Tracked" : {
       "comment" : "Library filter: series not linked to any tracker."
@@ -4549,7 +4555,7 @@
       "comment" : "Notice above a saved series whose details could not be refreshed because the device has no network. The details shown are the ones saved on this device."
     },
     "Oldest First" : {
-      "comment" : "Library order direction: oldest dates first."
+      "comment" : "Sort direction: the oldest first."
     },
     "On" : {
       "comment" : "Mark Previous preview: sending read state to the server is turned on"
@@ -4688,6 +4694,9 @@
     },
     "Order" : {
       "comment" : "Library Sort & Filter: picker for the direction of the order, such as newest or oldest first."
+    },
+    "Order not saved" : {
+      "comment" : "Message title: the Library's chosen order could not be saved."
     },
     "Original" : {
       "comment" : "Discord status: video in its original language"
@@ -5161,13 +5170,16 @@
 
     },
     "Reading" : {
-      "comment" : "Library filter label: whether the series has been started.\nReader settings tab: reading options"
+      "comment" : "Reader settings tab: reading options"
     },
     "Reading %@" : {
       "comment" : "Discord status: the chapter being read"
     },
     "Reading Mode" : {
 
+    },
+    "Reading Progress" : {
+      "comment" : "Library filter label: whether any chapter or episode of the series was opened or marked read."
     },
     "Reading completion" : {
       "comment" : "Name of the separate feature that reports finished chapters to the source"
@@ -6274,7 +6286,7 @@
       "comment" : "Featured carousel button: opens the anime series at its first unwatched episode."
     },
     "Started" : {
-      "comment" : "Library filter: series with a chapter or episode opened or marked read."
+
     },
     "Started on the server" : {
       "comment" : "Series details: the server accepted a server action as work that is still running."
@@ -6675,6 +6687,9 @@
     },
     "The library layout could not be saved. Please try again." : {
 
+    },
+    "The library order could not be saved. Please try again." : {
+      "comment" : "Message detail: the Library's chosen order could not be saved, so it went back to the saved order."
     },
     "The library update check could not finish. Please try again." : {
 
@@ -7291,7 +7306,7 @@
 
     },
     "Tracked" : {
-      "comment" : "Library filter: series linked to AniList, MyAnimeList or MangaBaka."
+      "comment" : "Library filter: series linked to a tracker."
     },
     "Tracker Change Not Saved" : {
 

@@ -7,12 +7,16 @@ struct LibrarySortFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        // Read once per render: each switch's binding needs the whole set.
+        let kinds = viewModel.availableKinds
+        let sources = viewModel.availableSources
         NavigationView {
             Form {
                 sortSection
-                filterSection
-                if viewModel.availableSources.count > 1 {
-                    sourceSection
+                filterSection(kinds: kinds)
+                // A filter that is on stays visible, even when the Library no longer holds more than one value.
+                if sources.count > 1 || !viewModel.filters.sources.isEmpty {
+                    sourceSection(sources)
                 }
                 Section {
                     Button(role: .destructive) {
@@ -65,11 +69,15 @@ struct LibrarySortFilterSheet: View {
         }
     }
 
-    private var filterSection: some View {
-        Section {
-            if viewModel.availableKinds.count > 1 {
-                ForEach(viewModel.availableKinds, id: \.self) { kind in
-                    Toggle(isOn: kindBinding(kind)) { Self.title(for: kind) }
+    private func filterSection(kinds: [MediaKind]) -> some View {
+        let showsKinds = kinds.count > 1 || !viewModel.filters.kinds.isEmpty
+        return Section {
+            if showsKinds {
+                ForEach(kinds, id: \.self) { kind in
+                    let binding = selectionBinding(\.kinds, kind, all: Set(kinds))
+                    Toggle(isOn: binding) { Self.title(for: kind) }
+                        .disabled(Self.isLastShown(kind, in: viewModel.filters.kinds, all: Set(kinds)))
+                        .accessibilityIdentifier("libraryFilterKind.\(kind.rawValue)")
                 }
             }
             Toggle(isOn: filterBinding(\.newChaptersOnly)) {
@@ -78,15 +86,15 @@ struct LibrarySortFilterSheet: View {
             .accessibilityIdentifier("libraryFilterNewChapters")
             Picker(selection: filterBinding(\.started)) {
                 Text("Any", comment: "Library filter choice: the filter is off.").tag(LibraryTriStateFilter.any)
-                Text("Started", comment: "Library filter: series with a chapter or episode opened or marked read.").tag(LibraryTriStateFilter.yes)
-                Text("Not Started", comment: "Library filter: series with no chapter or episode opened or marked read.").tag(LibraryTriStateFilter.no)
+                Text("Has Progress", comment: "Library filter: series with a chapter or episode opened or marked read.").tag(LibraryTriStateFilter.yes)
+                Text("No Progress", comment: "Library filter: series with no chapter or episode opened or marked read.").tag(LibraryTriStateFilter.no)
             } label: {
-                Text("Reading", comment: "Library filter label: whether the series has been started.")
+                Text("Reading Progress", comment: "Library filter label: whether any chapter or episode of the series was opened or marked read.")
             }
             .accessibilityIdentifier("libraryFilterStarted")
             Picker(selection: filterBinding(\.tracked)) {
                 Text("Any", comment: "Library filter choice: the filter is off.").tag(LibraryTriStateFilter.any)
-                Text("Tracked", comment: "Library filter: series linked to AniList, MyAnimeList or MangaBaka.").tag(LibraryTriStateFilter.yes)
+                Text("Tracked", comment: "Library filter: series linked to a tracker.").tag(LibraryTriStateFilter.yes)
                 Text("Not Tracked", comment: "Library filter: series not linked to any tracker.").tag(LibraryTriStateFilter.no)
             } label: {
                 Text("Tracking", comment: "Library filter label: whether the series is linked to a tracker.")
@@ -103,18 +111,21 @@ struct LibrarySortFilterSheet: View {
                 .accessibilityIdentifier("libraryFilterSaved")
             }
         } header: {
-            Text("Filter", comment: "Library Sort & Filter: header of the filters.")
+            Text("Filter By", comment: "Library Sort & Filter: header of the filters.")
         } footer: {
-            if viewModel.availableKinds.count > 1 {
+            if showsKinds {
                 Text("Turn a content type off to hide it.", comment: "Library Sort & Filter: explains the content type switches.")
             }
         }
     }
 
-    private var sourceSection: some View {
-        Section {
-            ForEach(viewModel.availableSources) { source in
-                Toggle(source.name, isOn: sourceBinding(source.id))
+    private func sourceSection(_ sources: [LibrarySourceChoice]) -> some View {
+        let all = Set(sources.map(\.id))
+        return Section {
+            ForEach(sources) { source in
+                Toggle(source.name, isOn: selectionBinding(\.sources, source.id, all: all))
+                    .disabled(Self.isLastShown(source.id, in: viewModel.filters.sources, all: all))
+                    .accessibilityIdentifier("libraryFilterSource.\(source.id)")
             }
         } header: {
             Text("Sources", comment: "Library Sort & Filter: header of the switches that show or hide each source's series.")
@@ -146,37 +157,36 @@ struct LibrarySortFilterSheet: View {
         )
     }
 
-    /// On while the kind is shown. An empty selection shows every kind, so the first switch turned off selects the rest.
-    private func kindBinding(_ kind: MediaKind) -> Binding<Bool> {
-        let all = Set(viewModel.availableKinds)
-        return Binding(
-            get: { viewModel.filters.kinds.isEmpty || viewModel.filters.kinds.contains(kind) },
+    /// On while the value is shown. An empty selection shows every value, so the first switch turned off selects the rest.
+    private func selectionBinding<Element: Hashable>(
+        _ keyPath: WritableKeyPath<LibraryFilters, Set<Element>>,
+        _ element: Element,
+        all: Set<Element>
+    ) -> Binding<Bool> {
+        Binding(
+            get: { viewModel.filters[keyPath: keyPath].isEmpty || viewModel.filters[keyPath: keyPath].contains(element) },
             set: { isOn in
                 var filters = viewModel.filters
-                filters.kinds = Self.toggled(filters.kinds, kind, isOn: isOn, all: all)
-                viewModel.setFilters(filters)
-            }
-        )
-    }
-
-    private func sourceBinding(_ pluginID: String) -> Binding<Bool> {
-        let all = Set(viewModel.availableSources.map(\.id))
-        return Binding(
-            get: { viewModel.filters.sources.isEmpty || viewModel.filters.sources.contains(pluginID) },
-            set: { isOn in
-                var filters = viewModel.filters
-                filters.sources = Self.toggled(filters.sources, pluginID, isOn: isOn, all: all)
+                filters[keyPath: keyPath] = Self.toggled(filters[keyPath: keyPath], element, isOn: isOn, all: all)
                 viewModel.setFilters(filters)
             }
         )
     }
 
     /// The selection after one switch changes. Selecting everything again stores the empty "all" selection, so the
-    /// filter turns off and later sources or kinds are shown too.
+    /// filter turns off and later sources or kinds are shown too. The last value shown cannot be hidden: an empty
+    /// selection would mean "all" and turn every switch back on.
     static func toggled<Element: Hashable>(_ selection: Set<Element>, _ element: Element, isOn: Bool, all: Set<Element>) -> Set<Element> {
         var result = selection.isEmpty ? all : selection
         if isOn { result.insert(element) } else { result.remove(element) }
+        if result.isEmpty { return selection }
         return result.isSuperset(of: all) ? [] : result
+    }
+
+    /// Whether this is the only value still shown, whose switch is then disabled.
+    static func isLastShown<Element: Hashable>(_ element: Element, in selection: Set<Element>, all: Set<Element>) -> Bool {
+        let shown = selection.isEmpty ? all : selection
+        return shown == [element]
     }
 
     // MARK: - Titles
@@ -206,8 +216,8 @@ struct LibrarySortFilterSheet: View {
             ]
         case .recentlyAdded, .recentlyRead, .latestUpdate:
             [
-                Direction(ascending: false, title: Text("Newest First", comment: "Library order direction: most recent dates first.")),
-                Direction(ascending: true, title: Text("Oldest First", comment: "Library order direction: oldest dates first."))
+                Direction(ascending: false, title: Text("Newest First", comment: "Sort direction: the most recent first.")),
+                Direction(ascending: true, title: Text("Oldest First", comment: "Sort direction: the oldest first."))
             ]
         case .newChapterCount:
             [
@@ -225,7 +235,7 @@ struct LibrarySortFilterSheet: View {
         }
     }
 
-    /// The name of a saved-chapter filter, shown in the sheet and announced on the toolbar button while active.
+    /// The name of a saved-chapter filter, shown in the sheet.
     static func title(for facet: LibraryOfflineFacet) -> Text {
         switch facet {
         case .all:

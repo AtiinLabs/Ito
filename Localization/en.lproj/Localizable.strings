@@ -1429,9 +1429,11 @@ VoiceOver hint of the next episode button with only the episode number */
 
 "Fill Video" = "Fill Video";
 
-/* History: filter button
-Library Sort & Filter: header of the filters. */
+/* History: filter button */
 "Filter" = "Filter";
+
+/* Library Sort & Filter: header of the filters. */
+"Filter By" = "Filter By";
 
 /* Title of the alert shown when a home filter cannot be applied because the source cannot browse. */
 "Filter unavailable" = "Filter unavailable";
@@ -1542,6 +1544,9 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 /* Library filter: only series where the last update check found new chapters or episodes. */
 "Has New Chapters" = "Has New Chapters";
+
+/* Library filter: series with a chapter or episode opened or marked read. */
+"Has Progress" = "Has Progress";
 
 /* Library filter: series with at least one chapter saved on this device. */
 "Has Saved Chapters" = "Has Saved Chapters";
@@ -2243,7 +2248,7 @@ Anime format: music video */
 
 "Newest" = "Newest";
 
-/* Library order direction: most recent dates first. */
+/* Sort direction: the most recent first. */
 "Newest First" = "Newest First";
 
 /* Featured carousel control: shows the next item. */
@@ -2319,6 +2324,9 @@ Anime format: music video */
 "No Plugins Available" = "No Plugins Available";
 
 "No Plugins Installed" = "No Plugins Installed";
+
+/* Library filter: series with no chapter or episode opened or marked read. */
+"No Progress" = "No Progress";
 
 "No Repositories" = "No Repositories";
 
@@ -2405,10 +2413,10 @@ Scanlator choice: the chapters whose source names no scanlator. */
 /* Empty state title when a series search has no results */
 "No series found" = "No series found";
 
-/* Library: shown when the saved-chapter filter matches no series and the search is empty. */
+/* Library: shown when the Library's filters match no series and the search is empty. */
 "No series match this filter." = "No series match this filter.";
 
-/* Library: shown when the search text and the saved-chapter filter together match no series. */
+/* Library: shown when the search text and the Library's filters together match no series. */
 "No series match this search and filter." = "No series match this search and filter.";
 
 /* Series details: the server offers no action for the chosen chapters. */
@@ -2436,9 +2444,6 @@ Scanlator choice: the chapters whose source names no scanlator. */
 /* Automatic downloads alert: leave notifications off
 Dismisses the server connection review without connecting */
 "Not Now" = "Not Now";
-
-/* Library filter: series with no chapter or episode opened or marked read. */
-"Not Started" = "Not Started";
 
 /* Library filter: series not linked to any tracker. */
 "Not Tracked" = "Not Tracked";
@@ -2561,7 +2566,7 @@ Subtitles button value when no subtitles are shown */
 /* Notice above a saved series whose details could not be refreshed because the device has no network. The details shown are the ones saved on this device. */
 "Offline — showing saved details" = "Offline — showing saved details";
 
-/* Library order direction: oldest dates first. */
+/* Sort direction: the oldest first. */
 "Oldest First" = "Oldest First";
 
 /* Mark Previous preview: sending read state to the server is turned on */
@@ -2689,6 +2694,9 @@ Subtitles button value when no subtitles are shown */
 
 /* Library Sort & Filter: picker for the direction of the order, such as newest or oldest first. */
 "Order" = "Order";
+
+/* Message title: the Library's chosen order could not be saved. */
+"Order not saved" = "Order not saved";
 
 /* Discord status: video in its original language */
 "Original" = "Original";
@@ -3011,14 +3019,16 @@ Sync topic: whether the server's read state is applied to Ito. */
 
 "Reader Settings" = "Reader Settings";
 
-/* Library filter label: whether the series has been started.
-Reader settings tab: reading options */
+/* Reader settings tab: reading options */
 "Reading" = "Reading";
 
 /* Discord status: the chapter being read */
 "Reading %@" = "Reading %@";
 
 "Reading Mode" = "Reading Mode";
+
+/* Library filter label: whether any chapter or episode of the series was opened or marked read. */
+"Reading Progress" = "Reading Progress";
 
 /* Name of the separate feature that reports finished chapters to the source */
 "Reading completion" = "Reading completion";
@@ -3889,7 +3899,6 @@ Anime format: special episode or release */
 /* Featured carousel button: opens the anime series at its first unwatched episode. */
 "Start Watching" = "Start Watching";
 
-/* Library filter: series with a chapter or episode opened or marked read. */
 "Started" = "Started";
 
 /* Series details: the server accepted a server action as work that is still running. */
@@ -4186,6 +4195,9 @@ Section header for subtitle text settings */
 "The library item could not be removed. Please try again." = "The library item could not be removed. Please try again.";
 
 "The library layout could not be saved. Please try again." = "The library layout could not be saved. Please try again.";
+
+/* Message detail: the Library's chosen order could not be saved, so it went back to the saved order. */
+"The library order could not be saved. Please try again." = "The library order could not be saved. Please try again.";
 
 "The library update check could not finish. Please try again." = "The library update check could not finish. Please try again.";
 
@@ -4675,7 +4687,7 @@ Automatic downloads: why unread chapters cannot be listed */
 
 "Track Series" = "Track Series";
 
-/* Library filter: series linked to AniList, MyAnimeList or MangaBaka. */
+/* Library filter: series linked to a tracker. */
 "Tracked" = "Tracked";
 
 "Tracker Change Not Saved" = "Tracker Change Not Saved";

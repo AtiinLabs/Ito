@@ -80,6 +80,7 @@ enum AppMessageKind: Equatable {
     /// A server action returned no result. It may or may not have reached the server.
     case mediaDetailServerActionNotFinished
     case libraryLayoutPersistenceFailed
+    case librarySortPersistenceFailed
     case libraryItemRemovalFailed
     /// The series left the Library, but its downloads are still stored.
     case libraryDownloadsNotDeleted
@@ -778,6 +779,17 @@ extension AppMessageKind {
                 style: .error,
                 title: String(localized: "Layout not saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale),
                 detail: String(localized: "The library layout could not be saved. Please try again.", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
+            )
+        case .librarySortPersistenceFailed:
+            return .init(
+                style: .error,
+                title: String(localized: "Order not saved", bundle: AppLocalization.bundle, locale: AppLocalization.locale, comment: "Message title: the Library's chosen order could not be saved."),
+                detail: String(
+                    localized: "The library order could not be saved. Please try again.",
+                    bundle: AppLocalization.bundle,
+                    locale: AppLocalization.locale,
+                    comment: "Message detail: the Library's chosen order could not be saved, so it went back to the saved order."
+                )
             )
         case .libraryItemRemovalFailed:
             return .init(

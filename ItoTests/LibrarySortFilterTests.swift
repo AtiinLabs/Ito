@@ -110,7 +110,28 @@ final class LibrarySortFilterTests: XCTestCase {
         XCTAssertEqual(restored, [])
     }
 
+    func testTheLastShownSwitchCannotBeTurnedOff() {
+        let all: Set = ["a", "b"]
+        XCTAssertEqual(LibrarySortFilterSheet.toggled(["a"], "a", isOn: false, all: all), ["a"])
+        XCTAssertTrue(LibrarySortFilterSheet.isLastShown("a", in: ["a"], all: all))
+        XCTAssertFalse(LibrarySortFilterSheet.isLastShown("a", in: [], all: all))
+        XCTAssertTrue(LibrarySortFilterSheet.isLastShown("a", in: [], all: ["a"]))
+    }
+
     // MARK: - Library screen
+
+    func testAFailedSaveReturnsToTheSavedOrderAndSaysSo() async {
+        let old = item("old", "Alpha", addedAt: date(1))
+        let new = item("new", "Beta", addedAt: date(2))
+        let subject = makeSubject(items: [old, new])
+        subject.sort.fails = true
+
+        subject.viewModel.selectSortOption(.recentlyAdded)
+        XCTAssertEqual(subject.viewModel.filteredItems.map(\.id), ["new", "old"])
+        await waitUntil { subject.messages.messages == [.sortPersistenceFailed] }
+        XCTAssertEqual(subject.viewModel.sort, .default)
+        XCTAssertEqual(subject.viewModel.filteredItems.map(\.id), ["old", "new"])
+    }
 
     func testTheSavedOrderIsUsedAtLaunchAndAChosenOrderIsSaved() async {
         let old = item("old", "Alpha", addedAt: date(1))
@@ -195,6 +216,7 @@ final class LibrarySortFilterTests: XCTestCase {
         let links: CurrentValueSubject<[MediaIdentity: [String: String]], Never>
         let updates: FakeLibraryUpdates
         let plugins: NamedPluginsFake
+        let messages: FakeLibraryMessages
     }
 
     private func makeSubject(items: [Ito.LibraryItem], storedSort: String = LibrarySort.default.rawValue) -> Subject {
@@ -223,13 +245,14 @@ final class LibrarySortFilterTests: XCTestCase {
         dependencies.recentHistory = history
         dependencies.sortPreference = sort
         dependencies.trackerLinks = links
+        let messages = FakeLibraryMessages()
         let viewModel = LibraryViewModel(
             dependencies: dependencies,
             tabRouter: AppRouter(),
-            messagePresenter: FakeLibraryMessages(),
+            messagePresenter: messages,
             presentationLogger: PresentationEventCaptureSpy()
         )
-        return Subject(viewModel: viewModel, sort: sort, history: history.subject, links: links.subject, updates: updates, plugins: plugins)
+        return Subject(viewModel: viewModel, sort: sort, history: history.subject, links: links.subject, updates: updates, plugins: plugins, messages: messages)
     }
 
     private func item(
@@ -283,6 +306,7 @@ final class LibrarySortFilterTests: XCTestCase {
 private final class SortPreferenceFake: LibrarySortPersisting {
     private let subject: CurrentValueSubject<String, Never>
     private(set) var saved: [String] = []
+    var fails = false
 
     init(rawValue: String) {
         subject = CurrentValueSubject(rawValue)
@@ -292,6 +316,7 @@ private final class SortPreferenceFake: LibrarySortPersisting {
     var storedLibrarySortPublisher: AnyPublisher<String, Never> { subject.eraseToAnyPublisher() }
 
     func persistLibrarySort(_ rawValue: String) async throws {
+        if fails { throw CancellationError() }
         saved.append(rawValue)
         subject.send(rawValue)
     }
