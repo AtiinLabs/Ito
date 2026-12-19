@@ -76,6 +76,8 @@ public struct LibraryItem: Codable, Identifiable, Hashable, Sendable, FetchableR
     public var knownChapterCount: Int?
     // v23: nil on older rows/backups until a current nonempty catalog establishes the basis.
     public var knownChapterCountBasis: ChapterCountBasis?
+    // v34: when the series joined the Library; set by the database on insert.
+    public var addedAt: Date?
 
     public nonisolated var effectiveType: MediaKind {
         if let pt = pluginType { return pt }
@@ -100,6 +102,7 @@ public struct LibraryItem: Codable, Identifiable, Hashable, Sendable, FetchableR
         public static let lastUpdatedAt = Column(CodingKeys.lastUpdatedAt)
         public static let knownChapterCount = Column(CodingKeys.knownChapterCount)
         public static let knownChapterCountBasis = Column(CodingKeys.knownChapterCountBasis)
+        public static let addedAt = Column(CodingKeys.addedAt)
     }
 
     // Identity only: mutable update-count metadata, including its basis, is not identity.

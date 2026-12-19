@@ -188,6 +188,47 @@ extension AppSettingsStore: LibraryLayoutPersisting {
     }
 }
 
+/// The Library's saved order, stored as `LibrarySort.rawValue`.
+@MainActor
+protocol LibrarySortPersisting: AnyObject {
+    var storedLibrarySort: String { get }
+    var storedLibrarySortPublisher: AnyPublisher<String, Never> { get }
+
+    func persistLibrarySort(_ rawValue: String) async throws
+}
+
+extension AppSettingsStore: LibrarySortPersisting {
+    var storedLibrarySort: String { librarySort }
+
+    var storedLibrarySortPublisher: AnyPublisher<String, Never> {
+        $librarySort.eraseToAnyPublisher()
+    }
+
+    func persistLibrarySort(_ rawValue: String) async throws {
+        try await set(rawValue, for: AppPreferenceCatalog.librarySort)
+    }
+}
+
+/// Keeps the order for this session only: nothing is saved without the composition root's settings store.
+@MainActor
+final class UnavailableLibrarySortPreference: LibrarySortPersisting {
+    let storedLibrarySort = LibrarySort.default.rawValue
+
+    var storedLibrarySortPublisher: AnyPublisher<String, Never> {
+        Just(storedLibrarySort).eraseToAnyPublisher()
+    }
+
+    func persistLibrarySort(_ rawValue: String) async throws {}
+}
+
+/// No series counts as tracked without the composition root's tracker manager.
+@MainActor
+final class UnavailableLibraryTrackerLinks: HistorySeriesLinking {
+    var trackerLinksPublisher: AnyPublisher<[MediaIdentity: [String: String]], Never> {
+        Just([:]).eraseToAnyPublisher()
+    }
+}
+
 /// Volatile presentation state: a source can fail some series while others still update.
 struct LibraryUpdateFailure: Identifiable, Equatable, Sendable {
     let pluginID: String
@@ -317,6 +358,8 @@ protocol LibraryPluginServing: AnyObject {
 
 struct LibraryInstalledPluginIdentity: Equatable {
     let id: String
+    /// The source's display name, shown by the Library's source filter.
+    let name: String
     let version: String
     let supportedKinds: Set<MediaKind>
     let fileIdentity: URL
@@ -371,6 +414,7 @@ extension PluginManager: LibraryPluginServing {
     ) -> LibraryInstalledPluginIdentity {
         LibraryInstalledPluginIdentity(
             id: plugin.id,
+            name: plugin.info.name,
             version: plugin.info.version,
             supportedKinds: Set(plugin.info.supportedKinds),
             fileIdentity: plugin.url.standardizedFileURL
@@ -540,6 +584,10 @@ struct PreparedLibraryDependencies {
     var recentHistory: any LibraryRecentHistoryServing = UnavailableLibraryRecentHistory()
     /// Resolves History records to Library items; without it the Continue card stays hidden.
     var historyLookup: any HistoryLibraryLookup = UnavailableHistoryLibraryLookup()
+    /// The saved order; without it the Library keeps the order for the session only.
+    var sortPreference: any LibrarySortPersisting = UnavailableLibrarySortPreference()
+    /// Tracker links for the tracked filter; without them no series counts as tracked.
+    var trackerLinks: any HistorySeriesLinking = UnavailableLibraryTrackerLinks()
 
     static func production(
         libraryManager: LibraryManager,
@@ -554,7 +602,8 @@ struct PreparedLibraryDependencies {
         downloads: any LibraryDownloadServing = UnavailableLibraryDownloads(),
         readProgress: any LibraryReadProgressServing,
         recentHistory: any LibraryRecentHistoryServing,
-        historyLookup: any HistoryLibraryLookup
+        historyLookup: any HistoryLibraryLookup,
+        trackerLinks: any HistorySeriesLinking
     ) -> Self {
         Self(
             library: libraryManager,
@@ -571,7 +620,9 @@ struct PreparedLibraryDependencies {
             offlineProofs: libraryManager,
             readProgress: readProgress,
             recentHistory: recentHistory,
-            historyLookup: historyLookup
+            historyLookup: historyLookup,
+            sortPreference: settingsStore,
+            trackerLinks: trackerLinks
         )
     }
 

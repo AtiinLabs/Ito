@@ -11,6 +11,7 @@ struct LibraryView: View {
     @State private var signInTarget: PluginSignInTarget?
     @State private var trustAction: TrustCertificateAction?
     @State private var listScreen: LibraryListScreen?
+    @State private var showsSortFilter = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -37,6 +38,9 @@ struct LibraryView: View {
             Task { await viewModel.requestUpdate() }
         }) { target in
             viewFactory.makePluginSignInSheet(target: target)
+        }
+        .sheet(isPresented: $showsSortFilter) {
+            LibrarySortFilterSheet(viewModel: viewModel)
         }
         .sheet(item: $trustAction) { action in
             PluginCertificateConfirmationSheet(
@@ -442,6 +446,22 @@ struct LibraryView: View {
                         ? String(localized: "Switch to tabbed layout", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                         : String(localized: "Switch to sectioned layout", bundle: AppLocalization.bundle, locale: AppLocalization.locale)
                 )
+                Button {
+                    showsSortFilter = true
+                } label: {
+                    Image(
+                        systemName: viewModel.isFiltering
+                            ? "line.3.horizontal.decrease.circle.fill"
+                            : "line.3.horizontal.decrease.circle"
+                    )
+                    .accessibilityLabel(Text("Sort and Filter", comment: "Library toolbar: opens the sheet that orders and filters the series."))
+                    .accessibilityValue(
+                        viewModel.isFiltering
+                            ? Text("Filters on", comment: "Library toolbar: announced on Sort and Filter while any filter narrows the Library.")
+                            : Text(verbatim: "")
+                    )
+                }
+                .accessibilityIdentifier("librarySortFilter")
                 if viewModel.hasItems {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -454,9 +474,6 @@ struct LibraryView: View {
                     }
                 }
                 Menu {
-                    if viewModel.supportsOfflineFacets {
-                        LibraryOfflineFilterPicker(viewModel: viewModel)
-                    }
                     if viewModel.hasItems {
                         Button {
                             Task { await viewModel.requestUpdate() }
@@ -472,13 +489,8 @@ struct LibraryView: View {
                     }
                     .disabled(viewModel.isGeneratingExport)
                 } label: {
-                    Image(systemName: viewModel.offlineFacet == .all ? "ellipsis.circle" : "ellipsis.circle.fill")
+                    Image(systemName: "ellipsis.circle")
                         .accessibilityLabel("More Options")
-                        .accessibilityValue(
-                            viewModel.offlineFacet == .all
-                                ? Text(verbatim: "")
-                                : LibraryOfflineFilterPicker.title(for: viewModel.offlineFacet)
-                        )
                 }
             }
         }
