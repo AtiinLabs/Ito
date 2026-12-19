@@ -192,7 +192,10 @@ public struct PaperbackImporter: BackupImporter {
                 anilistId: nil
             )
 
-            if let checkTs = lib.dateBookmarked { importedLibraryItem.lastCheckedAt = decodeCocoaTime(checkTs) }
+            if let checkTs = lib.dateBookmarked {
+                importedLibraryItem.lastCheckedAt = decodeCocoaTime(checkTs)
+                importedLibraryItem.addedAt = decodeCocoaTime(checkTs)
+            }
             if let updateTs = lib.lastUpdated { importedLibraryItem.lastUpdatedAt = decodeCocoaTime(updateTs) }
 
             importedItems.append(importedLibraryItem)

@@ -148,6 +148,7 @@ final class LibraryViewModel: ObservableObject {
     /// Identifies the newest sort write, so an older one that finishes later is not reported.
     var sortWriteID: UUID?
     var sortPreference: any LibrarySortPersisting { dependencies.sortPreference }
+    var libraryMessages: any LibraryMessagePresenting { messagePresenter }
 
     private let dependencies: PreparedLibraryDependencies
     private let tabRouter: any LibraryTabRouting
@@ -258,6 +259,7 @@ final class LibraryViewModel: ObservableObject {
             }
             .store(in: &cancellables)
         dependencies.sortPreference.storedLibrarySortPublisher
+            .removeDuplicates()
             .sink { [weak self] rawValue in
                 self?.applyStoredSort(rawValue)
             }
@@ -321,11 +323,13 @@ final class LibraryViewModel: ObservableObject {
         let searched = searchText.isEmpty
             ? snapshot.items
             : snapshot.items.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
+        let narrowed = offlineFacet == .all ? searched : searched.filter { matchesOfflineFacet($0) }
+        // Title order is the snapshot's own order, so without other filters nothing needs to be looked up per series.
+        guard filters.isActive || sort.option != .title else { return sort.ascending ? narrowed : narrowed.reversed() }
         let facts = sortFilterFacts
-        let filtered = searched.filter { item in
-            (offlineFacet == .all || matchesOfflineFacet(item))
-                && LibrarySortFilterEngine.matches(item, filters: filters, facts: facts)
-        }
+        let filtered = filters.isActive
+            ? narrowed.filter { LibrarySortFilterEngine.matches($0, filters: filters, facts: facts) }
+            : narrowed
         return LibrarySortFilterEngine.sorted(filtered, by: sort, facts: facts)
     }
 
