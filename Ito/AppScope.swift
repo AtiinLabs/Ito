@@ -252,7 +252,8 @@ struct PreparedApplicationDependencies {
                 downloads: downloads?.center ?? UnavailableLibraryDownloads(),
                 readProgress: readProgressManager,
                 recentHistory: historyManager,
-                historyLookup: libraryManager
+                historyLookup: libraryManager,
+                trackerLinks: trackerManager
             ),
             categoryHistory: .production(
                 libraryManager: libraryManager,

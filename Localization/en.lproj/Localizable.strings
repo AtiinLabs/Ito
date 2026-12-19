@@ -112,6 +112,9 @@ Needs a Check row: how many changes for this series are waiting. The placeholder
 /* Sample italic line shown in the subtitle appearance preview */
 "A thought or narration in italics." = "A thought or narration in italics.";
 
+/* Library order direction: titles from A to Z. */
+"A to Z" = "A to Z";
+
 "A web view is not available during settings diagnostics." = "A web view is not available during settings diagnostics.";
 
 "A web view is not available while syncing read progress." = "A web view is not available while syncing read progress.";
@@ -283,6 +286,9 @@ History: kind of media */
 
 /* Automatic downloads review: a new upload of an existing chapter */
 "Another upload of a chapter you already have." = "Another upload of a chapter you already have.";
+
+/* Library filter choice: the filter is off. */
+"Any" = "Any";
 
 /* Advanced explicit permission to use any eligible visible group. */
 "Any available group" = "Any available group";
@@ -1121,7 +1127,8 @@ VoiceOver action that hides the subtitle notice and keeps the current subtitles.
 /* Choice that leaves a server category unmapped */
 "Don't Sync" = "Don't Sync";
 
-/* Button that closes the language sheet
+/* Button that closes the Library Sort & Filter sheet
+Button that closes the language sheet
 Button that closes the subtitle delay controls
 Button that closes the subtitle provider setup sheet
 Button that leaves chapter selection mode
@@ -1411,6 +1418,9 @@ VoiceOver hint of the next episode button with only the episode number */
 /* Download preview warning: the selected scanlators do not have enough chapters to fill the preset. */
 "Fewer chapters match the selected scanlators than you asked for." = "Fewer chapters match the selected scanlators than you asked for.";
 
+/* Library order direction: series with the fewest new chapters first. */
+"Fewest First" = "Fewest First";
+
 "File copy error: The plugin could not be imported." = "File copy error: The plugin could not be imported.";
 
 "File too large or not enough space" = "File too large or not enough space";
@@ -1422,8 +1432,8 @@ VoiceOver hint of the next episode button with only the episode number */
 /* History: filter button */
 "Filter" = "Filter";
 
-/* More Options menu: submenu that filters the Library by saved chapters. */
-"Filter Library" = "Filter Library";
+/* Library Sort & Filter: header of the filters. */
+"Filter By" = "Filter By";
 
 /* Title of the alert shown when a home filter cannot be applied because the source cannot browse. */
 "Filter unavailable" = "Filter unavailable";
@@ -1434,6 +1444,9 @@ VoiceOver hint of the next episode button with only the episode number */
 "Filters" = "Filters";
 
 "Filters are only available without search text." = "Filters are only available without search text.";
+
+/* Library toolbar: announced on Sort and Filter while any filter narrows the Library. */
+"Filters on" = "Filters on";
 
 /* Filter button when filters are applied */
 "Filters, active" = "Filters, active";
@@ -1528,6 +1541,12 @@ Downloaded versions sheet: the source's identifier of a translation group. The p
 
 /* Connection security status for an HTTPS server */
 "HTTPS · encrypted" = "HTTPS · encrypted";
+
+/* Library filter: only series where the last update check found new chapters or episodes. */
+"Has New Chapters" = "Has New Chapters";
+
+/* Library filter: series with a chapter or episode opened or marked read. */
+"Has Progress" = "Has Progress";
 
 /* Library filter: series with at least one chapter saved on this device. */
 "Has Saved Chapters" = "Has Saved Chapters";
@@ -1842,6 +1861,9 @@ Title of the sheet where the app's language is chosen */
 /* VoiceOver label for the button that moves subtitles 0.5 seconds later */
 "Later by 0.5 seconds" = "Later by 0.5 seconds";
 
+/* Library order: by when the last update check found new chapters or episodes. */
+"Latest Update" = "Latest Update";
+
 "Layout not saved" = "Layout not saved";
 
 /* Reading mode */
@@ -2139,6 +2161,12 @@ Title of the sheet previewing a Mark Previous as Read action */
 /* Scanlator sheet section: asks the source to list every upload of the series, including other groups' translations. */
 "More uploads" = "More uploads";
 
+/* Library order direction: series with the most new chapters first. */
+"Most First" = "Most First";
+
+/* Library order: by how many new chapters or episodes the last update check found. */
+"Most New Chapters" = "Most New Chapters";
+
 "Move" = "Move";
 
 /* Move an approved fallback group earlier in priority order. */
@@ -2220,6 +2248,7 @@ Anime format: music video */
 
 "Newest" = "Newest";
 
+/* Sort direction: the most recent first. */
 "Newest First" = "Newest First";
 
 /* Featured carousel control: shows the next item. */
@@ -2295,6 +2324,9 @@ Anime format: music video */
 "No Plugins Available" = "No Plugins Available";
 
 "No Plugins Installed" = "No Plugins Installed";
+
+/* Library filter: series with no chapter or episode opened or marked read. */
+"No Progress" = "No Progress";
 
 "No Repositories" = "No Repositories";
 
@@ -2381,10 +2413,10 @@ Scanlator choice: the chapters whose source names no scanlator. */
 /* Empty state title when a series search has no results */
 "No series found" = "No series found";
 
-/* Library: shown when the saved-chapter filter matches no series and the search is empty. */
+/* Library: shown when the Library's filters match no series and the search is empty. */
 "No series match this filter." = "No series match this filter.";
 
-/* Library: shown when the search text and the saved-chapter filter together match no series. */
+/* Library: shown when the search text and the Library's filters together match no series. */
 "No series match this search and filter." = "No series match this search and filter.";
 
 /* Series details: the server offers no action for the chosen chapters. */
@@ -2412,6 +2444,9 @@ Scanlator choice: the chapters whose source names no scanlator. */
 /* Automatic downloads alert: leave notifications off
 Dismisses the server connection review without connecting */
 "Not Now" = "Not Now";
+
+/* Library filter: series not linked to any tracker. */
+"Not Tracked" = "Not Tracked";
 
 /* Automatic downloads: an active rule that has not been checked since it was turned on */
 "Not checked yet" = "Not checked yet";
@@ -2531,6 +2566,7 @@ Subtitles button value when no subtitles are shown */
 /* Notice above a saved series whose details could not be refreshed because the device has no network. The details shown are the ones saved on this device. */
 "Offline — showing saved details" = "Offline — showing saved details";
 
+/* Sort direction: the oldest first. */
 "Oldest First" = "Oldest First";
 
 /* Mark Previous preview: sending read state to the server is turned on */
@@ -2655,6 +2691,12 @@ Subtitles button value when no subtitles are shown */
 "Options unavailable." = "Options unavailable.";
 
 "Or choose another plugin, or tap Skip." = "Or choose another plugin, or tap Skip.";
+
+/* Library Sort & Filter: picker for the direction of the order, such as newest or oldest first. */
+"Order" = "Order";
+
+/* Message title: the Library's chosen order could not be saved. */
+"Order not saved" = "Order not saved";
 
 /* Discord status: video in its original language */
 "Original" = "Original";
@@ -2985,6 +3027,9 @@ Sync topic: whether the server's read state is applied to Ito. */
 
 "Reading Mode" = "Reading Mode";
 
+/* Library filter label: whether any chapter or episode of the series was opened or marked read. */
+"Reading Progress" = "Reading Progress";
+
 /* Name of the separate feature that reports finished chapters to the source */
 "Reading completion" = "Reading completion";
 
@@ -3009,6 +3054,12 @@ Sync topic: whether the server's read state is applied to Ito. */
 "Receives this from the server" = "Receives this from the server";
 
 "Recent Searches" = "Recent Searches";
+
+/* Library order: by when the series was added to the Library. */
+"Recently Added" = "Recently Added";
+
+/* Library order: by when a chapter or episode of the series was last read or watched. */
+"Recently Read" = "Recently Read";
 
 "Redeliver Repository Deep Link" = "Redeliver Repository Deep Link";
 
@@ -3160,6 +3211,7 @@ Manual replacement confirmation title */
 /* Button that resets the subtitle delay to zero */
 "Reset" = "Reset";
 
+/* Library Sort & Filter: clears every filter; the order and the search stay. */
 "Reset Filters" = "Reset Filters";
 
 /* Resets only five network and reader prefetch preferences */
@@ -3315,6 +3367,9 @@ Subtitle font option that uses a rounded system design */
 "Save to Photos" = "Save to Photos";
 
 "Saved" = "Saved";
+
+/* Library filter label: which series to show by the chapters saved on this device. */
+"Saved Chapters" = "Saved Chapters";
 
 "Saved Source • %@ • Confirmed" = "Saved Source • %@ • Confirmed";
 
@@ -3759,9 +3814,16 @@ Button that ends first-run setup without installing a plugin. */
 
 "Sort" = "Sort";
 
+/* Title of the Library sheet that orders and filters the series. */
+"Sort & Filter" = "Sort & Filter";
+
+/* Library Sort & Filter: header of the list of orders. */
 "Sort By" = "Sort By";
 
 "Sort Order" = "Sort Order";
+
+/* Library toolbar: opens the sheet that orders and filters the series. */
+"Sort and Filter" = "Sort and Filter";
 
 "Sorting is only available without search text." = "Sorting is only available without search text.";
 
@@ -3808,6 +3870,7 @@ History: the source a series was read on was removed */
 /* Chapter download status: the source is not installed or could not load. Retry to download again. */
 "Source unavailable" = "Source unavailable";
 
+/* Library Sort & Filter: header of the switches that show or hide each source's series. */
 "Sources" = "Sources";
 
 /* Toast title shown after the user refreshes every repository's source list and the refresh succeeds. */
@@ -4132,6 +4195,9 @@ Section header for subtitle text settings */
 "The library item could not be removed. Please try again." = "The library item could not be removed. Please try again.";
 
 "The library layout could not be saved. Please try again." = "The library layout could not be saved. Please try again.";
+
+/* Message detail: the Library's chosen order could not be saved, so it went back to the saved order. */
+"The library order could not be saved. Please try again." = "The library order could not be saved. Please try again.";
 
 "The library update check could not finish. Please try again." = "The library update check could not finish. Please try again.";
 
@@ -4585,6 +4651,9 @@ Automatic downloads: why unread chapters cannot be listed */
 /* Automatic downloads: chosen chapters are no longer part of the event, so nothing was done */
 "Those chapters can't be approved any more. It was reloaded, so look again." = "Those chapters can't be approved any more. It was reloaded, so look again.";
 
+/* Library order: by series title. */
+"Title" = "Title";
+
 /* Footer explaining the title matching toggle */
 "Titles can match the wrong series. Off uses only your AniList link." = "Titles can match the wrong series. Off uses only your AniList link.";
 
@@ -4618,6 +4687,7 @@ Automatic downloads: why unread chapters cannot be listed */
 
 "Track Series" = "Track Series";
 
+/* Library filter: series linked to a tracker. */
 "Tracked" = "Tracked";
 
 "Tracker Change Not Saved" = "Tracker Change Not Saved";
@@ -4636,6 +4706,7 @@ Automatic downloads: why unread chapters cannot be listed */
 
 "Trackers" = "Trackers";
 
+/* Library filter label: whether the series is linked to a tracker. */
 "Tracking" = "Tracking";
 
 "Tracking could not be stopped locally. Please try again." = "Tracking could not be stopped locally. Please try again.";
@@ -4696,6 +4767,9 @@ Series details: detail asking the user to retry a read-state change that was not
 
 /* Rule sheet: create the rule and start checking */
 "Turn On" = "Turn On";
+
+/* Library Sort & Filter: explains the content type switches. */
+"Turn a content type off to hide it." = "Turn a content type off to hide it.";
 
 /* Download preset editor: the type of preset. */
 "Type" = "Type";
@@ -5151,6 +5225,9 @@ Reader background theme */
 "Your tracker entry could not be updated. Please try again." = "Your tracker entry could not be updated. Please try again.";
 
 "You’re Offline" = "You’re Offline";
+
+/* Library order direction: titles from Z to A. */
+"Z to A" = "Z to A";
 
 "https://example.com/repo" = "https://example.com/repo";
 

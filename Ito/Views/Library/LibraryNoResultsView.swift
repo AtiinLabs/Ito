@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// What the Library shows when the search or the saved-chapter filter matches no series.
+/// What the Library shows when the search or the filters match no series.
 struct LibraryNoResultsView: View {
     let searchText: String
-    /// Whether a saved-chapter filter is active, so the empty state names the search and the filter together.
+    /// Whether any filter is active, so the empty state names the search and the filters together.
     let isFiltered: Bool
     /// The entire-series filter is still judging its series: progress is shown instead of a verdict.
     let isAwaitingOfflineProofs: Bool
@@ -49,7 +49,7 @@ struct LibraryNoResultsView: View {
                 .fontWeight(.semibold)
             Text(
                 "No series match this search and filter.",
-                comment: "Library: shown when the search text and the saved-chapter filter together match no series."
+                comment: "Library: shown when the search text and the Library's filters together match no series."
             )
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -64,7 +64,7 @@ struct LibraryNoResultsView: View {
                 .foregroundStyle(.tertiary)
             Text(
                 "No series match this filter.",
-                comment: "Library: shown when the saved-chapter filter matches no series and the search is empty."
+                comment: "Library: shown when the Library's filters match no series and the search is empty."
             )
             .font(.title3)
             .fontWeight(.semibold)

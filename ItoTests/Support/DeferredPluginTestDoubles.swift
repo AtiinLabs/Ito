@@ -102,6 +102,7 @@ final class DeferredPluginFake: LibraryPluginServing {
                 pluginID,
                 LibraryInstalledPluginIdentity(
                     id: pluginID,
+                    name: pluginID,
                     version: version,
                     supportedKinds: supportedKinds,
                     fileIdentity: URL(fileURLWithPath: "/test/\(pluginID).ito")

@@ -135,6 +135,20 @@ final class LibraryViewModel: ObservableObject {
     @Published private(set) var seriesProgress: [String: LibrarySeriesProgress] = [:]
     /// The series the Continue card resumes: History's latest read, when that series is in the Library.
     @Published private(set) var continueEntry: LibraryContinueEntry?
+    /// The Library's order, saved across launches. Changed through `selectSortOption` and `setSortAscending`.
+    @Published var sort: LibrarySort
+    /// Filters beyond search, the list and saved chapters. They reset on relaunch.
+    @Published var filters = LibraryFilters()
+    /// When each series was last read or watched, from History.
+    @Published var lastReadByMedia: [MediaIdentity: Date] = [:]
+    /// Series linked to any tracker.
+    @Published private(set) var trackedMedia: Set<MediaIdentity> = []
+    /// Installed sources' display names, by plugin ID.
+    @Published private(set) var sourceNames: [String: String] = [:]
+    /// Identifies the newest sort write, so an older one that finishes later is not reported.
+    var sortWriteID: UUID?
+    var sortPreference: any LibrarySortPersisting { dependencies.sortPreference }
+    var libraryMessages: any LibraryMessagePresenting { messagePresenter }
 
     private let dependencies: PreparedLibraryDependencies
     private let tabRouter: any LibraryTabRouting
@@ -218,6 +232,8 @@ final class LibraryViewModel: ObservableObject {
         layoutStyle = initialLayout
         updateSnapshot = dependencies.updates.libraryUpdateSnapshot
         installedPluginIDs = Set(dependencies.plugins.libraryPluginSnapshot.plugins.keys)
+        sourceNames = dependencies.plugins.libraryPluginSnapshot.plugins.mapValues(\.name)
+        sort = LibrarySort(rawValue: dependencies.sortPreference.storedLibrarySort) ?? .default
         isOffline = dependencies.connectivity.isOffline
         downloadSummary = dependencies.downloads.downloadSummary
 
@@ -239,6 +255,19 @@ final class LibraryViewModel: ObservableObject {
         dependencies.plugins.libraryPluginSnapshotPublisher
             .sink { [weak self] snapshot in
                 self?.installedPluginIDs = Set(snapshot.plugins.keys)
+                self?.sourceNames = snapshot.plugins.mapValues(\.name)
+            }
+            .store(in: &cancellables)
+        dependencies.sortPreference.storedLibrarySortPublisher
+            .removeDuplicates()
+            .sink { [weak self] rawValue in
+                self?.applyStoredSort(rawValue)
+            }
+            .store(in: &cancellables)
+        dependencies.trackerLinks.trackerLinksPublisher
+            .sink { [weak self] links in
+                let tracked = Set(links.filter { !$0.value.isEmpty }.keys)
+                if self?.trackedMedia != tracked { self?.trackedMedia = tracked }
             }
             .store(in: &cancellables)
         dependencies.connectivity.isOfflinePublisher
@@ -268,6 +297,7 @@ final class LibraryViewModel: ObservableObject {
             .sink { [weak self] entries in
                 self?.recentHistoryEntries = entries
                 self?.recomputeContinueEntry()
+                self?.recomputeLastRead(entries)
             }
             .store(in: &cancellables)
         scheduleSeriesProgressRefresh()
@@ -293,8 +323,14 @@ final class LibraryViewModel: ObservableObject {
         let searched = searchText.isEmpty
             ? snapshot.items
             : snapshot.items.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
-        guard offlineFacet != .all else { return searched }
-        return searched.filter { matchesOfflineFacet($0) }
+        let narrowed = offlineFacet == .all ? searched : searched.filter { matchesOfflineFacet($0) }
+        // Title order is the snapshot's own order, so without other filters nothing needs to be looked up per series.
+        guard filters.isActive || sort.option != .title else { return sort.ascending ? narrowed : narrowed.reversed() }
+        let facts = sortFilterFacts
+        let filtered = filters.isActive
+            ? narrowed.filter { LibrarySortFilterEngine.matches($0, filters: filters, facts: facts) }
+            : narrowed
+        return LibrarySortFilterEngine.sorted(filtered, by: sort, facts: facts)
     }
 
     var categories: [LibraryCategoryPresentation] {
@@ -315,7 +351,7 @@ final class LibraryViewModel: ObservableObject {
             let categoryItems = items.filter { memberIDs.contains($0.id) }
             // A filtered Library never shows an empty list: the "add to this list" state is for a list that is empty.
             if categoryItems.isEmpty,
-               offlineFacet != .all || (layoutStyle == .sectioned && snapshot.categories.count > 1) {
+               isFiltering || (layoutStyle == .sectioned && snapshot.categories.count > 1) {
                 return nil
             }
             return LibraryPresentationGroup(
@@ -333,10 +369,10 @@ final class LibraryViewModel: ObservableObject {
         }
     }
 
-    /// Whether the search or the saved-chapter filter matches nothing on screen. "All" in the tabbed layout lists
-    /// every series, while the other views list the series of each list.
+    /// Whether the search or a filter matches nothing on screen. "All" in the tabbed layout lists every series,
+    /// while the other views list the series of each list.
     var showsNoResults: Bool {
-        guard !searchText.isEmpty || offlineFacet != .all else { return false }
+        guard !searchText.isEmpty || isFiltering else { return false }
         if layoutStyle == .tabbed && selectedCategoryID == nil {
             return filteredItems.isEmpty
         }

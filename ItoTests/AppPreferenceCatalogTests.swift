@@ -121,6 +121,7 @@ struct AppPreferenceCatalogTests {
             .init(entry: .videoSubtitleAppearance, source: .string, defaultJSON: "\"\"", accepted: ["", "{\"futureSetting\":true}"], invalid: [NSNumber(value: 1), NSNumber(value: false)]),
             .init(entry: .subtitleSearchLanguages, source: .string, defaultJSON: "\"[]\"", accepted: ["[]", "[\"en\",\"ja\"]"], invalid: ["{}", "not json", NSNumber(value: 1)]),
             .init(entry: .subtitleAutoFindMode, source: .string, defaultJSON: "\"always\"", accepted: SubtitleAutoFindModePreference.allCases.map(\.rawValue), invalid: ["Off", "", NSNumber(value: 1)]),
+            .init(entry: .librarySort, source: .string, defaultJSON: "\"title:ascending\"", accepted: ["title:ascending", "recentlyAdded:descending", "newChapterCount:ascending"], invalid: ["title", "title:up", "newest:descending", "", NSNumber(value: 1)]),
             .init(entry: .subtitlePreferSDH, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .subtitleUseQuotaAutomatically, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
             .init(entry: .subtitleAllowTitleMatching, source: .booleanNSNumber, defaultJSON: "false", accepted: [NSNumber(value: false), NSNumber(value: true)], invalid: boolInvalid),
@@ -162,6 +163,7 @@ struct AppPreferenceCatalogTests {
         case .videoSubtitleAppearance: AppPreferenceKeys.videoSubtitleAppearance
         case .subtitleSearchLanguages: AppPreferenceKeys.subtitleSearchLanguages
         case .subtitleAutoFindMode: AppPreferenceKeys.subtitleAutoFindMode
+        case .librarySort: AppPreferenceKeys.librarySort
         case .subtitlePreferSDH: AppPreferenceKeys.subtitlePreferSDH
         case .subtitleUseQuotaAutomatically: AppPreferenceKeys.subtitleUseQuotaAutomatically
         case .subtitleAllowTitleMatching: AppPreferenceKeys.subtitleAllowTitleMatching
@@ -203,6 +205,7 @@ struct AppPreferenceCatalogTests {
         case .videoSubtitleAppearance: try assertRoundTrip(AppPreferenceCatalog.videoSubtitleAppearance)
         case .subtitleSearchLanguages: try assertRoundTrip(AppPreferenceCatalog.subtitleSearchLanguages)
         case .subtitleAutoFindMode: try assertRoundTrip(AppPreferenceCatalog.subtitleAutoFindMode)
+        case .librarySort: try assertRoundTrip(AppPreferenceCatalog.librarySort)
         case .subtitlePreferSDH: try assertRoundTrip(AppPreferenceCatalog.subtitlePreferSDH)
         case .subtitleUseQuotaAutomatically: try assertRoundTrip(AppPreferenceCatalog.subtitleUseQuotaAutomatically)
         case .subtitleAllowTitleMatching: try assertRoundTrip(AppPreferenceCatalog.subtitleAllowTitleMatching)
