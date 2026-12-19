@@ -204,7 +204,8 @@ public final class LibrarySourceRemapper: ObservableObject, @unchecked Sendable 
                     lastCheckedAt: source.lastCheckedAt,
                     lastUpdatedAt: source.lastUpdatedAt,
                     knownChapterCount: source.knownChapterCount,
-                    knownChapterCountBasis: source.knownChapterCountBasis
+                    knownChapterCountBasis: source.knownChapterCountBasis,
+                    addedAt: source.addedAt
                 )
                 try destination.insert(db)
             }
@@ -435,7 +436,8 @@ public final class LibrarySourceRemapper: ObservableObject, @unchecked Sendable 
                 lastCheckedAt: source.lastCheckedAt,
                 lastUpdatedAt: source.lastUpdatedAt,
                 knownChapterCount: source.knownChapterCount,
-                knownChapterCountBasis: source.knownChapterCountBasis
+                knownChapterCountBasis: source.knownChapterCountBasis,
+                addedAt: source.addedAt
             ).insert(db)
 
             try db.execute(

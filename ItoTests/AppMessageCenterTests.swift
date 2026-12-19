@@ -215,6 +215,7 @@ final class AppMessageCenterTests: XCTestCase {
         let presenter = AppMessageLibraryPresenter(messageCenter: center)
         let expected: [(LibraryMessage, AppMessageKind)] = [
             (.layoutPersistenceFailed, .libraryLayoutPersistenceFailed),
+            (.sortPersistenceFailed, .librarySortPersistenceFailed),
             (.itemRemovalFailed, .libraryItemRemovalFailed),
             (.downloadsNotDeleted, .libraryDownloadsNotDeleted),
             (.updateFailed, .libraryUpdateFailed),

@@ -1338,6 +1338,9 @@
     "A thought or narration in italics." : {
       "comment" : "Sample italic line shown in the subtitle appearance preview"
     },
+    "A to Z" : {
+      "comment" : "Library order direction: titles from A to Z."
+    },
     "A web view is not available during settings diagnostics." : {
 
     },
@@ -1532,6 +1535,9 @@
     },
     "Another upload of a chapter you already have." : {
       "comment" : "Automatic downloads review: a new upload of an existing chapter"
+    },
+    "Any" : {
+      "comment" : "Library filter choice: the filter is off."
     },
     "Any available group" : {
       "comment" : "Advanced explicit permission to use any eligible visible group.",
@@ -2624,7 +2630,7 @@
       "comment" : "Choice that leaves a server category unmapped"
     },
     "Done" : {
-      "comment" : "Button that closes the language sheet\nButton that closes the subtitle delay controls\nButton that closes the subtitle provider setup sheet\nButton that leaves chapter selection mode\nReview sheet: close"
+      "comment" : "Button that closes the Library Sort & Filter sheet\nButton that closes the language sheet\nButton that closes the subtitle delay controls\nButton that closes the subtitle provider setup sheet\nButton that leaves chapter selection mode\nReview sheet: close"
     },
     "Done on the server" : {
       "comment" : "Series details: a server action finished and the server reported it done."
@@ -3093,6 +3099,9 @@
     "Fewer chapters match the selected scanlators than you asked for." : {
       "comment" : "Download preview warning: the selected scanlators do not have enough chapters to fill the preset."
     },
+    "Fewest First" : {
+      "comment" : "Library order direction: series with the fewest new chapters first."
+    },
     "File copy error: The plugin could not be imported." : {
 
     },
@@ -3108,8 +3117,8 @@
     "Filter" : {
       "comment" : "History: filter button"
     },
-    "Filter Library" : {
-      "comment" : "More Options menu: submenu that filters the Library by saved chapters."
+    "Filter By" : {
+      "comment" : "Library Sort & Filter: header of the filters."
     },
     "Filter unavailable" : {
       "comment" : "Title of the alert shown when a home filter cannot be applied because the source cannot browse."
@@ -3122,6 +3131,9 @@
     },
     "Filters are only available without search text." : {
 
+    },
+    "Filters on" : {
+      "comment" : "Library toolbar: announced on Sort and Filter while any filter narrows the Library."
     },
     "Filters, active" : {
       "comment" : "Filter button when filters are applied"
@@ -3232,6 +3244,12 @@
     },
     "HTTPS · encrypted" : {
       "comment" : "Connection security status for an HTTPS server"
+    },
+    "Has New Chapters" : {
+      "comment" : "Library filter: only series where the last update check found new chapters or episodes."
+    },
+    "Has Progress" : {
+      "comment" : "Library filter: series with a chapter or episode opened or marked read."
     },
     "Has Saved Chapters" : {
       "comment" : "Library filter: series with at least one chapter saved on this device."
@@ -3671,6 +3689,9 @@
     "Later by 0.5 seconds" : {
       "comment" : "VoiceOver label for the button that moves subtitles 0.5 seconds later"
     },
+    "Latest Update" : {
+      "comment" : "Library order: by when the last update check found new chapters or episodes."
+    },
     "Layout not saved" : {
 
     },
@@ -4041,6 +4062,12 @@
     "More uploads" : {
       "comment" : "Scanlator sheet section: asks the source to list every upload of the series, including other groups' translations."
     },
+    "Most First" : {
+      "comment" : "Library order direction: series with the most new chapters first."
+    },
+    "Most New Chapters" : {
+      "comment" : "Library order: by how many new chapters or episodes the last update check found."
+    },
     "Move" : {
 
     },
@@ -4140,7 +4167,7 @@
 
     },
     "Newest First" : {
-
+      "comment" : "Sort direction: the most recent first."
     },
     "Next" : {
       "comment" : "Featured carousel control: shows the next item."
@@ -4246,6 +4273,9 @@
     "No Plugins Installed" : {
 
     },
+    "No Progress" : {
+      "comment" : "Library filter: series with no chapter or episode opened or marked read."
+    },
     "No Repositories" : {
 
     },
@@ -4349,10 +4379,10 @@
       "comment" : "Empty state title when a series search has no results"
     },
     "No series match this filter." : {
-      "comment" : "Library: shown when the saved-chapter filter matches no series and the search is empty."
+      "comment" : "Library: shown when the Library's filters match no series and the search is empty."
     },
     "No series match this search and filter." : {
-      "comment" : "Library: shown when the search text and the saved-chapter filter together match no series."
+      "comment" : "Library: shown when the search text and the Library's filters together match no series."
     },
     "No server actions" : {
       "comment" : "Series details: the server offers no action for the chosen chapters."
@@ -4383,6 +4413,9 @@
     },
     "Not Now" : {
       "comment" : "Automatic downloads alert: leave notifications off\nDismisses the server connection review without connecting"
+    },
+    "Not Tracked" : {
+      "comment" : "Library filter: series not linked to any tracker."
     },
     "Not checked yet" : {
       "comment" : "Automatic downloads: an active rule that has not been checked since it was turned on"
@@ -4522,7 +4555,7 @@
       "comment" : "Notice above a saved series whose details could not be refreshed because the device has no network. The details shown are the ones saved on this device."
     },
     "Oldest First" : {
-
+      "comment" : "Sort direction: the oldest first."
     },
     "On" : {
       "comment" : "Mark Previous preview: sending read state to the server is turned on"
@@ -4658,6 +4691,12 @@
     },
     "Or choose another plugin, or tap Skip." : {
 
+    },
+    "Order" : {
+      "comment" : "Library Sort & Filter: picker for the direction of the order, such as newest or oldest first."
+    },
+    "Order not saved" : {
+      "comment" : "Message title: the Library's chosen order could not be saved."
     },
     "Original" : {
       "comment" : "Discord status: video in its original language"
@@ -5139,6 +5178,9 @@
     "Reading Mode" : {
 
     },
+    "Reading Progress" : {
+      "comment" : "Library filter label: whether any chapter or episode of the series was opened or marked read."
+    },
     "Reading completion" : {
       "comment" : "Name of the separate feature that reports finished chapters to the source"
     },
@@ -5176,6 +5218,12 @@
     },
     "Recent Searches" : {
 
+    },
+    "Recently Added" : {
+      "comment" : "Library order: by when the series was added to the Library."
+    },
+    "Recently Read" : {
+      "comment" : "Library order: by when a chapter or episode of the series was last read or watched."
     },
     "Redeliver Repository Deep Link" : {
 
@@ -5367,7 +5415,7 @@
       "comment" : "Button that resets the subtitle delay to zero"
     },
     "Reset Filters" : {
-
+      "comment" : "Library Sort & Filter: clears every filter; the order and the search stay."
     },
     "Reset Network and Prefetch Settings" : {
       "comment" : "Resets only five network and reader prefetch preferences"
@@ -5542,6 +5590,9 @@
     },
     "Saved" : {
 
+    },
+    "Saved Chapters" : {
+      "comment" : "Library filter label: which series to show by the chapters saved on this device."
     },
     "Saved Source • %@ • Confirmed" : {
 
@@ -6141,11 +6192,17 @@
     "Sort" : {
 
     },
+    "Sort & Filter" : {
+      "comment" : "Title of the Library sheet that orders and filters the series."
+    },
     "Sort By" : {
-
+      "comment" : "Library Sort & Filter: header of the list of orders."
     },
     "Sort Order" : {
 
+    },
+    "Sort and Filter" : {
+      "comment" : "Library toolbar: opens the sheet that orders and filters the series."
     },
     "Sorting is only available without search text." : {
 
@@ -6199,7 +6256,7 @@
       "comment" : "Chapter download status: the source is not installed or could not load. Retry to download again."
     },
     "Sources" : {
-
+      "comment" : "Library Sort & Filter: header of the switches that show or hide each source's series."
     },
     "Sources refreshed" : {
       "comment" : "Toast title shown after the user refreshes every repository's source list and the refresh succeeds."
@@ -6630,6 +6687,9 @@
     },
     "The library layout could not be saved. Please try again." : {
 
+    },
+    "The library order could not be saved. Please try again." : {
+      "comment" : "Message detail: the Library's chosen order could not be saved, so it went back to the saved order."
     },
     "The library update check could not finish. Please try again." : {
 
@@ -7180,6 +7240,9 @@
     "Those chapters can't be approved any more. It was reloaded, so look again." : {
       "comment" : "Automatic downloads: chosen chapters are no longer part of the event, so nothing was done"
     },
+    "Title" : {
+      "comment" : "Library order: by series title."
+    },
     "Titles can match the wrong series. Off uses only your AniList link." : {
       "comment" : "Footer explaining the title matching toggle"
     },
@@ -7243,7 +7306,7 @@
 
     },
     "Tracked" : {
-
+      "comment" : "Library filter: series linked to a tracker."
     },
     "Tracker Change Not Saved" : {
 
@@ -7270,7 +7333,7 @@
 
     },
     "Tracking" : {
-
+      "comment" : "Library filter label: whether the series is linked to a tracker."
     },
     "Tracking could not be stopped locally. Please try again." : {
 
@@ -7334,6 +7397,9 @@
     },
     "Turn On" : {
       "comment" : "Rule sheet: create the rule and start checking"
+    },
+    "Turn a content type off to hide it." : {
+      "comment" : "Library Sort & Filter: explains the content type switches."
     },
     "Type" : {
       "comment" : "Download preset editor: the type of preset."
@@ -7988,6 +8054,9 @@
     },
     "You’re Offline" : {
 
+    },
+    "Z to A" : {
+      "comment" : "Library order direction: titles from Z to A."
     },
     "https://example.com/repo" : {
 

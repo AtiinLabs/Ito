@@ -80,6 +80,7 @@ public final class AppSettingsStore: ObservableObject {
     @Published public private(set) var videoSubtitleAppearance = AppPreferenceCatalog.videoSubtitleAppearance.defaultValue
     @Published public private(set) var subtitleSearchLanguages = AppPreferenceCatalog.subtitleSearchLanguages.defaultValue
     @Published public private(set) var subtitleAutoFindMode = AppPreferenceCatalog.subtitleAutoFindMode.defaultValue
+    @Published public private(set) var librarySort = AppPreferenceCatalog.librarySort.defaultValue
     @Published public private(set) var subtitlePreferSDH = AppPreferenceCatalog.subtitlePreferSDH.defaultValue
     @Published public private(set) var subtitleUseQuotaAutomatically = AppPreferenceCatalog.subtitleUseQuotaAutomatically.defaultValue
     @Published public private(set) var subtitleAllowTitleMatching = AppPreferenceCatalog.subtitleAllowTitleMatching.defaultValue
@@ -250,6 +251,7 @@ public final class AppSettingsStore: ObservableObject {
         videoSubtitleAppearance = snapshot.videoSubtitleAppearance
         subtitleSearchLanguages = snapshot.subtitleSearchLanguages
         subtitleAutoFindMode = snapshot.subtitleAutoFindMode
+        librarySort = snapshot.librarySort
         subtitlePreferSDH = snapshot.subtitlePreferSDH
         subtitleUseQuotaAutomatically = snapshot.subtitleUseQuotaAutomatically
         subtitleAllowTitleMatching = snapshot.subtitleAllowTitleMatching
@@ -330,6 +332,7 @@ private struct AppSettingsSnapshot: Sendable {
     let videoSubtitleAppearance: String
     let subtitleSearchLanguages: String
     let subtitleAutoFindMode: String
+    let librarySort: String
     let subtitlePreferSDH: Bool
     let subtitleUseQuotaAutomatically: Bool
     let subtitleAllowTitleMatching: Bool
@@ -398,6 +401,7 @@ private struct AppSettingsSnapshot: Sendable {
                 videoSubtitleAppearance: value(AppPreferenceCatalog.videoSubtitleAppearance),
                 subtitleSearchLanguages: value(AppPreferenceCatalog.subtitleSearchLanguages),
                 subtitleAutoFindMode: value(AppPreferenceCatalog.subtitleAutoFindMode),
+                librarySort: value(AppPreferenceCatalog.librarySort),
                 subtitlePreferSDH: value(AppPreferenceCatalog.subtitlePreferSDH),
                 subtitleUseQuotaAutomatically: value(AppPreferenceCatalog.subtitleUseQuotaAutomatically),
                 subtitleAllowTitleMatching: value(AppPreferenceCatalog.subtitleAllowTitleMatching),

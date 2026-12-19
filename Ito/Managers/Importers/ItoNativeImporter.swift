@@ -329,9 +329,15 @@ public struct ItoNativeImporter: BackupImporter {
         }
 
         let availableColumns = Set(try db.columns(in: "libraryItem").map(\.name))
-        let optionalColumns = ["status", "lastCheckedAt", "lastUpdatedAt", "knownChapterCount", "knownChapterCountBasis"]
+        let optionalColumns = ["status", "lastCheckedAt", "lastUpdatedAt", "knownChapterCount", "knownChapterCountBasis", "addedAt"]
+        // A backup made before the add date existed estimates it as the migration does: the earliest list link.
+        let linkTableExists = try db.tableExists("itemCategoryLink")
         let projections = requiredColumns + optionalColumns.map { column in
-            availableColumns.contains(column) ? column : "NULL AS \(column)"
+            if availableColumns.contains(column) { return column }
+            if column == "addedAt", linkTableExists {
+                return "(SELECT MIN(itemCategoryLink.addedAt) FROM itemCategoryLink WHERE itemCategoryLink.itemId = libraryItem.id) AS addedAt"
+            }
+            return "NULL AS \(column)"
         }
         return try LibraryItem.fetchAll(
             db,

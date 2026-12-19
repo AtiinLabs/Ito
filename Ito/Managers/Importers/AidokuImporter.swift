@@ -161,7 +161,8 @@ public struct AidokuImporter: BackupImporter {
                     isAnime: false,
                     pluginType: .manga,
                     rawPayload: payloadData,
-                    anilistId: nil
+                    anilistId: nil,
+                    addedAt: libItem.dateAdded
                 )
                 importedItems.append(importedLibraryItem)
 
