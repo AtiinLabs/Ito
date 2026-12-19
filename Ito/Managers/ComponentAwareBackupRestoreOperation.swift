@@ -2396,7 +2396,8 @@ nonisolated struct ComponentAwareBackupRestoreOperation: Sendable {
             lastCheckedAt: item.lastCheckedAt,
             lastUpdatedAt: item.lastUpdatedAt,
             knownChapterCount: item.knownChapterCount,
-            knownChapterCountBasis: item.knownChapterCountBasis
+            knownChapterCountBasis: item.knownChapterCountBasis,
+            addedAt: item.addedAt
         )
     }
 
