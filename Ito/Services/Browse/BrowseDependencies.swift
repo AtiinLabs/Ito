@@ -74,8 +74,9 @@ extension PluginManager: BrowsePluginManaging {
     }
 
     /// Deleting a plugin removes its secrets (API keys, passwords), the tokens it stored and its
-    /// website cookies from the Keychain. Its plain settings stay, as they always have, so a
-    /// reinstall keeps them. Trusted certificates are revoked earlier, by `revokeTrust(for:)`.
+    /// website cookies from the Keychain, and the files its scripts stored. Its plain settings stay,
+    /// as they always have, so a reinstall keeps them. Trusted certificates are revoked earlier, by
+    /// `revokeTrust(for:)`.
     func removeSecrets(for pluginID: String) {
         websiteContexts.retire(pluginID: pluginID)
         do {
@@ -93,6 +94,7 @@ extension PluginManager: BrowsePluginManaging {
         } catch {
             AppLogger.plugin.error("The cookies of a deleted plugin could not be removed.")
         }
+        PluginScriptFiles.remove(pluginID: pluginID)
     }
 
     /// Pins are revoked in memory even when the Keychain delete fails, and the removal stops, so
