@@ -87,7 +87,9 @@ struct VideoPlayerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.black
+                .background(DisplayLogProbe(name: "player screen"))
+                .ignoresSafeArea()
             if let surface = renderSurface {
                 fullBleedSurface(surface)
             }
@@ -349,7 +351,7 @@ struct VideoPlayerView: View {
                     gestureFeedback
                 }
             }
-            .modifier(VideoPlayerSymmetricInsets())
+            .background(DisplayLogProbe(name: "player controls"))
         } else if viewModel.resumeOffer != nil {
             // Nothing plays until Continue or Start Over is chosen.
             Color.clear
