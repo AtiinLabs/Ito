@@ -69,49 +69,38 @@ final class VideoSubtitleBurnInTests: XCTestCase {
 
     // MARK: Layout
 
-    func testPipPointSizeIsClampedToReadableRange() {
-        let style = VideoSubtitleBurnInStyle(VideoSubtitleStyle.current())
+    func testSubtitlesKeepTheirFullScreenShareOfThePicture() {
+        let style = customStyle(fontSize: 22)
+        let fullScreenShare = style.source.pointSize / 390
 
-        let size = VideoSubtitleBurnInLayout.pipPointSize(for: style)
-
-        XCTAssertGreaterThanOrEqual(size, 9)
-        XCTAssertLessThanOrEqual(size, 30)
+        for height in [360.0, 720, 1080] {
+            let size = CGSize(width: height * 16 / 9, height: height)
+            let share = VideoSubtitleBurnInLayout.pixelFontSize(style: style, videoSize: size) / height
+            XCTAssertEqual(share, fullScreenShare, accuracy: 0.01, "\(height)")
+        }
     }
 
-    func testPixelFontSizeMatchesPipSizeWhenVideoIsRenderedAtNativeHeight() {
-        let style = VideoSubtitleBurnInStyle(VideoSubtitleStyle.current())
+    func testVeryLargeTextIsCapped() {
+        let style = customStyle(fontSize: 48)
 
-        let pixels = VideoSubtitleBurnInLayout.pixelFontSize(
-            style: style,
-            screenScale: 1,
-            videoHeight: 1000,
-            renderHeight: 1000
+        let pixels = VideoSubtitleBurnInLayout.pixelFontSize(style: style, videoSize: CGSize(width: 1280, height: 720))
+
+        XCTAssertEqual(pixels, 72, accuracy: 0.001)
+    }
+
+    func testVerticalVideoIsSizedByItsWidth() {
+        let style = customStyle(fontSize: 22)
+        let wide = CGSize(width: 1920, height: 1080)
+        let tall = CGSize(width: 1080, height: 1920)
+
+        XCTAssertEqual(
+            VideoSubtitleBurnInLayout.pixelFontSize(style: style, videoSize: tall),
+            VideoSubtitleBurnInLayout.pixelFontSize(style: style, videoSize: wide)
         )
-
-        XCTAssertEqual(pixels, VideoSubtitleBurnInLayout.pipPointSize(for: style), accuracy: 0.001)
-    }
-
-    func testPixelFontSizeIsCappedAtTwelvePercentOfVideoHeight() {
-        let style = VideoSubtitleBurnInStyle(VideoSubtitleStyle.current())
-
-        let pixels = VideoSubtitleBurnInLayout.pixelFontSize(
-            style: style,
-            screenScale: 50,
-            videoHeight: 720,
-            renderHeight: 1
+        XCTAssertEqual(
+            VideoSubtitleBurnInLayout.edgeMargin(style: style, videoSize: tall),
+            VideoSubtitleBurnInLayout.edgeMargin(style: style, videoSize: wide)
         )
-
-        XCTAssertEqual(pixels, 0.12 * 720, accuracy: 0.001)
-    }
-
-    func testBottomMarginScalesWithVideoResolution() {
-        let style = VideoSubtitleBurnInStyle(VideoSubtitleStyle.current())
-
-        let native = VideoSubtitleBurnInLayout.bottomMargin(style: style, videoHeight: 360, renderHeight: 360)
-        let doubled = VideoSubtitleBurnInLayout.bottomMargin(style: style, videoHeight: 720, renderHeight: 360)
-
-        XCTAssertEqual(doubled, 2 * native, accuracy: 0.001)
-        XCTAssertEqual(native, style.source.edgeDistance * 0.5, accuracy: 0.001)
     }
 
     func testCueRectIsCenteredHorizontallyAndAboveMargin() {
@@ -180,6 +169,13 @@ final class VideoSubtitleBurnInTests: XCTestCase {
     Overlap
 
     """
+
+    private func customStyle(fontSize: Double) -> VideoSubtitleBurnInStyle {
+        var appearance = VideoSubtitleAppearance.systemDefault
+        appearance.usesSystemDefaults = false
+        appearance.fontSize = fontSize
+        return VideoSubtitleBurnInStyle(VideoSubtitleStyle.current().applying(appearance))
+    }
 
     private func transport(
         duration: Double? = 10,

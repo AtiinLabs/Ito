@@ -79,9 +79,6 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
     private var burnInEnabled = false
     private var cues: [VTTCue] = []
     private var style: VideoSubtitleBurnInStyle?
-    private var screenScale: CGFloat = 1
-    private var screenWidthPoints: CGFloat = 390
-    private var renderSize: CGSize?
     private struct CachedCue {
         let runs: [VTTRun]
         let fontPixels: CGFloat
@@ -164,12 +161,10 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
         }
     }
 
-    func setBurnIn(cues: [VTTCue], style: VideoSubtitleBurnInStyle, screenScale: CGFloat, screenWidthPoints: CGFloat) {
+    func setBurnIn(cues: [VTTCue], style: VideoSubtitleBurnInStyle) {
         queue.async { [self] in
             self.cues = cues
             self.style = style
-            self.screenScale = screenScale
-            self.screenWidthPoints = screenWidthPoints
             self.cachedCues.removeAll()
             self.cachedDrawings = nil
         }
@@ -182,14 +177,6 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
                 cachedCues.removeAll()
                 cachedDrawings = nil
             }
-        }
-    }
-
-    func setPictureInPictureRenderSize(_ size: CGSize) {
-        queue.async { [self] in
-            renderSize = size.width > 0 && size.height > 0 ? size : nil
-            cachedCues.removeAll()
-            cachedDrawings = nil
         }
     }
 
@@ -315,20 +302,14 @@ nonisolated final class VideoFrameRenderer: NSObject, AVPlayerItemOutputPullDele
     ) -> CVPixelBuffer? {
         let width = CVPixelBufferGetWidth(source)
         let height = CVPixelBufferGetHeight(source)
-        let renderHeight = renderSize?.height ?? 0.5 * screenWidthPoints * screenScale * 9 / 16
-        let fontPixels = VideoSubtitleBurnInLayout.pixelFontSize(
-            style: style,
-            screenScale: screenScale,
-            videoHeight: CGFloat(height),
-            renderHeight: renderHeight
-        )
+        let frameSize = CGSize(width: width, height: height)
+        let fontPixels = VideoSubtitleBurnInLayout.pixelFontSize(style: style, videoSize: frameSize)
         if pool == nil || poolSize != (width, height) {
             pool = VideoFrameCompositor.makePool(width: width, height: height, maxBuffers: Self.maxSubtitledBuffers)
             poolSize = (width, height)
         }
         guard let pool else { return nil }
-        let margin = VideoSubtitleBurnInLayout.bottomMargin(style: style, videoHeight: CGFloat(height), renderHeight: renderHeight)
-        let frameSize = CGSize(width: width, height: height)
+        let margin = VideoSubtitleBurnInLayout.edgeMargin(style: style, videoSize: frameSize)
         var output = source
         // Drawings sit beneath the edge text, so they are composited first.
         if !drawings.isEmpty, let image = drawingImage(drawings, width: width, height: height) {

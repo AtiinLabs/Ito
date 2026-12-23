@@ -118,21 +118,12 @@ final class VideoPresentationPipeline {
         renderer.wake()
     }
 
-    func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle, screenScale: CGFloat, screenWidthPoints: CGFloat) {
-        renderer.setBurnIn(
-            cues: cues,
-            style: VideoSubtitleBurnInStyle(style),
-            screenScale: screenScale,
-            screenWidthPoints: screenWidthPoints
-        )
+    func setSubtitleBurnIn(cues: [VTTCue], style: VideoSubtitleStyle) {
+        renderer.setBurnIn(cues: cues, style: VideoSubtitleBurnInStyle(style))
     }
 
     func setBurnInEnabled(_ enabled: Bool) {
         renderer.setBurnInEnabled(enabled)
-    }
-
-    func setPictureInPictureRenderSize(_ size: CGSize) {
-        renderer.setPictureInPictureRenderSize(size)
     }
 
     /// Switches to the player-layer fallback when the sample-buffer pipeline produces no frames while playing.
