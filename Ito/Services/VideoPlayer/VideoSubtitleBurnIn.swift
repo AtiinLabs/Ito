@@ -19,24 +19,20 @@ nonisolated struct VideoSubtitleBurnInStyle: Equatable, @unchecked Sendable {
 }
 
 nonisolated enum VideoSubtitleBurnInLayout {
-    /// Point size used in PiP, clamped so text stays legible at small window sizes.
-    static func pipPointSize(for style: VideoSubtitleBurnInStyle) -> CGFloat {
-        min(max(style.source.pointSize * 0.6, 9), 30)
+    /// Short side, in points, of a phone screen showing the video full screen. Subtitles keep the share of the picture
+    /// they have there, so they shrink and grow with the PiP window instead of covering a small one.
+    static let referenceSide: CGFloat = 360
+    /// Largest share of the picture's short side a line of text may take, for very large text settings.
+    static let maximumFontShare: CGFloat = 0.1
+
+    /// Font size in video pixels.
+    static func pixelFontSize(style: VideoSubtitleBurnInStyle, videoSize: CGSize) -> CGFloat {
+        min(style.source.pointSize / referenceSide, maximumFontShare) * min(videoSize.width, videoSize.height)
     }
 
-    /// Font size in video pixels: the PiP point size scaled to the video's own resolution.
-    static func pixelFontSize(
-        style: VideoSubtitleBurnInStyle,
-        screenScale: CGFloat,
-        videoHeight: CGFloat,
-        renderHeight: CGFloat
-    ) -> CGFloat {
-        let raw = pipPointSize(for: style) * screenScale * videoHeight / max(renderHeight, 1)
-        return min(raw, 0.12 * videoHeight)
-    }
-
-    static func bottomMargin(style: VideoSubtitleBurnInStyle, videoHeight: CGFloat, renderHeight: CGFloat) -> CGFloat {
-        style.source.edgeDistance * 0.5 * videoHeight / max(renderHeight, 1)
+    /// Half the full-screen distance: a PiP window has no controls or home indicator to clear.
+    static func edgeMargin(style: VideoSubtitleBurnInStyle, videoSize: CGSize) -> CGFloat {
+        style.source.edgeDistance * 0.5 / referenceSide * min(videoSize.width, videoSize.height)
     }
 
     /// Centered horizontally, bottom-anchored. Bitmap origin is bottom-left, as with CGContext.

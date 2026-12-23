@@ -749,10 +749,6 @@ extension AVPlayerVideoPlaybackCoordinator: VideoPictureInPictureEventSink {
         completion()
     }
 
-    func pictureInPictureRenderSizeChanged(_ size: CGSize) {
-        pipeline?.setPictureInPictureRenderSize(size)
-    }
-
     func pictureInPictureWillStart() {
         pipeline?.setBurnInEnabled(true)
         updatePictureInPictureState { $0.isTransitioning = true }
@@ -825,19 +821,9 @@ extension AVPlayerVideoPlaybackCoordinator: VideoPictureInPictureEventSink {
     }
 
     private func applySubtitleBurnIn() {
-        guard let pipeline, let subtitleStyle, let screen = Self.activeWindowScreen() else { return }
-        pipeline.setSubtitleBurnIn(
-            cues: subtitleCues,
-            style: subtitleStyle,
-            screenScale: screen.scale,
-            screenWidthPoints: screen.bounds.width
-        )
+        guard let pipeline, let subtitleStyle else { return }
+        pipeline.setSubtitleBurnIn(cues: subtitleCues, style: subtitleStyle)
         updatePictureInPictureState { $0.subtitlesUnavailable = pipeline.mode == .playerLayer && !subtitleCues.isEmpty }
-    }
-
-    private static func activeWindowScreen() -> UIScreen? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.screen
     }
 
     private func observeBackground() {

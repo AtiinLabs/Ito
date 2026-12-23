@@ -36,7 +36,6 @@ protocol VideoPictureInPictureEventSink: AnyObject {
     func pictureInPictureTransportState() -> VideoTransportState
     func pictureInPictureSetPlaying(_ playing: Bool)
     func pictureInPictureSkip(by interval: Double, completion: @escaping () -> Void)
-    func pictureInPictureRenderSizeChanged(_ size: CGSize)
     func pictureInPictureWillStart()
     func pictureInPictureDidStart()
     func pictureInPictureFailedToStart()
@@ -157,7 +156,7 @@ final class VideoPictureInPictureController: NSObject, AVPictureInPictureControl
     }
 
     func pictureInPictureController(_ controller: AVPictureInPictureController, didTransitionToRenderSize newRenderSize: CMVideoDimensions) {
-        eventSink?.pictureInPictureRenderSizeChanged(CGSize(width: Int(newRenderSize.width), height: Int(newRenderSize.height)))
+        // Required by the protocol. Frames and burned-in subtitles scale with the window, so nothing depends on its size.
     }
 
     func pictureInPictureController(_ controller: AVPictureInPictureController, skipByInterval skipInterval: CMTime, completion completionHandler: @escaping () -> Void) {
