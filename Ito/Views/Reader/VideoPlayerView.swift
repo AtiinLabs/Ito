@@ -349,7 +349,6 @@ struct VideoPlayerView: View {
                     gestureFeedback
                 }
             }
-            .modifier(VideoPlayerSymmetricInsets())
         } else if viewModel.resumeOffer != nil {
             // Nothing plays until Continue or Start Over is chosen.
             Color.clear
