@@ -11,4 +11,5 @@ public enum AppLogger {
     nonisolated public static let ui = Logger(subsystem: subsystem, category: "ui")
     nonisolated public static let auth = Logger(subsystem: subsystem, category: "auth")
     nonisolated public static let update = Logger(subsystem: subsystem, category: "update")
+    nonisolated public static let display = Logger(subsystem: subsystem, category: "display")
 }

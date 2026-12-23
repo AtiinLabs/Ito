@@ -260,6 +260,7 @@ private struct DurableApplicationView: View {
                     .id(language.contentRevision)
             }
         }
+            .background(DisplayLogProbe(name: "app").ignoresSafeArea())
             .preferredColorScheme(settingsStore.appTheme.colorScheme)
             .onOpenURL { url in
                 appScope.router.handleRepositoryDeepLink(url)
