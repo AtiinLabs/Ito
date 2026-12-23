@@ -116,6 +116,26 @@ struct PackageInstallStatusTests {
         }
     }
 
+    // MARK: Older versions
+
+    @Test func anInstalledSourceThatNeedsANewerItoIsOfferedOnlyTheRepositorysOlderVersion() {
+        let plugin = installed(version: "2.0", minAppVersion: "999.0", binary: runnable(abi: host.upperBound))
+        func served(abi: Int?, newerVersion: String?) -> RepoPackage {
+            RepoPackage(
+                id: "plugin.fixture", name: "Fixture", version: "1.0", minAppVersion: "1.0", downloadUrl: "fixture.ito",
+                iconUrl: nil, sha256: "fixture", pluginType: "manga", archived: nil, archivedReason: nil,
+                archivedDate: nil, abi: abi, newerVersion: newerVersion, newerMinAppVersion: "999.0"
+            )
+        }
+
+        #expect(status(served(abi: host.upperBound, newerVersion: "2.0"), installed: plugin) == .olderVersionAvailable)
+        // A repository that simply lists an older version isn't offering a downgrade.
+        #expect(status(served(abi: host.upperBound, newerVersion: nil), installed: plugin)
+            == .requiresNewerApp(minimumAppVersion: "999.0"))
+        #expect(status(served(abi: nil, newerVersion: "2.0"), installed: plugin)
+            == .requiresNewerApp(minimumAppVersion: "999.0"))
+    }
+
     // MARK: Declared ABI
 
     @Test func aSameVersionRebuildOfAnIncompatibleInstalledSourceIsASourceUpdate() {

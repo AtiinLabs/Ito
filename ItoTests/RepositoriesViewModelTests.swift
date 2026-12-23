@@ -399,6 +399,81 @@ final class RepositoriesViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.installingPackageIDs.isEmpty)
     }
 
+    private func makeOlderServedPackage() -> RepoPackage {
+        RepoPackage(
+            id: "plugin.older", name: "Older", version: "2.3.0", minAppVersion: "1.5.0", downloadUrl: "older-2.3.0.ito",
+            iconUrl: nil, sha256: "fixture", pluginType: "manga", archived: nil, archivedReason: nil, archivedDate: nil,
+            abi: ItoRunner.supportedABIVersions.upperBound, newerVersion: "2.5.0", newerMinAppVersion: "1.13.0"
+        )
+    }
+
+    func testFirstInstallOfAnOlderServedVersionAsksFirstAndInstallsOnlyAfterConfirmation() async {
+        let package = makeOlderServedPackage()
+        let manager = RepositoryManagerSpy(repositories: [makeRepository(packages: [package])])
+        let viewModel = makeRepoDetailViewModel(manager: manager)
+
+        await viewModel.requestInstall(package)
+
+        XCTAssertEqual(viewModel.pendingOlderVersionInstall, package)
+        XCTAssertTrue(manager.installInvocations.isEmpty)
+
+        await viewModel.confirmOlderVersionInstall(package)
+
+        XCTAssertNil(viewModel.pendingOlderVersionInstall)
+        XCTAssertEqual(manager.installInvocations.map(\.packageID), [package.id])
+    }
+
+    func testCancellingTheOlderVersionConfirmationInstallsNothing() async {
+        let package = makeOlderServedPackage()
+        let manager = RepositoryManagerSpy(repositories: [makeRepository(packages: [package])])
+        let viewModel = makeRepoDetailViewModel(manager: manager)
+
+        await viewModel.requestInstall(package)
+        viewModel.cancelOlderVersionInstall()
+
+        XCTAssertNil(viewModel.pendingOlderVersionInstall)
+        XCTAssertTrue(manager.installInvocations.isEmpty)
+    }
+
+    func testUpdatingAnInstalledPluginServedAnOlderVersionThanTheNewestDoesNotAsk() async {
+        let package = makeOlderServedPackage()
+        let manager = RepositoryManagerSpy(repositories: [makeRepository(packages: [package])])
+        let plugins = RepositoryPluginManagerSpy()
+        plugins.publish([package.id: makeInstalledPlugin(id: package.id, version: "2.0.0")])
+        let viewModel = makeRepoDetailViewModel(manager: manager, plugins: plugins)
+        XCTAssertEqual(viewModel.installState(for: package), .updateAvailable)
+
+        await viewModel.requestInstall(package)
+
+        XCTAssertNil(viewModel.pendingOlderVersionInstall)
+        XCTAssertEqual(manager.installInvocations.map(\.packageID), [package.id])
+    }
+
+    func testReplacingAnInstalledPluginThatNeedsANewerItoWithAnOlderVersionAsksFirst() async {
+        let package = makeOlderServedPackage()
+        let manager = RepositoryManagerSpy(repositories: [makeRepository(packages: [package])])
+        let plugins = RepositoryPluginManagerSpy()
+        plugins.publish([package.id: makeInstalledPlugin(id: package.id, version: "9.0.0", minAppVersion: "999.0")])
+        let viewModel = makeRepoDetailViewModel(manager: manager, plugins: plugins)
+        XCTAssertEqual(viewModel.installState(for: package), .olderVersionAvailable)
+
+        await viewModel.requestInstall(package)
+
+        XCTAssertEqual(viewModel.pendingOlderVersionInstall, package)
+        XCTAssertTrue(manager.installInvocations.isEmpty)
+    }
+
+    func testInstallingAPluginServedItsNewestVersionDoesNotAsk() async {
+        let package = makePackage(version: "2.0")
+        let manager = RepositoryManagerSpy(repositories: [makeRepository(packages: [package])])
+        let viewModel = makeRepoDetailViewModel(manager: manager)
+
+        await viewModel.requestInstall(package)
+
+        XCTAssertNil(viewModel.pendingOlderVersionInstall)
+        XCTAssertEqual(manager.installInvocations.map(\.packageID), [package.id])
+    }
+
     func testInstallStateCountsASameVersionRebuildThatReplacesAnIncompatibleInstalledSource() {
         let package = makePackage(version: "1.0", abi: injectedHostABI.upperBound)
         let manager = RepositoryManagerSpy(repositories: [makeRepository(packages: [package])])
@@ -678,14 +753,16 @@ final class RepositoriesViewModelTests: XCTestCase {
         )
     }
 
-    private func makeInstalledPlugin(id: String, version: String, abi: Int = ItoRunner.supportedABIVersions.upperBound) -> InstalledPlugin {
+    private func makeInstalledPlugin(
+        id: String, version: String, minAppVersion: String = "1.0", abi: Int = ItoRunner.supportedABIVersions.upperBound
+    ) -> InstalledPlugin {
         InstalledPlugin(
             url: URL(fileURLWithPath: "/plugins/\(id).ito"),
             info: PluginInfo(
                 id: id,
                 name: id,
                 version: version,
-                minAppVersion: "1.0",
+                minAppVersion: minAppVersion,
                 type: .manga
             ),
             iconData: nil,

@@ -1169,6 +1169,9 @@ Storage settings: open the editor for custom download presets, such as Next 3 Ch
 /* Advanced action: download every exact upload, including multiple translations of one chapter. */
 "Download all editions" = "Download all editions";
 
+/* Title of a confirmation before installing a plugin version older than the repository's newest, because the newest needs a newer Ito. */
+"Download an older version?" = "Download an older version?";
+
 /* Accessibility label of the menu that queues several chapters for offline reading. */
 "Download chapters" = "Download chapters";
 
@@ -1854,6 +1857,12 @@ Title of the sheet where the app's language is chosen */
 
 /* Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'. */
 "Last checked %@" = "Last checked %@";
+
+/* Small caption under a plugin row. The listed version is the newest one that works with this version of Ito; the first placeholder is the newer plugin version and the second is the Ito version it needs. */
+"Last compatible version. %@ needs Ito %@ or later." = "Last compatible version. %1$@ needs Ito %2$@ or later.";
+
+/* Small caption under a plugin row. The listed version is the newest one that works with this version of Ito; the first placeholder is the newer plugin version, which needs a newer Ito that isn't named. */
+"Last compatible version. %@ needs a newer version of Ito." = "Last compatible version. %@ needs a newer version of Ito.";
 
 /* VoiceOver label for the button that moves subtitles 0.1 seconds later */
 "Later by 0.1 seconds" = "Later by 0.1 seconds";
@@ -4185,6 +4194,12 @@ Section header for subtitle text settings */
 
 /* Automatic downloads: note on a rule whose last check failed, whatever the reason */
 "The last check failed. If the source needs you to sign in or has changed its settings, check them. Ito tries again later." = "The last check failed. If the source needs you to sign in or has changed its settings, check them. Ito tries again later.";
+
+/* Message of a confirmation before installing an older plugin version. Placeholders: plugin name, newest plugin version, the Ito version it needs, plugin version that will be installed. */
+"The latest version of %@ (%@) needs Ito %@ or later. You can install %@, the last version that works with your Ito." = "The latest version of %1$@ (%2$@) needs Ito %3$@ or later. You can install %4$@, the last version that works with your Ito.";
+
+/* Message of a confirmation before installing an older plugin version. Placeholders: plugin name, newest plugin version, plugin version that will be installed. The newest version needs a newer Ito that isn't named. */
+"The latest version of %@ (%@) needs a newer version of Ito. You can install %@, the last version that works with your Ito." = "The latest version of %1$@ (%2$@) needs a newer version of Ito. You can install %3$@, the last version that works with your Ito.";
 
 "The library backup could not be exported. Please try again." = "The library backup could not be exported. Please try again.";
 

@@ -190,7 +190,7 @@ final class OnboardingFlowModel: ObservableObject {
                 return Row(package: package, availability: .available)
             case .installed:
                 return Row(package: package, availability: .installed)
-            case .requiresNewerApp, .unavailableForThisIto, .noCompatibleUpdate:
+            case .requiresNewerApp, .olderVersionAvailable, .unavailableForThisIto, .noCompatibleUpdate:
                 return Row(package: package, availability: .incompatible)
             }
         }

@@ -204,6 +204,30 @@ struct RepoDetailView: View {
         .searchable(text: $viewModel.searchQuery, prompt: "Search packages")
         .navigationTitle(viewModel.repository?.index?.repoName ?? String(localized: "Repository", bundle: AppLocalization.bundle, locale: AppLocalization.locale))
         .navigationBarTitleDisplayMode(.large)
+        .alert(
+            Text(
+                "Download an older version?",
+                comment: "Title of a confirmation before installing a plugin version older than the repository's newest, because the newest needs a newer Ito."
+            ),
+            isPresented: Binding(
+                get: { viewModel.pendingOlderVersionInstall != nil },
+                set: { isPresented in
+                    if !isPresented { viewModel.cancelOlderVersionInstall() }
+                }
+            ),
+            presenting: viewModel.pendingOlderVersionInstall
+        ) { package in
+            Button {
+                Task { await viewModel.confirmOlderVersionInstall(package) }
+            } label: {
+                Text("Install", comment: "Button that installs a source package.")
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { package in
+            if let message = PackageVersionNotice.confirmationMessage(for: package) {
+                Text(message)
+            }
+        }
     }
 
     private var missingIndexView: some View {
@@ -249,7 +273,7 @@ struct RepoDetailView: View {
                             installState: viewModel.installState(for: package),
                             isInstalling: viewModel.isInstalling(packageID: package.id),
                             isRefreshingSources: viewModel.isRefreshingSources,
-                            onAction: { Task { await viewModel.installPackage(package) } },
+                            onAction: { Task { await viewModel.requestInstall(package) } },
                             onRefreshSources: { Task { await viewModel.refreshSources() } }
                         )
                     }
@@ -300,6 +324,13 @@ struct PackageRowView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                }
+                if let notice = PackageVersionNotice.caption(for: pkg) {
+                    Text(notice)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("package-version-notice")
                 }
                 if pkg.isArchived {
                     Label("Archived", systemImage: "archivebox.fill")
@@ -424,7 +455,7 @@ struct PackageRowView: View {
                     .background(Color.secondary.opacity(0.1))
                     .clipShape(Capsule())
 
-            case .notInstalled:
+            case .notInstalled, .olderVersionAvailable:
                 Button("Install", action: onAction)
                     .itoProminentButtonStyle()
                     .controlSize(.small)
@@ -448,6 +479,52 @@ struct PackageRowView: View {
             bundle: AppLocalization.bundle,
             locale: AppLocalization.locale,
             comment: "Shown on a source's row when this repository lists no build this version of Ito can run, though the installed file cannot run. Other repositories may list one, so the text names this repository only. Refreshing the sources may bring a build."
+        )
+    }
+}
+
+// MARK: - PackageVersionNotice
+
+/// What the repository detail screen says about a plugin served at an older version than the repository's newest,
+/// because the newest needs a newer Ito.
+enum PackageVersionNotice {
+    /// The row caption, or nil when the listed version is the newest or the newest isn't held back by the Ito version.
+    static func caption(for package: RepoPackage) -> String? {
+        guard !package.isArchived, let newest = package.newerVersion else { return nil }
+        guard let minimum = package.newerMinAppVersion else {
+            return String(
+                localized: "Last compatible version. \(newest) needs a newer version of Ito.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
+                comment: "Small caption under a plugin row. The listed version is the newest one that works with this version of Ito; the first placeholder is the newer plugin version, which needs a newer Ito that isn't named."
+            )
+        }
+        return String(
+            localized: "Last compatible version. \(newest) needs Ito \(minimum) or later.",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
+            comment: "Small caption under a plugin row. The listed version is the newest one that works with this version of Ito; the first placeholder is the newer plugin version and the second is the Ito version it needs."
+        )
+    }
+
+    /// The message of the confirmation shown before a plugin is first installed at an older version.
+    static func confirmationMessage(for package: RepoPackage) -> String? {
+        guard let newest = package.newerVersion else { return nil }
+        let name = package.name
+        let installable = package.version
+        guard let minimum = package.newerMinAppVersion else {
+            return String(
+                localized: "The latest version of \(name) (\(newest)) needs a newer version of Ito. You can install \(installable), the last version that works with your Ito.",
+                bundle: AppLocalization.bundle,
+                locale: AppLocalization.locale,
+                comment: "Message of a confirmation before installing an older plugin version. Placeholders: plugin name, newest plugin version, plugin version that will be installed. The newest version needs a newer Ito that isn't named."
+            )
+        }
+        return String(
+            localized: "The latest version of \(name) (\(newest)) needs Ito \(minimum) or later. You can install \(installable), the last version that works with your Ito.",
+            bundle: AppLocalization.bundle,
+            locale: AppLocalization.locale,
+            comment: "Message of a confirmation before installing an older plugin version. Placeholders: plugin name, newest plugin version, the Ito version it needs, plugin version that will be installed."
         )
     }
 }

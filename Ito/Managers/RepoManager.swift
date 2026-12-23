@@ -5,6 +5,71 @@ import CryptoKit
 import GRDB
 import ito_runner
 
+/// One version of a package an index serves. An index lists every version it serves under a package's `versions`,
+/// newest first, so an Ito that can't run the newest one is offered the newest it can.
+nonisolated public struct RepoPackageVersion: Codable, Hashable, Sendable {
+    public let version: String
+    public let minAppVersion: String
+    public let downloadUrl: String
+    public let sha256: String
+    public let abi: Int?
+    public let sdk: String?
+    public let imports: [String]?
+    public let kinds: [String]?
+    public let features: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case version, minAppVersion = "min_app_version"
+        case downloadUrl = "download_url"
+        case sha256, abi, sdk, imports, kinds, features
+    }
+
+    init(
+        version: String, minAppVersion: String, downloadUrl: String, sha256: String,
+        abi: Int? = nil, sdk: String? = nil, imports: [String]? = nil,
+        kinds: [String]? = nil, features: [String]? = nil
+    ) {
+        self.version = version
+        self.minAppVersion = minAppVersion
+        self.downloadUrl = downloadUrl
+        self.sha256 = sha256
+        self.abi = abi
+        self.sdk = sdk
+        self.imports = imports
+        self.kinds = kinds
+        self.features = features
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.version = try container.decode(String.self, forKey: .version)
+        self.minAppVersion = try container.decode(String.self, forKey: .minAppVersion)
+        self.downloadUrl = try container.decode(String.self, forKey: .downloadUrl)
+        self.sha256 = try container.decode(String.self, forKey: .sha256)
+        // A malformed ABI or import list would make an unrunnable version look runnable, so the element is skipped.
+        self.abi = try container.decodeIfPresent(Int.self, forKey: .abi)
+        self.sdk = try container.decodeIfPresent(String.self, forKey: .sdk)
+        self.imports = try container.decodeIfPresent([String].self, forKey: .imports)
+        self.kinds = try? container.decodeIfPresent([String].self, forKey: .kinds)
+        self.features = try? container.decodeIfPresent([String].self, forKey: .features)
+    }
+
+    /// Why this version can't run in an Ito at `currentAppVersion` reading `supported` ABIs, or nil when it can.
+    nonisolated func compatibilityRefusal(currentAppVersion: String, supported: ClosedRange<Int>) -> PluginIncompatibility? {
+        PluginIncompatibility.appVersion(required: minAppVersion, current: currentAppVersion)
+            ?? PluginIncompatibility.declared(abi: abi, imports: imports, supported: supported)
+    }
+}
+
+/// Decodes to nil instead of throwing, so one malformed element doesn't discard its neighbours.
+nonisolated private struct LossyElement<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: Decoder) {
+        value = try? Value(from: decoder)
+    }
+}
+
 nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
@@ -29,6 +94,14 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
     public let features: [String]?
     /// A one-line description of the plugin as its index publishes it, shown as written. Absent in older indexes.
     public let summary: String?
+    /// Every version the index serves, newest first, including the one in the fields above. Absent when the index
+    /// serves one version, and in indexes that predate it.
+    public let versions: [RepoPackageVersion]?
+    /// The newest version the index lists when this Ito can't run it and the fields above describe an older one.
+    /// Set only by `resolved`; never stored and never read from an index.
+    public let newerVersion: String?
+    /// The Ito that `newerVersion` needs, or nil when it names none (it needs something else this Ito lacks).
+    public let newerMinAppVersion: String?
 
     public var supportedKinds: [MediaKind] {
         if let kinds {
@@ -58,7 +131,7 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         case archived
         case archivedReason = "archived_reason"
         case archivedDate = "archived_date"
-        case abi, sdk, imports, kinds, features, summary
+        case abi, sdk, imports, kinds, features, summary, versions
     }
 
     public init(
@@ -68,7 +141,10 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         abi: Int? = nil, sdk: String? = nil, imports: [String]? = nil,
         kinds: [String]? = nil,
         features: [String]? = nil,
-        summary: String? = nil
+        summary: String? = nil,
+        versions: [RepoPackageVersion]? = nil,
+        newerVersion: String? = nil,
+        newerMinAppVersion: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -87,6 +163,9 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         self.kinds = kinds
         self.features = features
         self.summary = Self.normalizedSummary(summary)
+        self.versions = versions
+        self.newerVersion = newerVersion
+        self.newerMinAppVersion = newerMinAppVersion
     }
 
     public init(from decoder: Decoder) throws {
@@ -109,6 +188,12 @@ nonisolated public struct RepoPackage: Codable, Identifiable, Hashable, Sendable
         self.features = try? container.decodeIfPresent([String].self, forKey: .features)
         // A malformed summary must not make the whole index undecodable, like `kinds` and `features`.
         self.summary = Self.normalizedSummary(try? container.decodeIfPresent(String.self, forKey: .summary))
+        // Malformed `versions` must not make the index undecodable either; a malformed element is skipped.
+        let listed = (try? container.decodeIfPresent([LossyElement<RepoPackageVersion>].self, forKey: .versions))?
+            .compactMap { $0.value }
+        self.versions = listed?.isEmpty == false ? listed : nil
+        self.newerVersion = nil
+        self.newerMinAppVersion = nil
     }
 }
 
@@ -123,12 +208,57 @@ extension RepoPackage {
 
     /// Why this package can't run in an Ito at `currentAppVersion` reading `supported` ABIs, or nil when it can.
     /// The index entry's ABI and imports are all a package not yet downloaded can be judged by.
-    func compatibilityRefusal(
+    nonisolated func compatibilityRefusal(
         currentAppVersion: String = AppVersion.marketing,
         supported: ClosedRange<Int> = ItoRunner.supportedABIVersions
     ) -> PluginIncompatibility? {
-        PluginIncompatibility.appVersion(required: minAppVersion, current: currentAppVersion)
-            ?? PluginIncompatibility.declared(abi: abi, imports: imports, supported: supported)
+        listedVersion.compatibilityRefusal(currentAppVersion: currentAppVersion, supported: supported)
+    }
+
+    /// The version the top-level fields describe.
+    private nonisolated var listedVersion: RepoPackageVersion {
+        RepoPackageVersion(
+            version: version, minAppVersion: minAppVersion, downloadUrl: downloadUrl, sha256: sha256,
+            abi: abi, sdk: sdk, imports: imports, kinds: kinds, features: features
+        )
+    }
+
+    /// This package as the version this Ito should be served. The candidates are the top-level version and
+    /// `versions`, one per version number. The newest one this Ito can run wins; when none can, the newest overall
+    /// does, so its refusal shows as it always has. Package-level fields are unchanged. When a newer version exists
+    /// that needs a newer Ito, it is named in `newerVersion` and `newerMinAppVersion`.
+    nonisolated func resolved(currentAppVersion: String, supported: ClosedRange<Int>) -> RepoPackage {
+        guard let versions, !versions.isEmpty else { return self }
+        var candidates = [listedVersion]
+        for candidate in versions where !candidates.contains(where: { $0.version == candidate.version }) {
+            candidates.append(candidate)
+        }
+        let ordered = candidates.enumerated().sorted { lhs, rhs in
+            let order = lhs.element.version.compare(rhs.element.version, options: .numeric)
+            return order == .orderedSame ? lhs.offset < rhs.offset : order == .orderedDescending
+        }.map { $0.element }
+        let newest = ordered[0]
+        let chosen = ordered.first {
+            $0.compatibilityRefusal(currentAppVersion: currentAppVersion, supported: supported) == nil
+        } ?? newest
+
+        var newerVersion: String?
+        var newerMinAppVersion: String?
+        if chosen.version != newest.version,
+           case .requiresNewerApp(let minimum)? = newest.compatibilityRefusal(
+               currentAppVersion: currentAppVersion, supported: supported
+           ) {
+            newerVersion = newest.version
+            newerMinAppVersion = minimum
+        }
+        return RepoPackage(
+            id: id, name: name, version: chosen.version, minAppVersion: chosen.minAppVersion,
+            downloadUrl: chosen.downloadUrl, iconUrl: iconUrl, sha256: chosen.sha256, pluginType: pluginType,
+            archived: archived, archivedReason: archivedReason, archivedDate: archivedDate,
+            abi: chosen.abi, sdk: chosen.sdk, imports: chosen.imports, kinds: chosen.kinds,
+            features: chosen.features, summary: summary, versions: versions,
+            newerVersion: newerVersion, newerMinAppVersion: newerMinAppVersion
+        )
     }
 }
 
@@ -142,6 +272,16 @@ nonisolated public struct RepoIndex: Codable, Equatable, Sendable {
         case repoName = "repo_name"
         case repoUrl = "repo_url"
         case description, packages
+    }
+
+    /// This index with every package resolved to the version `currentAppVersion` and `supported` can run.
+    nonisolated func resolved(currentAppVersion: String, supported: ClosedRange<Int>) -> RepoIndex {
+        RepoIndex(
+            repoName: repoName,
+            repoUrl: repoUrl,
+            description: description,
+            packages: packages.map { $0.resolved(currentAppVersion: currentAppVersion, supported: supported) }
+        )
     }
 }
 
@@ -246,7 +386,7 @@ public class RepoManager: ObservableObject {
     ] = [:]
 
     /// The running app's version, compared with each package's `min_app_version`.
-    public let currentAppVersion = AppVersion.marketing
+    public let currentAppVersion: String
 
     /// The AtiinLabs plugin repository (first-party reading-service plugins), in normalized form.
     /// New databases start with it; see FirstRunSetupBootstrapExtension.
@@ -273,7 +413,8 @@ public class RepoManager: ObservableObject {
         packageFetcher: (@Sendable (URLRequest) async throws -> Data)? = nil,
         indexFetcher: (@Sendable (URL) async throws -> Data)? = nil,
         scratchDirectory: URL? = nil,
-        supportedABI: ClosedRange<Int>? = nil
+        supportedABI: ClosedRange<Int>? = nil,
+        currentAppVersion: String? = nil
     ) {
         self.init(
             dbPool: dbPool,
@@ -283,6 +424,7 @@ public class RepoManager: ObservableObject {
             indexFetcher: indexFetcher,
             scratchDirectory: scratchDirectory,
             supportedABI: supportedABI,
+            currentAppVersion: currentAppVersion,
             pluginStatePublisher: nil
         )
     }
@@ -297,6 +439,7 @@ public class RepoManager: ObservableObject {
         indexFetcher: (@Sendable (URL) async throws -> Data)? = nil,
         scratchDirectory: URL? = nil,
         supportedABI: ClosedRange<Int>? = nil,
+        currentAppVersion: String? = nil,
         pluginStatePublisher: (any RepositoryPluginStatePublishing)?
     ) {
         let policy = AppNetworkAuthorityProvider()
@@ -307,6 +450,7 @@ public class RepoManager: ObservableObject {
         self.scratchDirectory = scratchDirectory ?? FileManager.default.temporaryDirectory
         // The same range the plugin manager judges installed files by, so a feed and its installed file never disagree.
         self.supportedABI = supportedABI ?? pluginManager?.supportedABI ?? ItoRunner.supportedABIVersions
+        self.currentAppVersion = currentAppVersion ?? AppVersion.marketing
         self.configuredPluginsDirectory = pluginsDirectory ?? pluginManager?.configuredInstalledPluginsDirectory
         if let packageFetcher {
             self.packageFetcher = packageFetcher
@@ -359,9 +503,15 @@ public class RepoManager: ObservableObject {
 
     public func reload() async throws {
         try await withRepositoryMutation {
+            let appVersion = currentAppVersion
+            let abi = supportedABI
             repositories = try await dbPool.read { db in
                 try RepositoryRecord.order(Column("url")).fetchAll(db).map { record in
-                    Repository(url: record.url, lastFetched: record.lastFetched, index: Self.storedIndex(record))
+                    Repository(
+                        url: record.url,
+                        lastFetched: record.lastFetched,
+                        index: Self.storedIndex(record)?.resolved(currentAppVersion: appVersion, supported: abi)
+                    )
                 }
             }
         }
@@ -423,7 +573,8 @@ public class RepoManager: ObservableObject {
         var repo = Repository(url: url)
         let fetchedIndex = try await fetchIndex(for: url)
         try Task.checkCancellation()
-        repo.index = fetchedIndex
+        let resolvedIndex = resolved(fetchedIndex)
+        repo.index = resolvedIndex
         repo.lastFetched = Date()
 
         let record = RepositoryRecord(
@@ -440,7 +591,7 @@ public class RepoManager: ObservableObject {
         }
         repositories.append(repo)
         repositories.sort { $0.url < $1.url }
-        return fetchedIndex
+        return resolvedIndex
     }
 
     public func removeRepository(url: String) async throws {
@@ -519,11 +670,18 @@ public class RepoManager: ObservableObject {
             indexPayload: try JSONEncoder().encode(newIndex)
         )
         try await dbPool.write { db in try record.save(db) }
+        let resolvedIndex = resolved(newIndex)
         if let index = repositories.firstIndex(where: { $0.url == repositoryURL }) {
-            repositories[index].index = newIndex
+            repositories[index].index = resolvedIndex
             repositories[index].lastFetched = fetchedAt
         }
-        return newIndex
+        return resolvedIndex
+    }
+
+    /// `index` as this app serves it: every package at the newest version this Ito can run. The stored index is never
+    /// resolved, so a later app version can resolve it differently.
+    private func resolved(_ index: RepoIndex) -> RepoIndex {
+        index.resolved(currentAppVersion: currentAppVersion, supported: supportedABI)
     }
 
     private func fetchIndex(for urlStr: String) async throws -> RepoIndex {

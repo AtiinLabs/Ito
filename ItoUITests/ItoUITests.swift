@@ -74,6 +74,50 @@ final class ItoUITests: XCTestCase {
     }
 
     @MainActor
+    func testInstallingAPluginServedAnOlderVersionAsksFirst() throws {
+        let app = XCUIApplication.english(arguments: ["--ui-test-reset-storage", "--ui-test-repository-deep-link"])
+        app.launch()
+        let repository = app.staticTexts["UI Test Repository"]
+        XCTAssertTrue(repository.waitForExistence(timeout: 20))
+        repository.tap()
+
+        let row = app.cells.containing(.staticText, identifier: "Older Fixture").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.staticTexts["v1.0.0"].exists)
+        let notice = row.staticTexts["package-version-notice"]
+        XCTAssertTrue(notice.exists)
+        XCTAssertEqual(notice.label, "Last compatible version. 99.0.0 needs Ito 99.0.0 or later.")
+        attach(app.screenshot(), named: "row")
+
+        row.buttons["Install"].tap()
+
+        let alert = app.alerts["Download an older version?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        let message = alert.staticTexts.matching(
+            NSPredicate(
+                format: "label == %@",
+                "The latest version of Older Fixture (99.0.0) needs Ito 99.0.0 or later. "
+                    + "You can install 1.0.0, the last version that works with your Ito."
+            )
+        )
+        XCTAssertEqual(message.count, 1)
+        attach(app.screenshot(), named: "confirmation")
+
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(waitUntil(timeout: 10) { !alert.exists })
+        // Nothing was installed: the row still offers the install.
+        XCTAssertTrue(row.buttons["Install"].exists)
+        XCTAssertFalse(row.staticTexts["Installed"].exists)
+    }
+
+    private func attach(_ screenshot: XCUIScreenshot, named name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
     func testRepositoryRemovedAfterConfirmation() throws {
         let app = XCUIApplication.english(arguments: [
             "--ui-test-reset-storage",

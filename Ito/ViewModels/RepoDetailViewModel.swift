@@ -10,6 +10,8 @@ final class RepoDetailViewModel: ObservableObject {
     @Published private(set) var repository: Repository?
     @Published private(set) var installingPackageIDs: Set<String> = []
     @Published private(set) var installationFailureMessage: String?
+    /// The plugin whose install waits for the user to accept an older version.
+    @Published private(set) var pendingOlderVersionInstall: RepoPackage?
     @Published private(set) var isRefreshingSources = false
     @Published private var installedPlugins: [String: InstalledPlugin]
 
@@ -81,6 +83,27 @@ final class RepoDetailViewModel: ObservableObject {
 
     func isInstalling(packageID: String) -> Bool {
         installingPackageIDs.contains(packageID)
+    }
+
+    /// The install action of a row. The user is asked first when a plugin that isn't installed, or whose installed
+    /// file needs a newer Ito, is served an older version than the newest the repository lists. Updates go ahead.
+    func requestInstall(_ package: RepoPackage) async {
+        if package.newerVersion != nil,
+           [.notInstalled, .olderVersionAvailable].contains(installState(for: package)) {
+            guard !installingPackageIDs.contains(package.id) else { return }
+            pendingOlderVersionInstall = package
+            return
+        }
+        await installPackage(package)
+    }
+
+    func confirmOlderVersionInstall(_ package: RepoPackage) async {
+        pendingOlderVersionInstall = nil
+        await installPackage(package)
+    }
+
+    func cancelOlderVersionInstall() {
+        pendingOlderVersionInstall = nil
     }
 
     func installPackage(_ package: RepoPackage) async {
