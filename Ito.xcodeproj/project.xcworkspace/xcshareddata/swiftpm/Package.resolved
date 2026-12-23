@@ -30,7 +30,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AtiinLabs/ito-runner.git",
       "state" : {
-        "revision" : "4273a410dfac3219316dd8ce251e9746d8cf49bd"
+        "revision" : "de56f31b340f99dd62430b72cf9a526ebb9fc61d"
       }
     },
     {

@@ -646,6 +646,7 @@ public class PluginManager: ObservableObject {
         }
         await runner.setStdModule(DefaultStdModule())
         await runner.setDefaultsModule(defaults)
+        await runner.setJSRuntimeFilesystemRoot(PluginScriptFiles.directory(for: pluginID))
         await runner.setHtmlModule(DefaultHtmlModule())
         await runner.setWebviewModule(modules.webview)
         if let protectedSource = modules.protectedSource {
