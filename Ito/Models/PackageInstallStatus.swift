@@ -12,6 +12,9 @@ nonisolated enum PackageInstallStatus: Equatable {
     /// The installed file can't run here, and the feed declares a build this Ito runs. Installing it replaces the file
     /// whatever the version numbers say, so a rebuilt package of the same version counts.
     case sourceUpdateRequired
+    /// The installed file needs a newer Ito, and the repository serves an older version this Ito runs. Offered only
+    /// where the user is asked first, never counted as an update: it is a downgrade.
+    case olderVersionAvailable
     /// The installed file can't run here, and the feed's build is too old for this Ito. Nothing in this repository can
     /// repair it, so the repository is asked to refresh.
     case noCompatibleUpdate
@@ -34,7 +37,8 @@ nonisolated enum PackageInstallStatus: Equatable {
     /// 3. the feed build is too old or unsupported: `unavailableForThisIto` when nothing is installed, `installed` when
     ///    the installed file runs, otherwise the installed file's own requirement (`requiresNewerApp`), or
     ///    `noCompatibleUpdate`;
-    /// 4. the installed file needs a newer Ito: `requiresNewerApp`;
+    /// 4. the installed file needs a newer Ito: `olderVersionAvailable` when the repository serves this Ito an older
+    ///    version than its newest and declares its ABI, otherwise `requiresNewerApp`;
     /// 5. the installed file is too old or unusable, and the feed declares a build this Ito runs: `sourceUpdateRequired`;
     /// 6. the installed file is too old or unusable and the feed lists no ABI: `updateAvailable` when the feed version is
     ///    newer, otherwise `repairUnverified`;
@@ -42,8 +46,8 @@ nonisolated enum PackageInstallStatus: Equatable {
     /// 8. the installed file runs: `installed`;
     /// 9. otherwise `notInstalled`.
     ///
-    /// An installed file that needs a newer Ito is reported as such, not as a source update: installing the feed's
-    /// build would be a downgrade, and the Ito version is the only fix.
+    /// An installed file that needs a newer Ito is never a source update: installing the feed's build is a downgrade,
+    /// so it is offered only when the repository itself lists that build for older versions of Ito.
     ///
     /// - Parameters:
     ///   - package: The feed entry.
@@ -80,6 +84,9 @@ nonisolated enum PackageInstallStatus: Equatable {
         let isNewer = installed.info.version.compare(package.version, options: .numeric) == .orderedAscending
         switch installedRefusal {
         case .requiresNewerApp(let minimumAppVersion)?:
+            if package.newerVersion != nil, package.abi != nil {
+                return .olderVersionAvailable
+            }
             return .requiresNewerApp(minimumAppVersion: minimumAppVersion)
         case .requiresSourceUpdate?, .unsupportedFile?:
             if package.abi != nil {

@@ -2719,6 +2719,9 @@
         }
       }
     },
+    "Download an older version?" : {
+      "comment" : "Title of a confirmation before installing a plugin version older than the repository's newest, because the newest needs a newer Ito."
+    },
     "Download chapters" : {
       "comment" : "Accessibility label of the menu that queues several chapters for offline reading."
     },
@@ -3682,6 +3685,20 @@
     },
     "Last checked %@" : {
       "comment" : "Automatic downloads: when the rule was last checked. The placeholder is a relative time such as '5 minutes ago'."
+    },
+    "Last compatible version. %@ needs a newer version of Ito." : {
+      "comment" : "Small caption under a plugin row. The listed version is the newest one that works with this version of Ito; the first placeholder is the newer plugin version, which needs a newer Ito that isn't named."
+    },
+    "Last compatible version. %@ needs Ito %@ or later." : {
+      "comment" : "Small caption under a plugin row. The listed version is the newest one that works with this version of Ito; the first placeholder is the newer plugin version and the second is the Ito version it needs.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last compatible version. %1$@ needs Ito %2$@ or later."
+          }
+        }
+      }
     },
     "Later by 0.1 seconds" : {
       "comment" : "VoiceOver label for the button that moves subtitles 0.1 seconds later"
@@ -6672,6 +6689,28 @@
     },
     "The last check failed. If the source needs you to sign in or has changed its settings, check them. Ito tries again later." : {
       "comment" : "Automatic downloads: note on a rule whose last check failed, whatever the reason"
+    },
+    "The latest version of %@ (%@) needs a newer version of Ito. You can install %@, the last version that works with your Ito." : {
+      "comment" : "Message of a confirmation before installing an older plugin version. Placeholders: plugin name, newest plugin version, plugin version that will be installed. The newest version needs a newer Ito that isn't named.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The latest version of %1$@ (%2$@) needs a newer version of Ito. You can install %3$@, the last version that works with your Ito."
+          }
+        }
+      }
+    },
+    "The latest version of %@ (%@) needs Ito %@ or later. You can install %@, the last version that works with your Ito." : {
+      "comment" : "Message of a confirmation before installing an older plugin version. Placeholders: plugin name, newest plugin version, the Ito version it needs, plugin version that will be installed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The latest version of %1$@ (%2$@) needs Ito %3$@ or later. You can install %4$@, the last version that works with your Ito."
+          }
+        }
+      }
     },
     "The library backup could not be exported. Please try again." : {
 

@@ -103,7 +103,10 @@ struct UITestLaunchConfiguration {
     nonisolated static func repositoryIndexData(for url: URL) throws -> Data {
         switch url.absoluteString {
         case "\(repositoryURLString)/index.json":
-            return indexData(repositoryURL: repositoryURLString, packages: [archivedPackage, availablePackage()])
+            return indexData(
+                repositoryURL: repositoryURLString,
+                packages: [archivedPackage, availablePackage(), olderVersionPackage]
+            )
         case "\(RepoManager.defaultRepositoryURL)/index.json":
             // What the onboarding's Choose a Plugin step lists: the archived entry is hidden, one visible
             // package publishes a summary and the other falls back to its kind label.
@@ -142,6 +145,24 @@ struct UITestLaunchConfiguration {
           "type": "anime",
           "archived": true,
           "archived_reason": "The website is no longer available."
+        }
+        """
+
+    /// The newest version needs a far newer Ito than any test build, so the repository serves the older one.
+    private nonisolated static let olderVersionPackage = """
+        {
+          "id": "ui.test.older",
+          "name": "Older Fixture",
+          "version": "99.0.0",
+          "min_app_version": "99.0.0",
+          "download_url": "older-99.ito",
+          "sha256": "",
+          "type": "manga",
+          "archived": false,
+          "versions": [
+            {"version": "99.0.0", "min_app_version": "99.0.0", "download_url": "older-99.ito", "sha256": ""},
+            {"version": "1.0.0", "min_app_version": "1.0.0", "download_url": "older-1.ito", "sha256": ""}
+          ]
         }
         """
 
