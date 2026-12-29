@@ -287,19 +287,13 @@ struct PackageRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(pkg.name)
                     .font(.headline)
-                HStack(spacing: 4) {
-                    Text("v\(pkg.version)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    if !pkg.supportedKinds.isEmpty {
-                        ForEach(pkg.supportedKinds, id: \.self) { kind in
-                            PluginTypeBadge(type: kind)
-                        }
-                    } else {
-                        Text("• \(pkg.pluginType.capitalized)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                if #available(iOS 16.0, *) {
+                    ViewThatFits(in: .horizontal) {
+                        versionAndKinds(showsKindTitles: true)
+                        versionAndKinds(showsKindTitles: false)
                     }
+                } else {
+                    versionAndKinds(showsKindTitles: true)
                 }
                 if pkg.isArchived {
                     Label("Archived", systemImage: "archivebox.fill")
@@ -308,12 +302,30 @@ struct PackageRowView: View {
                         .padding(.top, 2)
                 }
             }
-
-            Spacer()
+            // Not a Spacer, which would share the free width with this column and squeeze it.
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             actionView
         }
         .padding(.vertical, 4)
+    }
+
+    private func versionAndKinds(showsKindTitles: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text("v\(pkg.version)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            if !pkg.supportedKinds.isEmpty {
+                ForEach(pkg.supportedKinds, id: \.self) { kind in
+                    PluginTypeBadge(type: kind, showsTitle: showsKindTitles)
+                }
+            } else {
+                Text("• \(pkg.pluginType.capitalized)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var iconView: some View {
@@ -416,13 +428,20 @@ struct PackageRowView: View {
                     .controlSize(.small)
 
             case .installed:
-                Label("Installed", systemImage: "checkmark")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.secondary.opacity(0.1))
-                    .clipShape(Capsule())
+                // Not a Label: a List reserves a wide icon column for one, which this capsule has no room for.
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
+                    Text("Installed")
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Color.secondary.opacity(0.1))
+                .clipShape(Capsule())
 
             case .notInstalled:
                 Button("Install", action: onAction)
